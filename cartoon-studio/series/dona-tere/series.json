@@ -1,0 +1,46 @@
+{
+  "id": "dona-tere",
+  "title": "Doña Tere y los pedidos de medianoche",
+  "subtitle": "y los pedidos de medianoche",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "language": "es-SV",
+  "cast": {
+    "narrador": {
+      "name": "Narrador",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "l1zE9xgNpUTaQCZzpNJa",
+        "model": "eleven_multilingual_v2",
+        "settings": { "stability": 0.42, "similarity_boost": 0.8, "style": 0.38, "use_speaker_boost": true, "speed": 0.96 }
+      },
+      "fx": "narrator",
+      "subtitleColor": "#FFD84D"
+    },
+    "tere": {
+      "name": "Doña Tere",
+      "character": "dona_tere",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "4SvoAvHFF1wAZU7uCg9D",
+        "model": "eleven_multilingual_v2",
+        "settings": { "stability": 0.4, "similarity_boost": 0.8, "style": 0.45, "use_speaker_boost": true }
+      },
+      "fx": "room",
+      "subtitleColor": "#FF9C7A"
+    },
+    "voz_misteriosa": {
+      "name": "Voz misteriosa",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "aYQAm4rWuigkeuRA5i92",
+        "model": "eleven_multilingual_v2",
+        "settings": { "stability": 0.3, "similarity_boost": 0.75, "style": 0.55, "use_speaker_boost": true, "speed": 0.88 }
+      },
+      "fx": "phone_ghost",
+      "subtitleColor": "#8CFFB9",
+      "subtitleStyle": "eerie"
+    }
+  }
+}

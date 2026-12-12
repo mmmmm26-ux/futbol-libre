@@ -1,0 +1,5 @@
+node_modules/
+out/stills/
+out/*.raw.mp4
+public/generated/**/*.raw.mp3
+out/

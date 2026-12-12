@@ -1,0 +1,1585 @@
+{
+  "id": "dona-tere-ep01",
+  "series": "dona-tere",
+  "number": 1,
+  "title": "Dos de queso",
+  "targetDuration": {
+    "min": 60,
+    "max": 75
+  },
+  "lines": {
+    "n1": {
+      "speaker": "narrador",
+      "text": "En un pequeño pueblo de Morazán, Doña Tere estaba a punto de cerrar su pupusería cuando recibió una llamada que cambiaría su vida."
+    },
+    "t1": {
+      "speaker": "tere",
+      "text": "Buenas noches, ya cerramos.",
+      "ttsText": "Buenas noches... ya cerramos."
+    },
+    "v1": {
+      "speaker": "voz_misteriosa",
+      "text": "¿Y desde cuándo le negás dos pupusas de queso a tu mamá?"
+    },
+    "n2": {
+      "speaker": "narrador",
+      "text": "Su madre llevaba doce años muerta.",
+      "ttsText": "Su madre... llevaba doce años muerta."
+    },
+    "v2": {
+      "speaker": "voz_misteriosa",
+      "text": "Levantá la tercera baldosa. Hay algo que nunca te conté.",
+      "ttsText": "Levantá la tercera baldosa... Hay algo que nunca te conté."
+    },
+    "n3": {
+      "speaker": "narrador",
+      "text": "Vos decidís qué sucede en el próximo capítulo."
+    }
+  },
+  "sfx": {
+    "noche": {
+      "prompt": "Night ambience in a small Latin American mountain village: crickets chirping, a distant dog barking once, soft wind",
+      "duration": 12
+    },
+    "whoosh": {
+      "prompt": "Fast cartoon whoosh swoosh transition",
+      "duration": 0.8
+    },
+    "raspar": {
+      "prompt": "Metal spatula scraping and scrubbing a flat iron griddle with a cloth, rhythmic kitchen cleaning",
+      "duration": 3.6
+    },
+    "tarareo": {
+      "prompt": "Tired middle-aged woman softly humming a short gentle folk melody to herself, close",
+      "duration": 3.5
+    },
+    "monedas": {
+      "prompt": "Coins counted one by one and dropped into a metal cookie tin, clinking",
+      "duration": 2.8
+    },
+    "pasos": {
+      "prompt": "Slow footsteps of sandals on a tiled floor",
+      "duration": 1.8
+    },
+    "apagador": {
+      "prompt": "Old wall light switch click, then the electric hum of a light bulb stops",
+      "duration": 1.0
+    },
+    "timbre": {
+      "prompt": "Old rotary telephone bell ringing loudly, vintage mechanical double ring, indoor",
+      "duration": 3.6
+    },
+    "descolgar": {
+      "prompt": "Old telephone receiver picked up off the hook, plastic clunk",
+      "duration": 0.8
+    },
+    "dron": {
+      "prompt": "Eerie low supernatural drone with faint ghostly whispers, horror atmosphere",
+      "duration": 9
+    },
+    "latido": {
+      "prompt": "Heavy slow heartbeat thumping, tense horror",
+      "duration": 6
+    },
+    "golpe_violin": {
+      "prompt": "Horror stinger: sudden dissonant violin screech with a deep boom",
+      "duration": 2.2
+    },
+    "brillo": {
+      "prompt": "Mysterious ghostly shimmer, low magical chime with reverb",
+      "duration": 2.5
+    },
+    "revelacion": {
+      "prompt": "Dramatic suspense stinger: deep cinematic boom with reverse cymbal swell",
+      "duration": 2.5
+    },
+    "jadeo": {
+      "prompt": "Middle-aged woman gasping sharply in fear",
+      "duration": 1.0
+    },
+    "auricular_cae": {
+      "prompt": "Telephone receiver dropped, falls and bangs against a wall, swinging on its cord",
+      "duration": 1.8
+    },
+    "toc": {
+      "prompt": "One single very heavy muffled knock from beneath a floor, deep wooden thud with slight reverb",
+      "duration": 1.0
+    },
+    "retumbo": {
+      "prompt": "Low ominous underground rumble with a stone floor tile slowly cracking and creaking",
+      "duration": 5
+    },
+    "congelar": {
+      "prompt": "Cartoon record scratch freeze frame sound effect",
+      "duration": 1.0
+    },
+    "pop": {
+      "prompt": "Bright cartoon pop with a bubbly whoosh, playful UI appear sound",
+      "duration": 0.8
+    }
+  },
+  "music": [
+    {
+      "id": "m1_pueblo",
+      "prompt": "Gentle mysterious nighttime folk lullaby with soft marimba and nylon guitar, small Central American village at night, slightly eerie undertone, slow tempo, instrumental",
+      "from": 0,
+      "to": "s2_llamada.start+0.6",
+      "volume": 0.55,
+      "fadeIn": 1.0,
+      "fadeOut": 1.2
+    },
+    {
+      "id": "m2_tension",
+      "prompt": "Dark suspense horror underscore for an animated mystery: low drones, ticking clock pulse, tense tremolo strings, eerie music box hints, slow build, instrumental",
+      "from": "s2_llamada.start",
+      "to": "s5_golpes.start+0.8",
+      "volume": 0.6,
+      "fadeIn": 0.8,
+      "fadeOut": 1.2
+    },
+    {
+      "id": "m3_decision",
+      "prompt": "Tense horror climax with deep taiko hits and rising strings, then a suspended cliffhanger suspense loop with ticking and pizzicato, instrumental",
+      "from": "s5_golpes.start",
+      "to": "s5_golpes.end",
+      "volume": 0.6,
+      "fadeIn": 0.6,
+      "fadeOut": 1.5
+    }
+  ],
+  "sets": [
+    {
+      "id": "pueblo",
+      "type": "village_night",
+      "state": [
+        {
+          "at": 0,
+          "windowLight": 1
+        }
+      ]
+    },
+    {
+      "id": "pupuseria",
+      "type": "pupuseria_interior",
+      "state": [
+        {
+          "at": 0,
+          "lights": 1,
+          "embers": 0.85,
+          "steam": 0.7,
+          "dirt": 1,
+          "coins": 3,
+          "receiverOn": 1,
+          "candles": 1,
+          "photoEyes": 0,
+          "ghost": 0,
+          "tileCount": 0,
+          "tileGlow": 0,
+          "tileCrack": 0,
+          "cordX": 1452,
+          "cordY": 1112,
+          "ghostX": 1545,
+          "ghostY": 1045
+        },
+        {
+          "at": "s1_cierre.start+5.0",
+          "dirt": 0,
+          "steam": 0.25,
+          "blend": 3.4
+        },
+        {
+          "at": "s1_cierre.start+8.6",
+          "coins": 10,
+          "blend": 2.6,
+          "ease": "linear"
+        },
+        {
+          "at": "s1_cierre.start+13.45",
+          "lights": 0,
+          "embers": 0.55,
+          "blend": 0.08
+        },
+        {
+          "at": "s2_llamada.start",
+          "phoneRing": 1
+        },
+        {
+          "at": "s2_llamada.start+3.35",
+          "phoneRing": 0
+        },
+        {
+          "at": "s2_llamada.start+3.45",
+          "receiverOn": 0
+        },
+        {
+          "at": "v1.start-0.2",
+          "ghost": 0.55,
+          "blend": 1.2
+        },
+        {
+          "at": "v1[mama].start",
+          "ghost": 1,
+          "blend": 0.4
+        },
+        {
+          "at": "s3_muerta.start",
+          "ghost": 0.25,
+          "blend": 0.5
+        },
+        {
+          "at": "n2[muerta].start",
+          "photoEyes": 1,
+          "candles": 0.75,
+          "blend": 0.6
+        },
+        {
+          "at": "v2.start",
+          "ghost": 0.8,
+          "blend": 0.6
+        },
+        {
+          "at": "v2[la].start",
+          "tileCount": 1,
+          "blend": 0.2
+        },
+        {
+          "at": "v2[tercera].start",
+          "tileCount": 2,
+          "blend": 0.2
+        },
+        {
+          "at": "v2[baldosa].start",
+          "tileCount": 3,
+          "tileGlow": 0.5,
+          "blend": 0.4
+        },
+        {
+          "at": "v2.end+0.4",
+          "ghost": 0,
+          "tileGlow": 0.15,
+          "tileCount": 0,
+          "blend": 0.8
+        },
+        {
+          "at": "s4_cable.start+2.85",
+          "receiverDangle": 1
+        },
+        {
+          "at": "s5_golpes.start+0.6",
+          "tileGlow": 0.45,
+          "blend": 0.4
+        },
+        {
+          "at": "s5_golpes.start+1.0",
+          "knock": true
+        },
+        {
+          "at": "s5_golpes.start+1.9",
+          "knock": true
+        },
+        {
+          "at": "s5_golpes.start+2.8",
+          "knock": true
+        },
+        {
+          "at": "s5_golpes.start+5.0",
+          "tileCrack": 1,
+          "tileGlow": 1,
+          "blend": 3.6,
+          "ease": "in"
+        }
+      ],
+      "actors": [
+        {
+          "id": "tere",
+          "character": "dona_tere",
+          "x": 520,
+          "y": 1880,
+          "scale": 0.9,
+          "z": 20,
+          "track": [
+            {
+              "at": 0,
+              "action": "clean",
+              "hold": "rag",
+              "expression": "tired"
+            },
+            {
+              "at": "n1[doña].start",
+              "expression": "content"
+            },
+            {
+              "at": "s1_cierre.start+8.5",
+              "moveTo": {
+                "x": 930,
+                "y": 1880
+              },
+              "duration": 0.01,
+              "action": "count",
+              "params": {
+                "period": 0.7
+              },
+              "hold": "coin",
+              "expression": "smile",
+              "blend": 0.01
+            },
+            {
+              "at": "s1_cierre.start+11.3",
+              "hold": null,
+              "action": "walk",
+              "params": {
+                "speed": 1
+              },
+              "moveTo": {
+                "x": 1235,
+                "y": 1880
+              },
+              "duration": 1.6,
+              "ease": "linear",
+              "expression": "content"
+            },
+            {
+              "at": "s1_cierre.start+12.95",
+              "action": "flipSwitch",
+              "params": {
+                "height": 0.55
+              },
+              "look": [
+                1305,
+                1150
+              ]
+            },
+            {
+              "at": "s1_cierre.start+13.6",
+              "expression": "tired"
+            },
+            {
+              "at": "s1_cierre.start+14.0",
+              "action": "walk",
+              "params": {
+                "speed": 0.7
+              },
+              "facing": 1,
+              "look": null,
+              "moveTo": {
+                "x": 1300,
+                "y": 1880
+              },
+              "duration": 1.4,
+              "ease": "linear"
+            },
+            {
+              "at": "s2_llamada.start+1.3",
+              "action": "startle",
+              "expression": "surprised",
+              "look": [
+                1620,
+                1080
+              ],
+              "blend": 0.05
+            },
+            {
+              "at": "s2_llamada.start+2.2",
+              "facing": 1,
+              "action": "walk",
+              "params": {
+                "speed": 1.1
+              },
+              "moveTo": {
+                "x": 1420,
+                "y": 1870
+              },
+              "duration": 1.0,
+              "expression": "annoyed"
+            },
+            {
+              "at": "s2_llamada.start+3.3",
+              "action": "phone",
+              "hold": "receiver",
+              "look": null,
+              "expression": "tired",
+              "blend": 0.3
+            },
+            {
+              "at": "v1[cuando].start",
+              "expression": "confused"
+            },
+            {
+              "at": "v1[mama].start",
+              "expression": "surprised",
+              "blend": 0.35
+            },
+            {
+              "at": "v1.end+0.1",
+              "action": "phoneFrozen",
+              "expression": "frozen",
+              "blend": 0.4
+            },
+            {
+              "at": "v2.start",
+              "expression": "scared"
+            },
+            {
+              "at": "v2[tercera].start",
+              "look": [
+                1540,
+                2187
+              ]
+            },
+            {
+              "at": "v2[hay].start",
+              "look": null,
+              "expression": "frozen"
+            },
+            {
+              "at": "v2.end+0.5",
+              "action": "lookAtReceiver",
+              "expression": "confused",
+              "blend": 0.4
+            },
+            {
+              "at": "s4_cable.start+0.9",
+              "action": "lookDown",
+              "look": [
+                1530,
+                1710
+              ],
+              "expression": "scared"
+            },
+            {
+              "at": "s4_cable.start+2.5",
+              "expression": "terrified",
+              "look": "camera",
+              "blend": 0.1
+            },
+            {
+              "at": "s4_cable.start+2.75",
+              "action": "drop",
+              "hold": null,
+              "blend": 0.05
+            },
+            {
+              "at": "s4_cable.start+3.3",
+              "action": "handsOnCheeks",
+              "blend": 0.3
+            },
+            {
+              "at": "s5_golpes.start+0.3",
+              "action": "frozen",
+              "expression": "frozen",
+              "look": [
+                1540,
+                2187
+              ]
+            },
+            {
+              "at": "s5_golpes.start+1.0",
+              "action": "flinch",
+              "blend": 0.04,
+              "expression": "terrified"
+            },
+            {
+              "at": "s5_golpes.start+1.55",
+              "action": "frozen",
+              "blend": 0.3
+            },
+            {
+              "at": "s5_golpes.start+1.9",
+              "action": "flinch",
+              "blend": 0.04
+            },
+            {
+              "at": "s5_golpes.start+2.45",
+              "action": "frozen",
+              "blend": 0.3
+            },
+            {
+              "at": "s5_golpes.start+2.8",
+              "action": "flinch",
+              "blend": 0.04
+            },
+            {
+              "at": "s5_golpes.start+3.4",
+              "action": "handsOnCheeks",
+              "blend": 0.3
+            },
+            {
+              "at": "s5_golpes.start+4.8",
+              "action": "backstep",
+              "params": {
+                "speed": 0.6
+              },
+              "moveTo": {
+                "x": 1060,
+                "y": 1940
+              },
+              "duration": 4.2,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1_cierre",
+      "title": "Cierre de la pupusería",
+      "lines": [
+        {
+          "line": "n1",
+          "at": 0.8
+        }
+      ],
+      "end": 15.6,
+      "sfx": [
+        {
+          "sound": "noche",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.55,
+          "fadeIn": 1.5,
+          "fadeOut": 0.6
+        },
+        {
+          "sound": "whoosh",
+          "at": 4.6,
+          "volume": 0.8
+        },
+        {
+          "sound": "raspar",
+          "at": 5.1,
+          "volume": 0.6
+        },
+        {
+          "sound": "tarareo",
+          "at": 5.4,
+          "volume": 0.28
+        },
+        {
+          "sound": "monedas",
+          "at": 8.7,
+          "volume": 0.75
+        },
+        {
+          "sound": "pasos",
+          "at": 11.4,
+          "volume": 0.6
+        },
+        {
+          "sound": "apagador",
+          "at": 13.4,
+          "volume": 0.9
+        }
+      ],
+      "shots": [
+        {
+          "id": "A_pueblo",
+          "at": 0,
+          "set": "pueblo",
+          "transitionIn": {
+            "type": "fade",
+            "duration": 0.8
+          },
+          "transitionOut": {
+            "type": "zoomBlur",
+            "duration": 0.35
+          },
+          "camera": [
+            {
+              "at": 0,
+              "x": 650,
+              "y": 960,
+              "zoom": 1.0
+            },
+            {
+              "at": 0.6,
+              "x": 650,
+              "y": 1000,
+              "zoom": 1.0
+            },
+            {
+              "at": 3.9,
+              "x": 650,
+              "y": 2600,
+              "zoom": 1.0,
+              "ease": "inOut"
+            },
+            {
+              "at": 5.0,
+              "x": 430,
+              "y": 2840,
+              "zoom": 2.6,
+              "ease": "in"
+            }
+          ],
+          "overlays": [
+            {
+              "type": "title",
+              "at": 0.3,
+              "until": 4.3
+            },
+            {
+              "type": "caption",
+              "at": 2.9,
+              "until": "shot.end",
+              "props": {
+                "text": "Morazán, El Salvador · 11:58 p. m.",
+                "y": 120
+              }
+            }
+          ]
+        },
+        {
+          "id": "B_plancha",
+          "at": "n1[pupuseria].start-0.15",
+          "set": "pupuseria",
+          "transitionIn": {
+            "type": "zoomBlur",
+            "duration": 0.35
+          },
+          "camera": [
+            {
+              "at": 0,
+              "x": 560,
+              "y": 1240,
+              "zoom": 1.45
+            },
+            {
+              "at": "shot.end",
+              "x": 545,
+              "y": 1210,
+              "zoom": 1.62,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "C_monedas",
+          "at": 8.6,
+          "set": "pupuseria",
+          "camera": [
+            {
+              "at": 0,
+              "x": 975,
+              "y": 1420,
+              "zoom": 3.0
+            },
+            {
+              "at": 1.6,
+              "x": 975,
+              "y": 1400,
+              "zoom": 2.9
+            },
+            {
+              "at": "shot.end",
+              "x": 945,
+              "y": 1150,
+              "zoom": 2.3
+            }
+          ]
+        },
+        {
+          "id": "D_apagador",
+          "at": 11.4,
+          "set": "pupuseria",
+          "transitionIn": {
+            "type": "whip",
+            "duration": 0.3
+          },
+          "camera": [
+            {
+              "at": 0,
+              "x": 1000,
+              "y": 1350,
+              "zoom": 1.05
+            },
+            {
+              "at": 1.9,
+              "x": 1180,
+              "y": 1320,
+              "zoom": 1.12
+            },
+            {
+              "at": 2.4,
+              "x": 1240,
+              "y": 1250,
+              "zoom": 1.35,
+              "ease": "out"
+            },
+            {
+              "at": "shot.end",
+              "x": 1220,
+              "y": 1280,
+              "zoom": 1.25
+            }
+          ],
+          "overlays": [
+            {
+              "type": "onomatopoeia",
+              "at": 13.42,
+              "until": 14.2,
+              "props": {
+                "text": "¡CLIC!",
+                "x": 780,
+                "y": 640,
+                "size": 80,
+                "rot": 8,
+                "color": "#FFFFFF",
+                "burst": false,
+                "shake": 0.3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2_llamada",
+      "title": "La llamada",
+      "lines": [
+        {
+          "line": "t1",
+          "at": 4.6
+        },
+        {
+          "line": "v1",
+          "at": "t1.end+0.75"
+        }
+      ],
+      "end": "v1.end+2.3",
+      "sfx": [
+        {
+          "sound": "noche",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.25
+        },
+        {
+          "sound": "timbre",
+          "at": 0.0,
+          "until": 3.45,
+          "volume": 1.0,
+          "fadeOut": 0.08
+        },
+        {
+          "sound": "descolgar",
+          "at": 3.42,
+          "volume": 0.9
+        },
+        {
+          "sound": "dron",
+          "at": "v1.start-0.4",
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.5,
+          "fadeIn": 1.0,
+          "fadeOut": 0.5
+        },
+        {
+          "sound": "latido",
+          "at": "v1[mama].start",
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.8,
+          "fadeIn": 0.3
+        }
+      ],
+      "shots": [
+        {
+          "id": "E_timbre",
+          "at": 0,
+          "set": "pupuseria",
+          "transitionIn": {
+            "type": "flash",
+            "duration": 0.25
+          },
+          "camera": [
+            {
+              "at": 0,
+              "x": 1620,
+              "y": 1070,
+              "zoom": 2.3
+            },
+            {
+              "at": 0.25,
+              "x": 1620,
+              "y": 1080,
+              "zoom": 2.9,
+              "ease": "back"
+            },
+            {
+              "at": "shot.end",
+              "x": 1615,
+              "y": 1080,
+              "zoom": 3.1
+            }
+          ],
+          "shake": [
+            {
+              "at": 0,
+              "intensity": 0.6,
+              "duration": 1.3
+            }
+          ],
+          "overlays": [
+            {
+              "type": "speedlines",
+              "at": 0,
+              "until": 0.8
+            },
+            {
+              "type": "onomatopoeia",
+              "at": 0.05,
+              "until": "shot.end",
+              "props": {
+                "text": "¡RIIING!",
+                "x": 540,
+                "y": 470,
+                "size": 150,
+                "rot": -8,
+                "color": "#FFD84D",
+                "burst": true,
+                "shake": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "F_contesta",
+          "at": 1.25,
+          "set": "pupuseria",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1290,
+              "y": 1290,
+              "zoom": 1.35
+            },
+            {
+              "at": 1.3,
+              "x": 1310,
+              "y": 1280,
+              "zoom": 1.35
+            },
+            {
+              "at": 2.3,
+              "x": 1420,
+              "y": 1190,
+              "zoom": 1.5
+            },
+            {
+              "at": "shot.end",
+              "x": 1430,
+              "y": 1170,
+              "zoom": 1.55
+            }
+          ],
+          "overlays": [
+            {
+              "type": "onomatopoeia",
+              "at": 0.0,
+              "until": 1.2,
+              "props": {
+                "text": "¡RIIING!",
+                "x": 760,
+                "y": 360,
+                "size": 100,
+                "rot": 10,
+                "color": "#FFD84D",
+                "burst": true,
+                "shake": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "G_cerramos",
+          "at": "t1.start-0.35",
+          "set": "pupuseria",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1455,
+              "y": 1075,
+              "zoom": 2.25
+            },
+            {
+              "at": "shot.end",
+              "x": 1450,
+              "y": 1065,
+              "zoom": 2.4,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "H_auricular",
+          "at": "v1.start-0.15",
+          "set": "pupuseria",
+          "grade": "eerie",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1525,
+              "y": 1045,
+              "zoom": 3.3
+            },
+            {
+              "at": "shot.end",
+              "x": 1520,
+              "y": 1040,
+              "zoom": 3.9,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "I_cara",
+          "at": "v1[pupusas].start",
+          "set": "pupuseria",
+          "grade": "eerie",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1438,
+              "y": 1045,
+              "zoom": 2.5
+            },
+            {
+              "at": "v1[mama].start-0.1",
+              "x": 1438,
+              "y": 1040,
+              "zoom": 2.7,
+              "ease": "linear"
+            },
+            {
+              "at": "v1[mama].start+0.35",
+              "x": 1440,
+              "y": 1000,
+              "zoom": 3.6,
+              "ease": "out"
+            },
+            {
+              "at": "shot.end",
+              "x": 1440,
+              "y": 995,
+              "zoom": 3.8
+            }
+          ],
+          "overlays": [
+            {
+              "type": "heartbeat",
+              "at": "v1[mama].start",
+              "props": {
+                "bpm": 96
+              }
+            }
+          ]
+        },
+        {
+          "id": "J_temblor",
+          "at": "v1.end+0.2",
+          "set": "pupuseria",
+          "grade": "eerie",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1430,
+              "y": 1230,
+              "zoom": 1.6,
+              "rot": -5
+            },
+            {
+              "at": "shot.end",
+              "x": 1430,
+              "y": 1200,
+              "zoom": 1.75,
+              "rot": -7
+            }
+          ],
+          "overlays": [
+            {
+              "type": "heartbeat",
+              "props": {
+                "bpm": 110
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3_muerta",
+      "title": "Doce años muerta",
+      "lines": [
+        {
+          "line": "n2",
+          "at": 0.45
+        },
+        {
+          "line": "v2",
+          "at": "n2.end+1.1"
+        }
+      ],
+      "end": "v2.end+1.0",
+      "sfx": [
+        {
+          "sound": "golpe_violin",
+          "at": "n2[muerta].start",
+          "volume": 0.9
+        },
+        {
+          "sound": "dron",
+          "at": "v2.start-0.5",
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.55,
+          "fadeIn": 0.8,
+          "fadeOut": 0.6
+        },
+        {
+          "sound": "brillo",
+          "at": "v2[baldosa].start",
+          "volume": 0.7
+        },
+        {
+          "sound": "latido",
+          "at": "v2[hay].start",
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.6,
+          "fadeIn": 0.5,
+          "fadeOut": 0.5
+        }
+      ],
+      "shots": [
+        {
+          "id": "K_altar",
+          "at": 0,
+          "set": "pupuseria",
+          "grade": "cold",
+          "transitionIn": {
+            "type": "fade",
+            "duration": 0.6
+          },
+          "camera": [
+            {
+              "at": 0,
+              "x": 2010,
+              "y": 905,
+              "zoom": 2.6
+            },
+            {
+              "at": "n2[muerta].start",
+              "x": 2010,
+              "y": 895,
+              "zoom": 3.2,
+              "ease": "linear"
+            },
+            {
+              "at": "n2[muerta].start+0.3",
+              "x": 2010,
+              "y": 880,
+              "zoom": 4.4,
+              "ease": "out"
+            },
+            {
+              "at": "shot.end",
+              "x": 2010,
+              "y": 878,
+              "zoom": 4.6
+            }
+          ],
+          "overlays": [
+            {
+              "type": "vignette",
+              "props": {
+                "strength": 0.8,
+                "inner": 40
+              }
+            }
+          ]
+        },
+        {
+          "id": "L_escucha",
+          "at": "v2.start-0.3",
+          "set": "pupuseria",
+          "grade": "eerie",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1440,
+              "y": 1050,
+              "zoom": 2.4
+            },
+            {
+              "at": "shot.end",
+              "x": 1440,
+              "y": 1045,
+              "zoom": 2.6,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "M_baldosas",
+          "at": "v2[la].start-0.3",
+          "set": "pupuseria",
+          "grade": "eerie",
+          "subtitles": "top",
+          "transitionIn": {
+            "type": "whip",
+            "duration": 0.3
+          },
+          "camera": [
+            {
+              "at": 0,
+              "x": 1200,
+              "y": 1935,
+              "zoom": 1.45
+            },
+            {
+              "at": "v2[baldosa].start",
+              "x": 1330,
+              "y": 1935,
+              "zoom": 1.5,
+              "ease": "inOut"
+            },
+            {
+              "at": "shot.end",
+              "x": 1450,
+              "y": 1930,
+              "zoom": 1.75,
+              "ease": "inOut"
+            }
+          ],
+          "overlays": [
+            {
+              "type": "onomatopoeia",
+              "at": "v2[la].start",
+              "until": "shot.end",
+              "props": {
+                "text": "1",
+                "x": 125,
+                "y": 1150,
+                "size": 110,
+                "rot": -6,
+                "color": "#8CFFB9",
+                "burst": false,
+                "shake": 0.4
+              }
+            },
+            {
+              "type": "onomatopoeia",
+              "at": "v2[tercera].start",
+              "until": "shot.end",
+              "props": {
+                "text": "2",
+                "x": 470,
+                "y": 1150,
+                "size": 110,
+                "rot": 4,
+                "color": "#8CFFB9",
+                "burst": false,
+                "shake": 0.4
+              }
+            },
+            {
+              "type": "onomatopoeia",
+              "at": "v2[baldosa].start",
+              "until": "shot.end",
+              "props": {
+                "text": "3",
+                "x": 860,
+                "y": 1100,
+                "size": 170,
+                "rot": -4,
+                "color": "#8CFFB9",
+                "burst": false,
+                "shake": 0.8
+              }
+            }
+          ]
+        },
+        {
+          "id": "N_nunca",
+          "at": "v2[hay].start-0.35",
+          "set": "pupuseria",
+          "grade": "eerie",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1440,
+              "y": 1040,
+              "zoom": 2.3
+            },
+            {
+              "at": "shot.end",
+              "x": 1445,
+              "y": 1035,
+              "zoom": 2.9,
+              "ease": "linear"
+            }
+          ],
+          "overlays": [
+            {
+              "type": "heartbeat",
+              "at": "v2[nunca].start",
+              "props": {
+                "bpm": 100
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_cable",
+      "title": "El cable",
+      "end": 4.4,
+      "sfx": [
+        {
+          "sound": "revelacion",
+          "at": 1.75,
+          "volume": 1.0
+        },
+        {
+          "sound": "jadeo",
+          "at": 2.5,
+          "volume": 0.9
+        },
+        {
+          "sound": "auricular_cae",
+          "at": 2.8,
+          "volume": 0.9
+        },
+        {
+          "sound": "whoosh",
+          "at": 1.65,
+          "volume": 0.6
+        }
+      ],
+      "shots": [
+        {
+          "id": "O_cable",
+          "at": 0,
+          "set": "pupuseria",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1470,
+              "y": 1120,
+              "zoom": 1.9
+            },
+            {
+              "at": 0.8,
+              "x": 1480,
+              "y": 1110,
+              "zoom": 1.9
+            },
+            {
+              "at": 1.7,
+              "x": 1700,
+              "y": 1560,
+              "zoom": 2.3,
+              "ease": "inOut"
+            },
+            {
+              "at": 2.0,
+              "x": 1740,
+              "y": 1660,
+              "zoom": 3.4,
+              "ease": "back"
+            },
+            {
+              "at": "shot.end",
+              "x": 1742,
+              "y": 1665,
+              "zoom": 3.6
+            }
+          ],
+          "shake": [
+            {
+              "at": 2.0,
+              "intensity": 0.5,
+              "duration": 0.4
+            }
+          ],
+          "overlays": [
+            {
+              "type": "speedlines",
+              "at": 2.0,
+              "until": "shot.end",
+              "props": {
+                "x": 540,
+                "y": 960
+              }
+            },
+            {
+              "type": "onomatopoeia",
+              "at": 2.0,
+              "until": "shot.end",
+              "props": {
+                "text": "?!",
+                "x": 850,
+                "y": 380,
+                "size": 110,
+                "rot": 10,
+                "color": "#FF5A5A",
+                "burst": true,
+                "shake": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "P_reaccion",
+          "at": 2.35,
+          "set": "pupuseria",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1440,
+              "y": 1150,
+              "zoom": 2.0
+            },
+            {
+              "at": 0.35,
+              "x": 1440,
+              "y": 1100,
+              "zoom": 2.4,
+              "ease": "out"
+            },
+            {
+              "at": "shot.end",
+              "x": 1440,
+              "y": 1180,
+              "zoom": 1.6
+            }
+          ],
+          "shake": [
+            {
+              "at": 0.5,
+              "intensity": 0.4,
+              "duration": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5_golpes",
+      "title": "Tres golpes y la decisión",
+      "lines": [
+        {
+          "line": "n3",
+          "at": 12.6
+        }
+      ],
+      "end": "n3.end+3.4",
+      "sfx": [
+        {
+          "sound": "toc",
+          "at": 1.0,
+          "volume": 1.0
+        },
+        {
+          "sound": "toc",
+          "at": 1.9,
+          "volume": 1.0
+        },
+        {
+          "sound": "toc",
+          "at": 2.8,
+          "volume": 1.0
+        },
+        {
+          "sound": "retumbo",
+          "at": 4.6,
+          "until": 9.0,
+          "loop": true,
+          "volume": 0.8,
+          "fadeIn": 0.6,
+          "fadeOut": 0.1
+        },
+        {
+          "sound": "latido",
+          "at": 4.8,
+          "until": 9.0,
+          "loop": true,
+          "volume": 0.7,
+          "fadeOut": 0.1
+        },
+        {
+          "sound": "congelar",
+          "at": 9.0,
+          "volume": 1.0
+        },
+        {
+          "sound": "pop",
+          "at": 9.75,
+          "volume": 0.8
+        },
+        {
+          "sound": "pop",
+          "at": 10.0,
+          "volume": 0.8
+        },
+        {
+          "sound": "pop",
+          "at": 10.25,
+          "volume": 0.7
+        },
+        {
+          "sound": "pop",
+          "at": 11.5,
+          "volume": 0.6
+        }
+      ],
+      "shots": [
+        {
+          "id": "Q_golpes",
+          "at": 0,
+          "set": "pupuseria",
+          "transitionIn": {
+            "type": "fade",
+            "duration": 0.35
+          },
+          "camera": [
+            {
+              "at": 0,
+              "x": 1330,
+              "y": 1575,
+              "zoom": 0.95
+            },
+            {
+              "at": "shot.end",
+              "x": 1350,
+              "y": 1600,
+              "zoom": 1.0,
+              "ease": "linear"
+            }
+          ],
+          "shake": [
+            {
+              "at": 1.0,
+              "intensity": 0.9,
+              "duration": 0.45
+            },
+            {
+              "at": 1.9,
+              "intensity": 1.0,
+              "duration": 0.45
+            },
+            {
+              "at": 2.8,
+              "intensity": 1.2,
+              "duration": 0.55
+            }
+          ],
+          "overlays": [
+            {
+              "type": "onomatopoeia",
+              "at": 1.0,
+              "until": 1.75,
+              "props": {
+                "text": "¡TOC!",
+                "x": 300,
+                "y": 1450,
+                "size": 130,
+                "rot": -10,
+                "color": "#FFD84D",
+                "burst": true,
+                "shake": 1
+              }
+            },
+            {
+              "type": "onomatopoeia",
+              "at": 1.9,
+              "until": 2.65,
+              "props": {
+                "text": "¡TOC!",
+                "x": 780,
+                "y": 1250,
+                "size": 140,
+                "rot": 8,
+                "color": "#FFD84D",
+                "burst": true,
+                "shake": 1
+              }
+            },
+            {
+              "type": "onomatopoeia",
+              "at": 2.8,
+              "until": 4.2,
+              "props": {
+                "text": "¡TOC!",
+                "x": 520,
+                "y": 1600,
+                "size": 170,
+                "rot": -4,
+                "color": "#FF5A5A",
+                "burst": true,
+                "shake": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "R_baldosa",
+          "at": 4.6,
+          "set": "pupuseria",
+          "freezeAt": 4.4,
+          "grade": "freeze",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1360,
+              "y": 1720,
+              "zoom": 1.05
+            },
+            {
+              "at": 4.4,
+              "x": 1540,
+              "y": 2120,
+              "zoom": 2.7,
+              "ease": "in"
+            }
+          ],
+          "overlays": [
+            {
+              "type": "heartbeat",
+              "until": 4.4,
+              "props": {
+                "bpm": 120
+              }
+            },
+            {
+              "type": "choice",
+              "at": 5.1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "question": "¿Qué debe hacer Doña Tere?",
+    "options": [
+      {
+        "key": "A",
+        "label": "Levantar\nla baldosa",
+        "icon": "tile"
+      },
+      {
+        "key": "B",
+        "label": "Salir\ncorriendo",
+        "icon": "run"
+      }
+    ],
+    "cta": "COMENTÁ  A  o  B"
+  }
+}

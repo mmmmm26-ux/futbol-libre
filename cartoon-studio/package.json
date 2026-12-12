@@ -1,0 +1,33 @@
+{
+  "name": "cartoon-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motor de produccion de series cartoon 2D verticales con Remotion, SVG, ElevenLabs y FFmpeg",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "audio": "tsx pipeline/audio.ts",
+    "timeline": "tsx pipeline/timeline.ts",
+    "render": "tsx pipeline/render.ts",
+    "produce": "tsx pipeline/produce.ts",
+    "still": "tsx pipeline/still.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/google-fonts": "^4.0.549",
+    "@remotion/media-utils": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "undici": "^8.14.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
