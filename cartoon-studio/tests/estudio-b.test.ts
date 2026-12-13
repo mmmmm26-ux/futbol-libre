@@ -1,3 +1,4 @@
+import './helpers/archivo-aislado';
 /**
  * Estudio narrativo, etapa B, sin red ni créditos: criterios de retención por género, revisión
  * factual, director audiovisual, director creativo (planes, ideas repetidas, directrices) y

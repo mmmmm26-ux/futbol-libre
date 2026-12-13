@@ -1,3 +1,4 @@
+import './helpers/archivo-aislado';
 /**
  * Pruebas de la fábrica sin red ni créditos: `npm test`.
  * Cubren el compilador de guiones, el validador, propuestas, canales, CSV de métricas

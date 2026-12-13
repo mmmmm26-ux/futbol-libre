@@ -20,6 +20,7 @@ import path from 'node:path';
 import { ROOT } from '../../pipeline/lib/project';
 import { appendLedger, readLedger, type LedgerEntry } from '../../pipeline/lib/ledger';
 import { readJson } from './validate';
+import { requireActiveSeries } from '../../pipeline/lib/series-archive';
 
 export const AGENTS = ['writer', 'director', 'critic', 'corrector'] as const;
 export type AgentId = (typeof AGENTS)[number];
@@ -207,6 +208,8 @@ const fixtureCalls = new Map<string, number>();
 
 /** Llama a Claude (o al fixture de pruebas) y registra el gasto real. */
 export async function callClaude(o: CallOptions): Promise<CallResult> {
+  // Una serie archivada no gasta: se comprueba antes de la API, de las respuestas grabadas y del modo sin red.
+  if (o.series) requireActiveSeries(o.series, `usar ${AGENT_LABELS[o.agent]}`);
   const fixture = process.env[fixtureVar(o.agent)];
   if (fixture) {
     // Respuestas sucesivas: cada llamada del proceso toma la siguiente (la última se repite).

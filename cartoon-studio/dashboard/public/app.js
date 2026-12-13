@@ -667,13 +667,40 @@ async function viewProduce() {
 // Series y continuidad
 // ---------------------------------------------------------------------------
 async function viewSeries() {
-  const list = await api('/api/series');
-  view.innerHTML = `<h1>Series</h1><p class="sub">Identidad, reparto, episodios y continuidad de cada serie.</p>
+  const [list, arch] = await Promise.all([api('/api/series'), api('/api/series-archive')]);
+  view.innerHTML = `<h1>Series</h1><p class="sub">Identidad, reparto, episodios y continuidad de cada serie activa.</p>
+  ${list.length ? '' : `<div class="card" id="no-series"><p><b>No hay series activas.</b></p><p class="small muted">Crea una serie nueva abajo o restaura una de las archivadas.</p></div>`}
   ${list.map((s) => `<a class="card prod" style="grid-template-columns:1fr" href="#/series/${esc(s.id)}"><div class="row between"><h3>${esc(s.title)}</h3><span class="chip">${esc(s.style?.look ?? s.style)}</span></div>
     <div class="row" style="gap:6px;margin:4px 0"><span class="chip">${esc(s.narrative.label)}</span>${s.narrative.status ? `<span class="chip ${ISTATE_CLS[s.narrative.status.state] || ''}">${esc(s.narrative.status.label)}</span>` : ''}</div>
     <div class="muted small">${s.cast.length} voces · ${s.episodes.length} episodio(s) · ${s.scripts.length} guion(es)${s.bible ? ' · biblia' : ''}</div></a>`).join('')}
   <h2>Crear serie</h2>
-  <details class="card" id="new-series"><summary>Nueva serie</summary><div id="ns-form" class="small muted">Cargando opciones…</div></details>`;
+  <details class="card" id="new-series"><summary>Nueva serie</summary><div id="ns-form" class="small muted">Cargando opciones…</div></details>
+  ${list.length ? `<details class="card" id="archive-all"><summary>Archivar todas las series activas (${list.length})</summary><form id="f-archive-all">
+    <p class="small muted">Las series archivadas desaparecen de producción, revisión, lotes y selección de series, y no pueden gastar créditos. No se borra nada: episodios, guiones, producciones, audio, ideas y gastos se conservan y se recuperan al restaurar.</p>
+    <input name="reason" placeholder="Motivo (opcional)" />
+    <label>Para confirmar, escribe ARCHIVAR TODAS</label><input name="confirm" autocapitalize="characters" autocomplete="off" />
+    <div class="row" style="margin-top:6px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small danger">Archivar todas</button></div></form></details>` : ''}
+
+  <h2>Series archivadas</h2>
+  <div id="archived">${arch.series.length ? arch.series.map((a) => `<div class="card archived" data-series="${esc(a.series)}"><div class="row between"><h3>${esc(a.title)}</h3><span class="chip">archivada</span></div>
+    <p class="small muted">${esc(a.series)} · archivada por ${esc(a.by)} el ${esc(when(a.at))}${a.reason ? ' — ' + esc(a.reason) : ''}</p>
+    <p class="small">Conserva ${a.episodes} episodio(s), ${a.scripts} guion(es), ${a.productions} producción(es) y ${a.ideasPending} idea(s) pendiente(s).${a.exists ? '' : ' <b>Su carpeta ya no existe: no se puede restaurar.</b>'}</p>
+    ${a.exists ? `<form class="f-restore row" data-series="${esc(a.series)}" data-title="${esc(a.title)}"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small">Restaurar</button></form>` : ''}</div>`).join('') : empty('No hay series archivadas.')}</div>`;
+  const fa = $('#f-archive-all');
+  if (fa) fa.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = submitter(e);
+    if (f.confirm.value.trim() !== 'ARCHIVAR TODAS') return toast('Para confirmar, escribe exactamente: ARCHIVAR TODAS', true);
+    if (!(await ask(`¿Archivar las ${list.length} series activas? Dejarán de aparecer y no podrán gastar hasta que las restaures. No se borra nada.`, 'Archivar todas'))) return;
+    act(btn, () => post('/api/series-archive/all', { by: f.by.value, reason: f.reason.value.trim() || undefined, confirm: f.confirm.value.trim() }), (r) => `${r.archived.length} serie(s) archivada(s).`).then((r) => r && router());
+  };
+  view.querySelectorAll('.f-restore').forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = submitter(e);
+    if (!(await ask(`¿Restaurar «${f.dataset.title}»? Vuelve con sus episodios, guiones, producciones e ideas tal como estaban.`, 'Restaurar'))) return;
+    act(btn, () => post(`/api/series-archive/${f.dataset.series}/restore`, { by: f.by.value }), 'Serie restaurada.').then((r) => r && router());
+  }));
   $('#new-series').addEventListener('toggle', async () => {
     const box = $('#ns-form');
     if (box.dataset.loaded) return;
@@ -701,7 +728,7 @@ async function viewSeries() {
 async function viewSeriesDetail(id) {
   const [list, cont, scripts] = await Promise.all([api('/api/series'), api('/api/continuity/' + id), api(`/api/series/${id}/scripts`)]);
   const s = list.find((x) => x.id === id);
-  if (!s) throw new Error('Serie inexistente.');
+  if (!s) throw new Error('Serie inexistente o archivada (restáurala en Series → Series archivadas).');
   const mem = cont.memory;
   const nar = s.narrative;
   const interactive = nar.mode === 'interactiva';
@@ -758,7 +785,20 @@ async function viewSeriesDetail(id) {
     <p class="small muted">Cambiar el estilo afecta a los episodios que se rendericen de nuevo. El reparto y las voces se editan en series.json (skill voice-director).</p>
     <div class="row" style="margin-top:8px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small">Guardar identidad</button></div></form></details>
 
-  ${s.bible ? `<h2>Biblia visual</h2><details class="card" id="bible"><summary>Abrir biblia</summary><div class="copy small" id="bible-text">Cargando…</div></details>` : ''}`;
+  ${s.bible ? `<h2>Biblia visual</h2><details class="card" id="bible"><summary>Abrir biblia</summary><div class="copy small" id="bible-text">Cargando…</div></details>` : ''}
+
+  <h2>Archivar</h2>
+  <details class="card" id="archive-one"><summary>Archivar esta serie</summary><form id="f-archive">
+    <p class="small muted">Deja de aparecer en producción, revisión, lotes y selección de series, y no puede gastar créditos. No se borra nada; se restaura desde Series → Series archivadas.</p>
+    <input name="reason" placeholder="Motivo (opcional)" />
+    <div class="row" style="margin-top:6px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small danger">Archivar serie</button></div></form></details>`;
+  $('#f-archive').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = submitter(e);
+    if (!(await ask(`¿Archivar «${s.title}»? Sus producciones e ideas pendientes quedan ocultas y sin gasto hasta que la restaures. No se borra nada.`, 'Archivar'))) return;
+    act(btn, () => post(`/api/series-archive/${id}`, { by: f.by.value, reason: f.reason.value.trim() || undefined }), 'Serie archivada.').then((r) => r && (location.hash = '#/series'));
+  };
 
   $('#f-mode').onsubmit = async (e) => {
     e.preventDefault();

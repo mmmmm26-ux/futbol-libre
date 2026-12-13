@@ -29,6 +29,7 @@ deploy/env.sh
 
 # Estado local de la fábrica (pausa) y registros del servicio
 data/control.json
+data/series-archivadas.json
 data/logs/
 data/daily.log
 data/criticas/

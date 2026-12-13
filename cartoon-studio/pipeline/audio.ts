@@ -20,6 +20,7 @@ import { estimateCredits, loadPricing } from './lib/pricing';
 import { lineJob, MIN_MUSIC_MS, musicHash, planAudio, sfxHash, type PlanItem } from './lib/audio-plan';
 import { onUsage, type UsageMeta } from './lib/elevenlabs';
 import { PUBLIC } from './lib/project';
+import { requireActiveSeries } from './lib/series-archive';
 
 let lastUsage: UsageMeta | null = null;
 onUsage((u) => (lastUsage = u));
@@ -163,6 +164,7 @@ async function generateMusic(p: Project, m: AudioManifest) {
 
 export async function generateAudio(episodeArg?: string, only?: string[]) {
   const p = loadProject(episodeArg);
+  requireActiveSeries(p.series.id, 'generar audio');
   const m = loadManifest(p);
   console.log(`Audio de "${p.episode.title}"`);
   const want = (k: string) => !only || only.length === 0 || only.includes(k);

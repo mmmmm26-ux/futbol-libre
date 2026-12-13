@@ -18,6 +18,7 @@ import { createProduction, listProductions, runProduction, type Brief, type Prod
 import { buildContinuity } from './continuity';
 import { isInteractiveSeries } from './interactive';
 import { isPaused } from './control';
+import { isSeriesArchived, requireActiveSeries } from '../../pipeline/lib/series-archive';
 import { readJson } from './validate';
 
 export type IdeaStatus = 'pending' | 'in_production' | 'used' | 'discarded';
@@ -99,6 +100,7 @@ export function checkSchedule(s: ScheduleConfig): string[] {
 
 export function addIdea(series: string, idea: string, by: string, extra: Partial<Pick<Idea, 'notes' | 'durationTarget' | 'priority'>> = {}): Idea {
   if (!fs.existsSync(path.join(ROOT, 'series', series, 'series.json'))) throw new Error(`No existe la serie ${series}.`);
+  requireActiveSeries(series, 'añadir ideas');
   const text = idea.trim();
   if (text.length < 10) throw new Error('Describe la idea con al menos 10 caracteres.');
   if (text.length > 2000) throw new Error('Idea demasiado larga (máx. 2000 caracteres).');
@@ -133,7 +135,7 @@ export const creditsMonth = () => creditsSince(new Date().toISOString().slice(0,
 /** Reparte el cupo entre las series por peso y elige las ideas pendientes de mayor prioridad. */
 export function planBatch(count: number, s: ScheduleConfig = loadSchedule()): { idea: Idea; channel: string }[] {
   const pending = loadIdeas()
-    .filter((i) => i.status === 'pending' && !isInteractiveSeries(i.series))
+    .filter((i) => i.status === 'pending' && !isInteractiveSeries(i.series) && !isSeriesArchived(i.series))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.createdAt.localeCompare(b.createdAt));
   const total = s.rotation.reduce((a, r) => a + r.weight, 0);
   const quota = new Map(s.rotation.map((r) => [r.series, Math.floor((count * r.weight) / total)]));

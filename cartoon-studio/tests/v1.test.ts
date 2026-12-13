@@ -1,3 +1,4 @@
+import './helpers/archivo-aislado';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Regresión V1.0, sin red ni créditos: comprobaciones gratuitas antes del crítico, guardia del

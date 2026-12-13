@@ -18,6 +18,7 @@ import { checkScriptEditorial, type ScriptDef } from './script';
 import { formatReport, readJson, validateEpisode } from './validate';
 import { loadChannel, loadChannels, PLATFORMS, type Platform } from './channels';
 import { isPaused } from './control';
+import { isSeriesArchived, requireActiveSeries } from '../../pipeline/lib/series-archive';
 import { isInteractiveSeries, nextInteractiveNumber, requireAudienceGate, requireAudienceBasis } from './interactive';
 
 export const PRODUCTIONS = path.join(ROOT, 'productions');
@@ -182,6 +183,7 @@ export function checkBrief(b: Brief): string[] {
 export function createProduction(brief: Brief): ProductionState {
   const errs = checkBrief(brief);
   if (errs.length) throw new Error('Brief inválido:\n  - ' + errs.join('\n  - '));
+  requireActiveSeries(brief.series, 'crear producciones');
   const ch = loadChannel(brief.channel);
   if (ch.status !== 'active') throw new Error(`El canal "${ch.name}" es una plantilla (${ch.status}); actívalo antes de producir.`);
   if (!ch.series.includes(brief.series)) throw new Error(`La serie ${brief.series} no pertenece al canal ${ch.id}.`);
@@ -498,6 +500,7 @@ function checkAudienceProduction(st: ProductionState): void {
 
 export async function runProduction(id: string, opts: RunOptions = {}): Promise<ProductionState> {
   const pre = loadState(id);
+  requireActiveSeries(pre.brief.series, 'producir');
   if (pre.rejected) throw new Error(`La producción ${id} fue rechazada por ${pre.rejected.by}: ${pre.rejected.reason}. Usa "factory revise" para corregirla.`);
   if (pre.stages.distribution.status !== 'done' || opts.force) checkAudienceProduction(pre);
   acquire(id);
@@ -512,6 +515,12 @@ export async function runProduction(id: string, opts: RunOptions = {}): Promise<
     for (const stage of STAGES.slice(0, untilIdx + 1)) {
       const ss = st.stages[stage];
       if (FINISHED.includes(ss.status)) continue;
+      if (isSeriesArchived(st.brief.series)) {
+        if (ss.status === 'running') ss.status = 'pending';
+        st.currentStage = stage;
+        log(id, stage, 'warn', `🗄 La serie ${st.brief.series} se archivó: la producción se detiene antes de «${STAGE_LABELS[stage]}». Restaura la serie para continuar.`);
+        break;
+      }
       if (isPaused()) {
         if (ss.status === 'running') ss.status = 'pending';
         st.currentStage = stage;
@@ -585,6 +594,7 @@ function captureConsole(sink: (msg: string, level: 'info' | 'warn' | 'error') =>
 
 export function approve(id: string, what: 'presupuesto' | 'publicacion' | 'editorial', by: string, credits?: number, note?: string): ProductionState {
   const st = loadState(id);
+  requireActiveSeries(st.brief.series, 'aprobar');
   checkAudienceProduction(st);
   const at = new Date().toISOString();
   if (what === 'editorial') {

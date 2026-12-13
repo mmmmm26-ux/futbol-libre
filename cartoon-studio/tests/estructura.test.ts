@@ -1,3 +1,4 @@
+import './helpers/archivo-aislado';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Estructura narrativa previa al guion, sin red ni créditos.

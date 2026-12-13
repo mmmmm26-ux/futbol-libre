@@ -1,3 +1,4 @@
+import './helpers/archivo-aislado';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Pruebas del estudio narrativo, sin red ni créditos (`npm test`):
