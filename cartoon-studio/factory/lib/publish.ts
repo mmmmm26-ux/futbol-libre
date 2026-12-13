@@ -7,6 +7,7 @@
  * - La distribución automática solo ocurre con aprobación registrada y un adaptador oficial
  *   configurado. Hoy ningún adaptador está habilitado: se prepara la exportación manual.
  */
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -276,7 +277,60 @@ export async function distribute(st: ProductionState) {
     logLines.push(`${platform}: ${reason ? `exportación manual lista (${reason})` : 'en cola para publicación por API'}.`);
     outputs[platform] = { status: reason ? 'ready_manual' : 'queued', reason };
   }
-  return { summary: 'Paquetes listos para publicación manual; registra cada enlace con "factory published".', log: logLines, outputs };
+  const kit = writeManualKit(st);
+  logLines.push(`Hoja de publicación: ${rel(kit)}`);
+  return { summary: 'Paquetes listos para publicación manual; registra cada enlace con "factory published".', log: logLines, outputs: { ...outputs, kit: rel(kit) } };
+}
+
+/** URL pública del video si está en Git LFS de un repositorio de GitHub (para abrirlo desde el teléfono). */
+function mediaUrl(fileAbs: string): string | null {
+  try {
+    const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
+    if (!git('check-attr', 'filter', '--', fileAbs).endsWith('lfs')) return null;
+    const m = git('remote', 'get-url', 'origin').match(/github\.com[/:]([^/]+)\/([^/.]+)/);
+    if (!m) return null;
+    const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+    const relRepo = path.relative(git('rev-parse', '--show-toplevel'), fileAbs).split(path.sep).join('/');
+    return `https://media.githubusercontent.com/media/${m[1]}/${m[2]}/${branch}/${relRepo}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Hoja única, cómoda en el móvil: cada texto en un bloque para copiar, ajustes y casillas por plataforma. */
+export function writeManualKit(st: ProductionState): string {
+  const dir = path.join(prodDir(st.id), 'publish');
+  const read = (pl: Platform) => {
+    const f = path.join(dir, pl, 'package.json');
+    return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')) as Record<string, any>) : null;
+  };
+  const block = (t: string) => '```text\n' + t.trim() + '\n```';
+  const entregas = fs.existsSync(path.join(ROOT, 'entregas')) ? fs.readdirSync(path.join(ROOT, 'entregas')).filter((f) => f.startsWith(st.id) && f.endsWith('.mp4')) : [];
+  const videoAbs = entregas.length ? path.join(ROOT, 'entregas', entregas[0]) : absOf(st.files.master!);
+  const url = mediaUrl(videoAbs);
+  const a = st.approvals.publicacion;
+  const parts: string[] = [
+    `# Listo para publicar — ${st.id}`,
+    '',
+    `Aprobado por **${a?.by ?? '—'}** (${a?.at ?? '—'}). Publicación **manual**: ninguna API publica sola.`,
+    '',
+    `- Video: \`${rel(videoAbs)}\`${url ? ` · [abrir/descargar](${url})` : ''}`,
+    `- Portada: \`publish/cover.jpg\` · grilla Instagram: \`publish/cover-grid-3x4.jpg\``,
+    `- Subtítulos: \`publish/subtitulos.srt\` (YouTube/Facebook; el video ya los lleva quemados)`,
+    '',
+    'Al terminar cada red: `npm run -s factory -- published ' + st.id + ' <plataforma> <url>` (o desde el panel).',
+  ];
+  const t = read('tiktok');
+  if (t) parts.push('', '## TikTok', '', block(fs.readFileSync(path.join(dir, 'tiktok', 'caption.txt'), 'utf8')), '', `- [ ] Texto en pantalla (primeros segundos): «${t.onScreenHook}»`, `- [ ] Activar «Contenido generado por IA»: ${t.settings?.is_aigc ? 'sí' : 'no'}`, `- [ ] Comentarios ${t.settings?.disable_comment ? 'desactivados' : 'activados'} · Dúo ${t.settings?.disable_duet ? 'no' : 'sí'} · Stitch ${t.settings?.disable_stitch ? 'no' : 'sí'}`, `- [ ] Portada desde \`cover.jpg\``, `- Horario sugerido: ${t.schedule?.suggested} (${t.schedule?.basis === 'datos_propios' ? 'según datos del canal' : 'hipótesis sin datos'})`);
+  const f = read('facebook');
+  if (f) parts.push('', '## Facebook Reels', '', f.title ? `Título: **${f.title}**` : '', '', block(fs.readFileSync(path.join(dir, 'facebook', 'caption.txt'), 'utf8')), '', 'Primer comentario:', '', block(f.firstComment ?? ''), '', `- [ ] Portada \`cover.jpg\` · Etiqueta de IA de Meta si la pide`, `- Horario sugerido: ${f.schedule?.suggested}`);
+  const i = read('instagram');
+  if (i) parts.push('', '## Instagram Reels', '', block(fs.readFileSync(path.join(dir, 'instagram', 'caption.txt'), 'utf8')), '', `- [ ] Portada \`cover.jpg\`; revisar recorte de grilla con \`cover-grid-3x4.jpg\``, `- [ ] Etiqueta «Información de IA» si aplica`, `- Palabras clave: ${(i.keywords ?? []).join(', ')}`, `- Horario sugerido: ${i.schedule?.suggested}`);
+  const y = read('youtube');
+  if (y) parts.push('', '## YouTube Shorts', '', 'Título:', '', block(y.title), '', 'Descripción:', '', block(y.description), '', 'Comentario fijado:', '', block(y.pinnedComment ?? ''), '', `- [ ] Lista de reproducción: «${y.playlist}»`, '- [ ] Audiencia: «No es contenido para niños»', `- [ ] Etiquetas: ${(y.tags ?? []).join(', ')}`, `- [ ] Subtítulos: subir \`subtitulos.srt\` (opcional)`, `- Horario sugerido: ${y.schedule?.suggested}`);
+  const out = path.join(dir, 'LISTO-PARA-PUBLICAR.md');
+  fs.writeFileSync(out, parts.join('\n') + '\n');
+  return out;
 }
 
 export async function markPublished(productionId: string, platform: Platform, url: string, by: string) {

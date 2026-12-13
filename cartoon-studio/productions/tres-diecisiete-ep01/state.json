@@ -22,9 +22,9 @@
     "coverAt": 27.5
   },
   "createdAt": "2026-12-13T02:24:37.260Z",
-  "updatedAt": "2026-12-13T02:47:49.377Z",
-  "status": "ready",
-  "currentStage": "approval_publish",
+  "updatedAt": "2026-12-13T02:58:08.317Z",
+  "status": "published",
+  "currentStage": "metrics",
   "stages": {
     "research": {
       "status": "done",
@@ -204,19 +204,44 @@
       "finishedAt": "2026-12-13T02:47:45.797Z"
     },
     "approval_publish": {
-      "status": "waiting_approval",
-      "attempts": 4,
-      "startedAt": "2026-12-13T02:47:49.371Z",
-      "note": "Revisa el video, qc.md y los paquetes; aprueba con \"factory approve tres-diecisiete-ep01 publicacion\".",
-      "finishedAt": "2026-12-13T02:47:49.372Z"
+      "status": "done",
+      "attempts": 5,
+      "startedAt": "2026-12-13T02:58:08.166Z",
+      "note": "Aprobado por usuario (aprobado en el chat, 2026-12-13) el 2026-12-13T02:58:07.836Z.",
+      "finishedAt": "2026-12-13T02:58:08.167Z"
     },
     "distribution": {
-      "status": "pending",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:58:08.177Z",
+      "note": "Paquetes listos para publicación manual; registra cada enlace con \"factory published\".",
+      "outputs": {
+        "tiktok": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de TikTok."
+        },
+        "facebook": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de Meta."
+        },
+        "instagram": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de Meta."
+        },
+        "youtube": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de Google."
+        },
+        "kit": "productions/tres-diecisiete-ep01/publish/LISTO-PARA-PUBLICAR.md"
+      },
+      "finishedAt": "2026-12-13T02:58:08.311Z"
     },
     "metrics": {
-      "status": "pending",
-      "attempts": 0
+      "status": "waiting_data",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:58:08.313Z",
+      "note": "Sin métricas todavía: impórtalas con \"factory metrics import\" (24 h, 72 h, 7 d, 30 d tras publicar).",
+      "finishedAt": "2026-12-13T02:58:08.314Z"
     },
     "analysis": {
       "status": "pending",
@@ -232,6 +257,10 @@
       "by": "usuario (pidió producir el piloto con ElevenLabs, 2026-12-13)",
       "at": "2026-12-13T02:24:55.745Z",
       "credits": 3500
+    },
+    "publicacion": {
+      "by": "usuario (aprobado en el chat, 2026-12-13)",
+      "at": "2026-12-13T02:58:07.836Z"
     }
   },
   "files": {
