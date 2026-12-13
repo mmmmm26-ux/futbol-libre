@@ -102,6 +102,73 @@ export function estimateTimes(s: ScriptDef): { scenes: EstScene[]; duration: num
   return { scenes, duration: t };
 }
 
+/**
+ * Instante (estimado) en que ocurre la revelación principal: el acontecimiento real, no el inicio
+ * de la escena que lo contiene. Orden de preferencia:
+ *  1. `revealAt` explícito de una escena (línea o línea[palabra]);
+ *  2. estructura aprobada: revelación → acontecimiento → escena ("story") → línea que la cuenta
+ *     (más palabras en común) o, sin coincidencia, la posición del acontecimiento dentro de la escena;
+ *  3. escena con función «revelación»: la línea que más se parece a structure.reveal;
+ *  4. el inicio de esa escena.
+ */
+export function revealMoment(s: ScriptDef, est: EstScene[] = estimateTimes(s).scenes): { scene: number; at: number; basis: string } | null {
+  const lineIdAt = (si: number, li: number) => s.scenes[si].lines[li].id ?? `${s.scenes[si].id}_l${li + 1}`;
+  const atLine = (si: number, li: number, word?: string) => {
+    const L = est[si].lines[li];
+    if (!word) return L.start;
+    const i = L.text.toLowerCase().indexOf(word.toLowerCase());
+    return i < 0 ? L.start : L.start + ((L.end - L.start) * i) / Math.max(1, L.text.length);
+  };
+  const bestLine = (si: number, text: string): number => {
+    const want = keyWords(text);
+    let best = -1;
+    let score = 0;
+    est[si].lines.forEach((l, li) => {
+      const got = keyWords(l.text);
+      let n = 0;
+      for (const w of want) if (got.has(w)) n++;
+      if (n > score) {
+        score = n;
+        best = li;
+      }
+    });
+    return best;
+  };
+  // 1. explícito
+  for (let si = 0; si < s.scenes.length; si++) {
+    const ra = s.scenes[si].revealAt;
+    if (!ra) continue;
+    const m = /^([^[]+)(?:\[(.+)\])?$/.exec(ra.trim());
+    const li = m ? s.scenes[si].lines.findIndex((_, i) => lineIdAt(si, i) === m[1]) : -1;
+    if (li >= 0) return { scene: si, at: atLine(si, li, m![2]), basis: `revealAt ${ra}` };
+  }
+  // 2. estructura
+  const o = s.outline;
+  if (o?.reveals?.length) {
+    const main =
+      [...o.reveals].sort((a, b) => {
+        const k = keyWords(s.structure?.reveal ?? '');
+        const sc = (t: string) => [...keyWords(t)].filter((w) => k.has(w)).length;
+        return sc(b.text) - sc(a.text) || o.beats.findIndex((x) => x.id === b.at) - o.beats.findIndex((x) => x.id === a.at);
+      })[0];
+    const si = s.scenes.findIndex((sc) => (sc.story ?? []).includes(main.at));
+    if (si >= 0) {
+      const beat = o.beats.find((b) => b.id === main.at);
+      const li = bestLine(si, `${main.text} ${beat?.event ?? ''}`);
+      if (li >= 0) return { scene: si, at: est[si].lines[li].start, basis: `revelación ${main.id} en ${main.at}, línea ${lineIdAt(si, li)}` };
+      const story = s.scenes[si].story ?? [];
+      const frac = story.length > 1 ? story.indexOf(main.at) / story.length : 0;
+      return { scene: si, at: est[si].start + frac * (est[si].end - est[si].start), basis: `revelación ${main.id} en ${main.at}` };
+    }
+  }
+  // 3–4. escena de revelación
+  const si = s.scenes.findIndex((x) => /revel/i.test(x.function));
+  if (si < 0) return null;
+  const li = s.structure?.reveal ? bestLine(si, s.structure.reveal) : -1;
+  if (li >= 0) return { scene: si, at: est[si].lines[li].start, basis: `línea ${lineIdAt(si, li)} de la escena ${s.scenes[si].id}` };
+  return { scene: si, at: est[si].start, basis: `inicio de la escena ${s.scenes[si].id}` };
+}
+
 // ---------------------------------------------------------------------------
 
 /** Peticiones explícitas de interacción (no la palabra «escribe» dentro de la historia). */
@@ -118,12 +185,13 @@ export function retentionCheck(s: ScriptDef, previous: ScriptDef[] = [], genre =
   else if (first.start > 1.2 || first.end > p.hookMaxSeconds + 2)
     out.push({ severity: 'major', code: 'gancho_tardio', text: `La primera frase termina hacia ${first.end.toFixed(1)} s (estimado); el género pide plantear la pregunta en ≤ ${p.hookMaxSeconds} s. Acorta o divide: «${first.text.slice(0, 80)}»`, scenes: [scenes[0].id] });
 
-  const reveal = s.scenes.findIndex((x) => /revel/i.test(x.function));
-  if (reveal >= 0 && duration > 0) {
-    const at = scenes[reveal].start / duration;
+  const rm = revealMoment(s, scenes);
+  const reveal = rm ? rm.scene : -1;
+  if (rm && duration > 0) {
+    const at = rm.at / duration;
     // Tolerancia de 5 puntos: unos segundos antes o después no son un problema narrativo.
     if (at < p.revealWindow[0] - 0.05 || at > p.revealWindow[1] + 0.05)
-      out.push({ severity: 'minor', code: 'revelacion_fuera_de_ventana', text: `La revelación empieza al ${Math.round(at * 100)} % del episodio; para ${p.label} se espera entre el ${Math.round(p.revealWindow[0] * 100)} y el ${Math.round(p.revealWindow[1] * 100)} %.`, scenes: [s.scenes[reveal].id] });
+      out.push({ severity: 'minor', code: 'revelacion_fuera_de_ventana', text: `La revelación ocurre al ${Math.round(at * 100)} % del episodio (${rm.basis}); para ${p.label} se espera entre el ${Math.round(p.revealWindow[0] * 100)} y el ${Math.round(p.revealWindow[1] * 100)} %.`, scenes: [s.scenes[reveal].id] });
     if (p.minCluesBeforeReveal > 0 && typeof opts.clues === 'number' && opts.clues < p.minCluesBeforeReveal)
       out.push({ severity: 'major', code: 'pocas_pistas', text: `La revelación llega con ${opts.clues} pista(s) registrada(s); ${p.label} pide al menos ${p.minCluesBeforeReveal} mostradas antes.`, scenes: [s.scenes[reveal].id] });
     if (p.requireSilenceBeforeReveal) {

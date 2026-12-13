@@ -44,7 +44,16 @@ export function loadChannels(): ChannelDef[] {
   return fs
     .readdirSync(CHANNELS_DIR)
     .filter((f) => f.endsWith('.json'))
-    .map((f) => JSON.parse(fs.readFileSync(path.join(CHANNELS_DIR, f), 'utf8')) as ChannelDef)
+    .flatMap((f) => {
+      try {
+        return [JSON.parse(fs.readFileSync(path.join(CHANNELS_DIR, f), 'utf8')) as ChannelDef];
+      } catch (e) {
+        // Un canal borrado entre el listado y la lectura (p. ej. el temporal de otra prueba) se ignora;
+        // un JSON dañado sigue siendo un error visible.
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
+        throw e;
+      }
+    })
     .sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === 'active' ? -1 : 1));
 }
 

@@ -11,6 +11,8 @@ import { compileScript, checkScriptEditorial, type ScriptDef } from './lib/scrip
 import { formatReport, readJson, validateEpisode } from './lib/validate';
 import { previewId, renderStills, shotSamples, writePreviewTimeline } from './lib/preview';
 import type { SeriesDef } from '../src/engine/types';
+import { loadCharactersFromDisk } from './lib/characters';
+import { loadObjectsFromDisk } from './lib/objects';
 
 const flag = (args: string[], name: string) => {
   const i = args.indexOf(`--${name}`);
@@ -81,6 +83,9 @@ export function compileScriptFile(scriptFile: string, opts: { out?: string } = {
   const script = readJson<ScriptDef>(abs);
   const seriesDir = path.join(ROOT, 'series', script.series);
   const series = readJson<SeriesDef>(path.join(seriesDir, 'series.json'));
+  // Personajes y objetos por datos tal como están en disco ahora (pueden haberse añadido en otro proceso).
+  loadCharactersFromDisk();
+  loadObjectsFromDisk();
   const editorial = checkScriptEditorial(script);
   const { episode, warnings } = compileScript(script, series);
   const out = opts.out ?? path.join(seriesDir, 'episodes', `${script.id}.json`);
@@ -162,7 +167,7 @@ command('catalog', 'catalog [--json]  Personajes, acciones, expresiones, sets (m
   }
   const list = (v: unknown) => (Array.isArray(v) ? v.join(', ') : Object.keys(v as object).join(', '));
   for (const [k, v] of Object.entries(c)) {
-    if (k === 'sets' || k === 'characters') {
+    if (k === 'sets' || k === 'characters' || k === 'objects') {
       console.log(`${k}:`);
       for (const it of v as Record<string, unknown>[]) console.log('  ' + JSON.stringify(it));
     } else console.log(`${k}: ${list(v)}`);
@@ -364,6 +369,43 @@ command('characters', 'characters sync|list  Regenera el registro de personajes 
   for (const e of r.errors) console.log(`  ✖ ${e}`);
   console.log(r.errors.length ? 'No se regeneró el registro.' : `${r.count} personaje(s) por datos → ${path.relative(ROOT, r.file)}`);
   return r.errors.length ? 1 : 0;
+});
+
+command('objects', 'objects sync|list [serie]  Regenera el registro de objetos narrativos (config/objects.json y series/*/objects.json) o los lista.', async (args) => {
+  const { syncObjects, allDataObjects } = await import('./lib/objects');
+  const { objectVars } = await import('../src/objects/NarrativeObject');
+  if (args[0] === 'list') {
+    for (const o of allDataObjects().filter((x) => !args[1] || x.series === args[1] || x.series === '_comun')) {
+      const vars = objectVars(o);
+      console.log(`${o.series.padEnd(18)} ${o.id.padEnd(22)} ${o.kind.padEnd(7)} ${o.name}${o.states ? ` · estados: ${Object.keys(o.states).join(', ')}` : ''}${o.holdable ? ' · se sostiene' : ''}${vars.length ? ` · variables: ${vars.join(', ')}` : ''}`);
+    }
+    return 0;
+  }
+  const r = syncObjects();
+  for (const e of r.errors) console.log(`  ✖ ${e}`);
+  console.log(r.errors.length ? 'No se regeneró el registro.' : `${r.count} objeto(s) por datos → ${path.relative(ROOT, r.file)}`);
+  return r.errors.length ? 1 : 0;
+});
+
+command('adapt-objects', 'adapt-objects <guion.script.json> [--plan plan.json] [--write --by nombre [--aceptar-pendientes]] [--json]  Adapta un guion existente a los objetos narrativos sin llamar a la API (gratis). Sin --write deja <guion>.adaptado.json.', async (args) => {
+  const { adaptScriptFile } = await import('./lib/adapt-objects');
+  const planFile = flag(args, 'plan');
+  const plan = planFile ? readJson<import('./lib/adapt-objects').AdaptPlan>(path.resolve(ROOT, planFile)) : {};
+  const r = await adaptScriptFile(fileArg(args), { plan, write: args.includes('--write'), by: flag(args, 'by'), acceptPending: args.includes('--aceptar-pendientes') });
+  if (args.includes('--json')) return console.log(JSON.stringify(r, null, 2)), r.ok ? 0 : 2;
+  const show = (t: string, xs: string[]) => xs.length && (console.log(t), xs.forEach((x) => console.log(`  · ${x}`)));
+  show('Cambios:', r.changes);
+  show('Valores deducidos del guion (VERIFICA):', r.inferred);
+  show('Pendiente (decisión humana):', r.pending);
+  const fmt = (f: { severity: string; code: string; text: string; scenes?: string[] }) => `[${f.severity} · ${f.code}] ${f.text}${f.scenes?.length ? ` (${f.scenes.join(', ')})` : ''}`;
+  console.log(`Problemas de objetos: antes ${r.before.length}, después ${r.after.length}.`);
+  r.after.forEach((f) => console.log(`  ${fmt(f)}`));
+  r.errors.forEach((e) => console.log(`  ✖ ${e}`));
+  if (r.archived) console.log(`Versión anterior archivada en ${r.archived}.`);
+  if (r.episode) console.log(`Guion sustituido y recompilado → ${r.episode}.`);
+  else if (r.out) console.log(`Borrador adaptado: ${r.out} (el guion original no se tocó).`);
+  console.log(r.ok ? 'Sin problemas bloqueantes.' : 'Quedan problemas bloqueantes o pendientes.');
+  return r.ok && !r.errors.length ? 0 : 2;
 });
 
 command('continuity', 'continuity <serie> [--json]  Memoria de la serie: episodios, decisiones, votos y qué debe continuar el próximo.', async (args) => {

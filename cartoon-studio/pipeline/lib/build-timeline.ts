@@ -3,6 +3,7 @@ import type {
   CharTiming,
   EpisodeDef,
   ResolvedActor,
+  ResolvedObject,
   ResolvedLine,
   ResolvedSet,
   ResolvedShot,
@@ -338,7 +339,25 @@ export function buildTimeline(
         })
         .sort((x, y) => x.t - y.t),
     }));
-    sets[set.id] = { id: set.id, type: set.type, state, actors };
+    const objects: ResolvedObject[] = (set.objects ?? []).map((o) => ({
+      id: o.id,
+      object: o.object,
+      x: o.x,
+      y: o.y,
+      scale: o.scale ?? 1,
+      rot: o.rot ?? 0,
+      z: o.z ?? 15,
+      state: o.state ?? null,
+      visible: o.visible ?? true,
+      ...(o.vars ? { vars: o.vars } : {}),
+      track: (o.track ?? [])
+        .map((k) => {
+          const { at, ...rest } = k;
+          return { ...rest, t: resolveTime(at, 0, anchors) };
+        })
+        .sort((x, y) => x.t - y.t),
+    }));
+    sets[set.id] = { id: set.id, type: set.type, state, actors, ...(objects.length ? { objects } : {}) };
   }
 
   // 6. Música

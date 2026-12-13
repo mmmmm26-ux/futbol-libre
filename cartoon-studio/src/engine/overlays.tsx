@@ -3,6 +3,8 @@ import React from 'react';
 import { clamp, ease, noise, prog, rand } from './anim';
 import { BODY_FONT, OSWALD, TITLE_FONT, TYPEWRITER, ff } from './fonts';
 import type { DecisionDef, ResolvedOverlay, SeriesStyle } from './types';
+import { OBJECTS } from '../objects/registry';
+import { NarrativeObject, lookFor, objectBox } from '../objects/NarrativeObject';
 
 const INK = '#1a120e';
 const W = 1080;
@@ -518,7 +520,60 @@ const Flash: React.FC<OverlayProps> = ({ t, o }) => (
   <div style={{ position: 'absolute', inset: 0, background: str(o, 'color', '#fff'), opacity: 1 - prog(t, o.start, o.end, 'out') }} />
 );
 
+/**
+ * Inserto de un objeto narrativo a pantalla completa (primer plano de documento, fecha, firma,
+ * fotografía, carta, señal…): el objeto dibujado grande sobre una superficie, con un empuje lento.
+ * props: object (id), state?, surface? ('wood'|'dark'|'ground'|'paper'), focus? (true = encuadra
+ * def.focus), hands? (pulgares que lo sostienen), skin? (#rrggbb), push? (zoom final, 1.08).
+ */
+const ObjectInsert: React.FC<OverlayProps> = ({ t, o }) => {
+  const def = OBJECTS[str(o, 'object')];
+  if (!def) return null;
+  const state = str(o, 'state') || null;
+  const vars = (o.props.vars && typeof o.props.vars === 'object' ? o.props.vars : undefined) as Record<string, string> | undefined;
+  const L = lookFor(def, state, vars);
+  const box = objectBox(def, L);
+  const useFocus = o.props.focus === true && def.focus;
+  // caja a encuadrar, en coordenadas del objeto (origen en su anclaje)
+  const x0 = useFocus ? box.x0 + (def.kind === 'sign' ? 10 : 0) + def.focus!.x : box.x0;
+  const y0 = useFocus ? (def.kind === 'sign' ? -((L.postHeight ?? 0) + def.size.h) : box.y0) + def.focus!.y : box.y0;
+  const bw = useFocus ? def.focus!.w : box.x1 - box.x0;
+  const bh = useFocus ? def.focus!.h : box.y1 - box.y0;
+  const fit = Math.min((W * 0.84) / bw, (H * 0.62) / bh);
+  const lt = clamp((t - o.start) / Math.max(0.1, o.end - o.start));
+  const k = fit * (1 + (numP(o, 'push', 1.08) - 1) * ease('inOut', lt));
+  const appear = ease('out', clamp((t - o.start) / 0.25));
+  const surface = str(o, 'surface', def.kind === 'sign' ? 'dark' : 'wood');
+  const bg = { wood: '#6B4528', dark: '#14121A', ground: '#4A3B2A', paper: '#D8CDB6' }[surface] ?? '#14121A';
+  const skin = str(o, 'skin', '#C98E63');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', inset: 0, opacity: appear }}>
+      <rect x={0} y={0} width={W} height={H} fill={bg} />
+      {surface === 'wood' && [0, 1, 2, 3, 4, 5, 6].map((i) => <line key={i} x1={0} x2={W} y1={180 + i * 260} y2={200 + i * 260} stroke={INK} strokeWidth={5} opacity={0.25} />)}
+      {surface === 'ground' && [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => <ellipse key={i} cx={(rand(i, 3) * W) | 0} cy={(rand(i, 5) * H) | 0} rx={30 + rand(i, 7) * 50} ry={10 + rand(i, 9) * 14} fill="#2E2418" opacity={0.5} />)}
+      <g transform={`translate(${W / 2},${H * 0.47}) scale(${k}) translate(${-(x0 + bw / 2)},${-(y0 + bh / 2)})`}>
+        <NarrativeObject def={def} state={state} t={t} uid={`ins-${def.id}`} vars={vars} />
+      </g>
+      {o.props.hands === true && (
+        <g>
+          {[-1, 1].map((sd) => (
+            <path key={sd} transform={`translate(${W / 2 + sd * W * 0.36},${H * 0.47 + (bh * k) / 2 - 40}) scale(${sd},1)`} d="M -60,140 Q -70,40 -20,0 Q 20,-20 40,10 Q 50,40 20,60 L 10,140 Z" fill={skin} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+          ))}
+        </g>
+      )}
+      <rect x={0} y={0} width={W} height={H} fill="url(#insVig)" />
+      <defs>
+        <radialGradient id="insVig" cx="0.5" cy="0.47" r="0.75">
+          <stop offset="0.55" stopColor="#000" stopOpacity={0} />
+          <stop offset="1" stopColor="#000" stopOpacity={0.7} />
+        </radialGradient>
+      </defs>
+    </svg>
+  );
+};
+
 export const OVERLAYS: Record<string, React.FC<OverlayProps>> = {
+  objectInsert: ObjectInsert,
   title: TitleCard,
   caption: Caption,
   onomatopoeia: Onomatopoeia,

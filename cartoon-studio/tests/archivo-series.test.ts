@@ -113,13 +113,18 @@ test('lotes: las ideas pendientes de una serie archivada no entran y vuelven al 
 });
 
 test('archivar todas deja el panel sin series activas; restaurar las devuelve', () => {
+  // Otras pruebas, en paralelo, crean y borran series temporales «zz-…»: solo se comparan las del repositorio.
+  const repo = (ids: string[]) => ids.filter((x) => !x.startsWith('zz-')).sort();
   const all = activeSeriesIds();
-  assert.ok(all.length >= 3);
+  assert.ok(repo(all).length >= 3);
   assert.throws(() => archiveAllSeries(' '), /quién/);
   const r = archiveAllSeries('Prueba', 'empezar con el panel limpio');
-  assert.deepEqual(r.map((e) => e.series).sort(), all.slice().sort());
-  assert.deepEqual(activeSeriesIds(), []);
-  assert.deepEqual(archiveAllSeries('Prueba'), [], 'sin series activas no hace nada');
-  for (const s of all) restoreSeries(s, 'Prueba');
-  assert.deepEqual(activeSeriesIds().sort(), all.slice().sort());
+  assert.deepEqual(repo(r.map((e) => e.series)), repo(all));
+  assert.deepEqual(repo(activeSeriesIds()), []);
+  assert.deepEqual(repo(archiveAllSeries('Prueba').map((e) => e.series)), [], 'sin series activas no hace nada');
+  for (const id of Object.keys(loadArchive().archived)) {
+    if (id.startsWith('zz-') && !fs.existsSync(path.join(ROOT, 'series', id))) continue; // temporal ya borrada por su prueba
+    restoreSeries(id, 'Prueba');
+  }
+  assert.deepEqual(repo(activeSeriesIds()), repo(all));
 });

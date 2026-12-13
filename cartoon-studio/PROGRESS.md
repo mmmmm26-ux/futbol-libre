@@ -6,6 +6,7 @@ El progreso detallado se lleva en un solo lugar para no duplicarlo: **[PROJECT_S
 
 | Fecha | Trabajo |
 |---|---|
+| 2026-12-13 (sesión 15) | Objetos narrativos por datos (señal, papel, tela, foto, teléfono) con textos variables, estados y sets; acciones recoger/colocar/atar/observar/colgar sincronizadas con estado y sonido; encuadres de objeto e inserto; fuente manuscrita Kalam (OFL); set `camino_rural`; validación gratuita de recursos en la estructura y prohibición de rótulos sustitutos; adaptador gratuito `adapt-objects` para el guion de «El pueblo que no existe» (probado con un guion sintético); personajes nuevos registrados en el mismo proceso; ventana de revelación en el acontecimiento. 81 pruebas, prueba integral TODO CORRECTO, verificación visual con storyboard y fotogramas. |
 | 2026-12-13 (sesión 14) | Archivo de series: archivar/restaurar desde el panel y la CLI (`data/series-archivadas.json`), sin borrar nada; las series archivadas salen de producción, revisión, lotes y selección y no pueden gastar. 5 pruebas nuevas; 69/69 |
 | 2026-12 (sesión 1) | Motor y episodio 1 de Doña Tere |
 | 2026-12 (sesión 1) | Episodio 1 de La voz debajo de la tumba |

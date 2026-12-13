@@ -11,6 +11,9 @@ import { clamp, ease, noise, prog, rand, sampleKeys, sampleState } from './anim'
 import { loadFonts } from './fonts';
 import { OVERLAYS } from './overlays';
 import { CHARACTERS, SETS } from './registry';
+import { OBJECTS } from '../objects/registry';
+import { NarrativeObject } from '../objects/NarrativeObject';
+import { sampleObject } from '../objects/sample';
 import { Subtitles } from './Subtitles';
 import type { ResolvedShot, ResolvedSound, Timeline } from './types';
 
@@ -48,6 +51,21 @@ const World: React.FC<{ tl: Timeline; shot: ResolvedShot; t: number }> = ({ tl, 
     const R = L.render;
     items.push({ z: L.z, key: `L${i}`, node: <R t={wt} s={s} uid={`${shot.id}-${i}`} /> });
   });
+  for (const o of inst.objects ?? []) {
+    const def = OBJECTS[o.object];
+    if (!def) throw new Error(`Objeto "${o.object}" no registrado (factory objects sync)`);
+    const f = sampleObject(o, wt);
+    if (!f.visible) continue;
+    items.push({
+      z: f.z,
+      key: `O-${o.id}`,
+      node: (
+        <g transform={`translate(${f.x},${f.y}) rotate(${f.rot}) scale(${f.scale})`}>
+          <NarrativeObject def={def} state={f.state} t={wt} uid={`${shot.id}-${o.id}`} vars={o.vars} since={f.sinceState} />
+        </g>
+      ),
+    });
+  }
   for (const actor of inst.actors) {
     const f = evalActor(actor, wt, tl.lines);
     const C = CHARACTERS[actor.character];

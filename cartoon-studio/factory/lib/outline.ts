@@ -31,6 +31,7 @@ import { genreForPrompt } from './genres';
 import { episodeDirectives } from './director';
 import { critiqueDir } from './critic';
 import type { ScriptDef } from './script';
+import { outlineResourceFindings, scriptShowsProps } from './object-checks';
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -54,6 +55,12 @@ export interface StoryOutline {
   openMysteries?: { id: string; question: string; why: string }[];
   decision?: { question: string; options: { key: string; label: string; consequence: string }[] };
   resolution: { text: string; causes: string[] };
+  /**
+   * Objetos físicos que la historia necesita VER (una señal, una comanda, un pañuelo…), cada uno con
+   * el objeto del catálogo que lo muestra. Se comprueba gratis antes de escribir el guion audiovisual:
+   * si falta, se crea el objeto primero; nunca se sustituye por un rótulo que lo describa.
+   */
+  props?: { id: string; what: string; object?: string; beats?: string[] }[];
 }
 
 const BLOCK = 'blocking' as const;
@@ -163,6 +170,10 @@ export function checkOutline(o: StoryOutline, opts: { series?: string; previousD
     if (opts2.length >= 2 && overlap(opts2[0].consequence ?? '', opts2[1].consequence ?? '') >= 0.6) f(opts.series && isInteractiveSeries(opts.series) ? BLOCK : MAJOR, 'consecuencias_equivalentes', 'Las dos opciones llevan a consecuencias casi iguales: no es una decisión real.');
   }
 
+  // Recursos: los objetos físicos que la historia necesita existen antes de escribir el guion audiovisual.
+  if (opts.series) out.push(...outlineResourceFindings(o, opts.series));
+  for (const p of o.props ?? []) for (const b of p.beats ?? []) if (!idx.has(b)) f(MAJOR, 'objeto_sin_momento', `El objeto ${p.id} («${p.what}») aparece en «${b}», que no existe.`);
+
   // Votos que no se contaron
   if (opts.previousDecisionHasVotes === false) {
     const text = [o.premise, o.conflict, ...beats.map((b) => b.event), o.resolution?.text ?? ''].join(' ');
@@ -193,6 +204,7 @@ export function scriptFollowsOutline(s: ScriptDef): MemoryFinding[] {
   }
   const missing = o.beats.filter((b) => !covered.has(b.id));
   if (missing.length) out.push({ severity: BLOCK, code: 'estructura_no_respetada', text: `El guion no cuenta ${missing.map((b) => `${b.id} («${b.event}»)`).join(', ')}: cada acontecimiento aprobado debe estar en alguna escena ("story").` });
+  out.push(...scriptShowsProps(s));
   if (o.decision && s.decision) {
     const keys = new Set(o.decision.options.map((x) => x.key));
     if (s.decision.options.some((x) => !keys.has(x.key))) out.push({ severity: BLOCK, code: 'decision_distinta', text: 'Las opciones de la decisión no coinciden con las de la estructura aprobada.' });
@@ -219,6 +231,7 @@ export function outlineForReview(o: StoryOutline): string {
   if (o.reveals?.length) out.push('Revelaciones: ' + o.reveals.map((r) => `${r.id} «${r.text}» en ${r.at} (pistas: ${r.clues.join(', ') || 'ninguna'})`).join(' · '));
   if (o.knowledge?.length) out.push('Conocimiento: ' + o.knowledge.map((k) => `${k.id}: ${k.who} sabe «${k.learns}» desde ${k.at}`).join(' · '));
   if (o.openMysteries?.length) out.push('Misterios abiertos A PROPÓSITO: ' + o.openMysteries.map((m) => `${m.id} ${m.question} (${m.why})`).join(' · '));
+  if (o.props?.length) out.push('Objetos que deben verse: ' + o.props.map((p) => `${p.id} ${p.what}${p.object ? ` [${p.object}]` : ' [SIN RECURSO]'}${p.beats?.length ? ` en ${p.beats.join(', ')}` : ''}`).join(' · '));
   if (o.decision) out.push(`Decisión: ${o.decision.question} — ${o.decision.options.map((x) => `${x.key}: ${x.label} → ${x.consequence}`).join(' / ')}`);
   out.push(`Resolución: ${o.resolution?.text} ← por ${(o.resolution?.causes ?? []).join(', ') || '—'}`);
   return out.join('\n');
@@ -241,6 +254,7 @@ export function normalizeOutline(raw: unknown): StoryOutline {
     ...(Array.isArray(r.openMysteries) ? { openMysteries: r.openMysteries.map((m) => ({ id: String(m.id), question: String(m.question ?? ''), why: String(m.why ?? '') })) } : {}),
     ...(r.decision && Array.isArray(r.decision.options) ? { decision: { question: String(r.decision.question ?? ''), options: r.decision.options.map((x) => ({ key: String(x.key), label: String(x.label ?? ''), consequence: String(x.consequence ?? '') })) } } : {}),
     resolution: { text: String(r.resolution?.text ?? ''), causes: ids(r.resolution?.causes) },
+    ...(Array.isArray(r.props) && r.props.length ? { props: r.props.map((p) => ({ id: String(p.id), what: String(p.what ?? ''), ...(p.object ? { object: String(p.object) } : {}), ...(Array.isArray(p.beats) ? { beats: ids(p.beats) } : {}) })) } : {}),
   };
 }
 

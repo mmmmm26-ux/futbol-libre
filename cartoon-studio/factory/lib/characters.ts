@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../../pipeline/lib/project';
 import type { ModernLook } from '../../src/characters/Modern';
+import { registerDataCharacters } from '../../src/engine/registry';
 
 export interface CharacterDef {
   id: string;
@@ -78,7 +79,24 @@ export function syncCharacters(): { file: string; count: number; errors: string[
     .join('\n');
   const src = `// GENERADO por \`npm run -s factory -- characters sync\` desde series/*/characters.json. No editar a mano.\nimport type { ModernLook } from './Modern';\n\nexport const DATA_CHARACTERS: Record<string, { series: string; name: string; description: string; look: ModernLook }> = {\n${body}\n};\n`;
   if (!fs.existsSync(GENERATED) || fs.readFileSync(GENERATED, 'utf8') !== src) fs.writeFileSync(GENERATED, src);
+  // También en este proceso: compilar y validar con los personajes recién escritos sin reiniciar.
+  registerDataCharacters(Object.fromEntries(entries.map((c) => [c.id, { series: c.series, name: c.name, description: c.description, look: c.look }])));
   return { file: GENERATED, count: entries.length, errors };
+}
+
+/**
+ * Registra en este proceso los personajes por datos que hay en disco, sin escribir nada.
+ * Un proceso de larga vida (el panel) ve así los personajes añadidos por otro proceso (la consola).
+ */
+export function loadCharactersFromDisk(): string[] {
+  const all = allDataCharacters();
+  const seen = new Set<string>(['dona_tere', 'carter', 'warren', 'lucia', 'lucia_otra']);
+  const ok = all.filter((c) => {
+    const bad = checkCharacter(c, seen).length > 0;
+    seen.add(c.id);
+    return !bad;
+  });
+  return registerDataCharacters(Object.fromEntries(ok.map((c) => [c.id, { series: c.series, name: c.name, description: c.description, look: c.look }])));
 }
 
 /** Añade personajes a una serie (validados) y regenera el módulo. */
@@ -88,6 +106,6 @@ export function addCharacters(series: string, defs: CharacterDef[]): string[] {
   const errors = defs.flatMap((d) => checkCharacter(d, existing));
   if (errors.length) return errors;
   fs.writeFileSync(charactersFile(series), JSON.stringify([...current, ...defs], null, 2) + '\n');
-  const r = syncCharacters();
-  return r.errors;
+  // syncCharacters los registra también en este proceso: la compilación definitiva del guion los necesita sin reiniciar.
+  return syncCharacters().errors;
 }

@@ -378,6 +378,34 @@ export const ACTIONS: Record<string, ActionFn> = {
   },
 
   /** Auricular de teléfono de campo en la oreja (proporciones de los caballeros). */
+  /**
+   * Colgar el teléfono: el auricular baja de la oreja a la horquilla (0–0,55 s), golpe seco al
+   * apoyarlo (0,55 s: ahí suenan el «clac» y el cambio de estado del teléfono) y la mano se queda
+   * un instante sobre el aparato. El compilador sincroniza estado y sonido (beat "hangUp").
+   * params: height (0 abajo .. 1 arriba, altura de la horquilla; 0,45 por defecto).
+   */
+  hangUp: (t, p) => {
+    const h = num(p, 'height', 0.45);
+    const k = ease('inOut', clamp(t / 0.55));
+    const press = bump(t, 0.55, 0.04, 0.14);
+    const shR = -100 + (-100 - (-20 - 80 * h)) * -k;
+    return {
+      pose: {
+        bob: breath(t, 2) + press * 6,
+        lean: -4 * k,
+        shoulderR: shR - press * 6,
+        elbowR: -115 + 135 * k,
+        wristR: -20 * k - press * 15,
+        handR: 'grip',
+        headTilt: 9 * (1 - k),
+        headTurn: 0.3 * k,
+        headUp: (h - 0.5) * 0.5 * k,
+        shoulderL: -20,
+        elbowL: 60,
+      },
+    };
+  },
+
   handset: (t) => ({
     pose: {
       bob: breath(t, 3),
@@ -529,6 +557,119 @@ export const ACTIONS: Record<string, ActionFn> = {
       tremble: 0.45,
     },
   }),
+
+  /**
+   * Recoger un objeto (del piso, una mesa o un poste). Se agacha, agarra a los 0,45 s y lo trae
+   * al pecho. El compilador (beat "pickUp") pasa el objeto del set a la mano en ese instante.
+   * params: height (0 piso .. 1 arriba; 0,15 por defecto).
+   */
+  pickUp: (t, p) => {
+    const h = num(p, 'height', 0.15);
+    const down = ease('inOut', clamp(t / 0.45));
+    const up = ease('inOut', clamp((t - 0.45) / 0.45));
+    const k = down * (1 - up);
+    const low = 1 - h;
+    return {
+      pose: {
+        bob: breath(t, 2) + 46 * low * k,
+        lean: 20 * low * k + 4 * up,
+        kneeR: 30 * low * k,
+        kneeL: 26 * low * k,
+        shoulderR: (-20 - 80 * h) * k + -62 * up + -8 * (1 - down),
+        elbowR: 12 * k + -72 * up,
+        wristR: -20 * k + -10 * up,
+        handR: t < 0.4 ? 'open' : 'grip',
+        armRFront: 1,
+        headUp: -0.5 * low * k - 0.25 * up,
+        headTurn: 0.2 * k,
+      },
+      face: { pupilY: 0.6 * (k + up) },
+    };
+  },
+
+  /**
+   * Colocar o dejar lo que tiene en la mano (sobre el piso, una mesa, un poste). Suelta a los 0,5 s.
+   * El compilador (beat "place") pasa el objeto de la mano al set en ese instante.
+   * params: height (0 piso .. 1 arriba; 0,4 por defecto).
+   */
+  place: (t, p) => {
+    const h = num(p, 'height', 0.4);
+    const out = ease('inOut', clamp(t / 0.5));
+    const back = ease('inOut', clamp((t - 0.6) / 0.45));
+    const k = out * (1 - back);
+    const low = Math.max(0, 0.5 - h) * 2;
+    return {
+      pose: {
+        bob: breath(t, 2) + 36 * low * k,
+        lean: 8 * k + 14 * low * k,
+        kneeR: 24 * low * k,
+        kneeL: 20 * low * k,
+        shoulderR: -62 * (1 - out) + (-20 - 80 * h) * k - 8 * back,
+        elbowR: -72 * (1 - out) + 10 * k + 18 * back,
+        wristR: -10 * k,
+        handR: t < 0.5 ? 'grip' : 'open',
+        armRFront: 1,
+        headUp: (h - 0.6) * 0.8 * k,
+      },
+    };
+  },
+
+  /**
+   * Atar algo (un pañuelo, una cuerda) a la altura de las manos con las dos manos: vueltas
+   * cortas y un tirón final a los 1,4 s. El compilador (beat "place" con action "tie") deja el
+   * objeto en su sitio al empezar y cambia su estado (p. ej. "atado") en el tirón.
+   * params: height (0 piso .. 1 arriba; 0,55 por defecto).
+   */
+  tie: (t, p) => {
+    const h = num(p, 'height', 0.55);
+    // las manos llegan (0–0,35 s), dan vueltas, tiran (1,4 s) y vuelven a reposo (1,7–2,2 s)
+    const k = ease('out', clamp(t / 0.35)) * (1 - ease('inOut', clamp((t - 1.7) / 0.5)));
+    const loop = t < 1.3 ? Math.sin(t * 13) * k : 0;
+    const pull = bump(t, 1.4, 0.06, 0.18);
+    const sh = (-20 - 80 * h) * k;
+    return {
+      pose: {
+        bob: breath(t, 2),
+        lean: 6 * k - pull * 4,
+        shoulderR: sh + loop * 6 + pull * 10,
+        elbowR: 40 * k + loop * 10 + pull * 16,
+        wristR: loop * 18,
+        // el brazo izquierdo usa ángulos espejados (ver pushSlab): mismas manos hacia delante
+        shoulderL: -sh - loop * 6 - pull * 10,
+        elbowL: -40 * k + loop * 10 - pull * 16,
+        wristL: -loop * 18,
+        handR: 'grip',
+        handL: 'grip',
+        armRFront: 1,
+        armLFront: 1,
+        headUp: (h - 0.65) * 0.7 * k,
+      },
+      face: { pupilY: 0.3 * k },
+    };
+  },
+
+  /**
+   * Examinar de cerca lo que sostiene (un papel, una foto): lo sube a la altura de la cara y lo
+   * mira. Para leer una comanda, una carta o una fotografía.
+   */
+  examine: (t) => {
+    const k = ease('out', clamp(t / 0.5));
+    return {
+      pose: {
+        bob: breath(t, 2),
+        lean: 4 * k,
+        shoulderR: -40 - 52 * k,
+        elbowR: -40 - 62 * k,
+        wristR: -12 * k + noise(t * 0.7, 21) * 3,
+        handR: 'grip',
+        armRFront: 1,
+        headUp: -0.12 * k,
+        headTurn: 0.28 * k,
+        headTilt: 4 * k + noise(t * 0.4, 5) * 2,
+      },
+      face: { pupilY: 0.4 * k, pupilX: 0.35 * k },
+    };
+  },
 
   /** Asomarse hacia abajo con cautela (sosteniendo algo en la mano derecha). */
   peer: (t) => ({
