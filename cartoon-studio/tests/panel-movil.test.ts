@@ -82,8 +82,33 @@ test('panel móvil: guiones, evaluación, memoria y agentes sin errores ni desbo
     await page.goto(base + '#/guion/tres-diecisiete/ep01-la-mirilla');
     await page.waitForSelector('text=Comprobaciones automáticas');
     assert.ok(await page.isVisible('text=identidad_ambigua'), 'muestra la identidad ambigua del caso 3:17');
+    await page.waitForSelector('text=Director audiovisual');
     await page.waitForSelector('text=Guion completo');
     await noOverflow('guion');
+
+    await page.goto(base + '#/series/tres-diecisiete/temporada');
+    await page.waitForSelector('text=Director creativo');
+    await page.waitForSelector('text=Qué debe aportar el episodio');
+    assert.ok(await page.isDisabled('#f-draft button.btn:not(.ghost)'), 'con el director desactivado no se puede pedir borrador pagado');
+    await noOverflow('temporada');
+
+    await page.goto(base + '#/series');
+    await page.click('#new-series summary');
+    await page.waitForSelector('#f-ns');
+    await page.fill('#f-ns input[name=id]', 'tres-diecisiete');
+    await page.fill('#f-ns input[name=title]', 'Duplicada');
+    await page.fill('#f-ns input[name=by]', 'Prueba');
+    await page.click('#f-ns button.btn');
+    await page.waitForSelector('#toast.err:not([hidden])');
+    assert.match((await page.textContent('#toast')) ?? '', /ya existe/i, 'no sobrescribe una serie existente');
+    await noOverflow('series');
+
+    await page.goto(base + '#/producir');
+    await page.fill('#i-idea', 'Alguien toca la puerta de madrugada y por la mirilla ve a su doble');
+    await page.selectOption('#i-series', 'tres-diecisiete');
+    await page.click('#b-check');
+    await page.waitForSelector('#i-check .chip');
+    await noOverflow('producir');
 
     await page.goto(base + '#/series/tres-diecisiete/memoria');
     await page.waitForSelector('text=Memoria narrativa');

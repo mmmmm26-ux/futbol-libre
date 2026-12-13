@@ -114,6 +114,7 @@ const ROUTES = [
   [/^\/series$/, 'series', viewSeries],
   [/^\/series\/([a-z0-9-]+)$/, 'series', viewSeriesDetail],
   [/^\/series\/([a-z0-9-]+)\/memoria$/, 'series', viewMemory],
+  [/^\/series\/([a-z0-9-]+)\/temporada$/, 'series', viewSeason],
   [/^\/guion\/([a-z0-9-]+)\/([a-z0-9-]+)$/, 'series', viewScript],
   [/^\/agentes$/, 'mas', viewAgents],
   [/^\/mas$/, 'mas', viewMore],
@@ -274,8 +275,10 @@ async function viewProduction(id) {
       <div class="row" style="margin-top:10px"><button class="btn" id="b-editorial">${override ? 'Anular revisión y aprobar' : 'Aprobar guion'}</button></div></div>`;
   } else if (st.currentStage === 'approval_budget' && cur.status === 'waiting_approval') {
     const need = Number((cur.note || '').match(/--credits (\d+)/)?.[1] || 0);
+    const av = sbOut?.av;
     action = `<div class="card"><h3>Aprobar presupuesto de audio</h3><p class="small">${esc(cur.note)}</p>
       ${sbPreview}
+      ${av ? `<p class="small ${av.blocking || av.major ? 'note' : 'muted'}">Director audiovisual: ${av.blocking} bloqueante(s), ${av.major} grave(s), ${av.minor} menor(es)${av.missing?.length ? ' · faltan: ' + esc(av.missing.join(', ')) : ''}. ${files.script ? `<a href="${scriptHref(files.script)}">Ver detalle</a>` : ''}</p>` : ''}
       <div class="two"><div><label>Créditos máximos</label><input id="a-cred" type="number" min="1" value="${need || ''}" /></div>
       <div><label>Escribe <code>${esc(id)}</code> para confirmar</label><input id="a-conf" autocapitalize="off" autocomplete="off" /></div></div>
       <p class="small muted">Esto autoriza a gastar créditos de ElevenLabs en esta producción y la continúa.</p>
@@ -288,6 +291,10 @@ async function viewProduction(id) {
   } else if (st.status === 'failed' || cur?.status === 'failed') {
     action = `<div class="card"><h3>Falló «${esc(d.labels[st.currentStage])}»</h3><p class="small">${esc(cur?.note || cur?.error || '')}</p>
       <button class="btn" id="b-retry">Reintentar desde esta etapa</button></div>`;
+  } else if (cur?.status === 'waiting_input' && st.currentStage === 'script' && /Idea repetida/.test(cur.note || '')) {
+    action = `<div class="card"><h3>Idea repetida</h3><p class="small">${esc(cur.note)}</p>
+      <p class="small muted">Puedes rechazar la producción (abajo) o, si es una variación deliberada, autorizarla: se escribirá el guion igualmente y el crítico seguirá midiendo la repetición.</p>
+      <div class="row"><input id="r-by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn" id="b-repeat">Autorizar variación</button></div></div>`;
   } else if (cur?.status === 'waiting_input') {
     action = `<div class="note">${esc(cur.note || 'Falta material para continuar.')}</div>`;
   } else if (st.currentStage && ['pending', 'running'].includes(cur?.status)) {
@@ -356,6 +363,7 @@ async function viewProduction(id) {
   on('#b-pub', (b) => act(b, () => post(`/api/productions/${id}/approve`, { what: 'publicacion', confirm: $('#p-conf').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Publicación aprobada: se prepara la exportación manual.').then((r) => r && router()));
   on('#b-editorial', (b) => act(b, () => post(`/api/productions/${id}/approve`, { what: 'editorial', note: $('#e-note').value.trim() || undefined, by: $('#e-by').value.trim(), confirm: $('#e-conf').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Guion aprobado; la producción continúa.').then((r) => r && router()));
   on('#b-retry', (b) => act(b, () => post(`/api/productions/${id}/run`, {}), 'En cola.').then((r) => r && router()));
+  on('#b-repeat', (b) => act(b, () => post(`/api/productions/${id}/allow-repeat`, { by: $('#r-by').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Variación autorizada; la producción continúa.').then((r) => r && router()));
   on('#b-from', (b) => confirm(`¿Rehacer ${id} desde «${d.labels[$('#rf-stage').value]}»?`) && act(b, () => post(`/api/productions/${id}/run`, { from: $('#rf-stage').value, force: true }), 'En cola.').then((r) => r && router()));
   on('#b-revise', (b) => act(b, () => post(`/api/productions/${id}/revise`, { notes: $('#r-notes').value }), 'Corrección enviada al guionista.').then((r) => r && router()));
   on('#b-reject', (b) => act(b, () => post(`/api/productions/${id}/reject`, { reason: $('#x-reason').value, confirm: $('#x-conf').value.trim() }), 'Episodio rechazado.').then((r) => r && router()));
@@ -461,7 +469,8 @@ async function viewProduce() {
     <label for="i-idea">Idea o tema</label><textarea id="i-idea" placeholder="Ej.: una mujer recibe audios de WhatsApp grabados mañana."></textarea>
     <div class="two"><div><label for="i-dur">Duración (s)</label><input id="i-dur" type="number" min="15" max="180" value="${s.durationTarget}" /></div>
       <div><label for="i-notes">Notas (opcional)</label><input id="i-notes" /></div></div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="b-idea">Añadir a la cola</button><button class="btn ghost" id="b-write" ${writerBlocked ? 'disabled' : ''}>Escribir guion ahora</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="b-idea">Añadir a la cola</button><button class="btn ghost" id="b-check">¿Se repite?</button><button class="btn ghost" id="b-write" ${writerBlocked ? 'disabled' : ''}>Escribir guion ahora</button></div>
+    <div id="i-check"></div>
     ${writerBlocked ? '<p class="note small">El guionista automático tiene un límite de 0 USD (diario o mensual): no escribe hasta que autorices un gasto en «Guionista automático».</p>' : ''}
   </div>
 
@@ -530,6 +539,11 @@ async function viewProduce() {
     const r = await post('/api/batch', { count, dryRun: true });
     $('#plan').innerHTML = r.plan.length ? `<ol class="small">${r.plan.map((p) => `<li><b>${esc(p.series)}</b>: ${esc(p.idea)}</li>`).join('')}</ol>${r.plan.length < count ? `<p class="small muted">Solo hay ${r.plan.length} idea(s) disponibles para ${count} videos.</p>` : ''}` : empty('La cola de ideas está vacía.');
   });
+  $('#b-check').onclick = (e) => act(e.currentTarget, () => post('/api/ideas/check', { series: $('#i-series').value, idea: $('#i-idea').value })).then((r) => {
+    if (!r) return;
+    const lvl = { repetida: ['failed', 'Repetida: se parece demasiado a algo existente. La producción se detendría antes de escribir.'], parecida: ['waiting', 'Parecida: conviene darle un giro distinto.'], nueva: ['done', 'Nueva: no se parece a guiones, ideas en cola ni episodios planificados.'] }[r.level];
+    $('#i-check').innerHTML = `<div class="note small"><span class="chip ${lvl[0]}">${esc(r.level)}</span> ${esc(lvl[1])}${r.matches.length ? `<ul>${r.matches.slice(0, 4).map((m) => `<li>${fmt(m.score * 100)} % · ${esc(m.kind)} ${esc(m.against)}: «${esc(m.text.slice(0, 120))}»</li>`).join('')}</ul>` : ''}</div>`;
+  });
   $('#b-batch').onclick = (e) => confirm(`¿Lanzar un lote de ${count} videos? Respeta los límites de gasto configurados.`) && act(e.currentTarget, () => post('/api/batch', { count }), 'Lote en cola.').then((r) => r && router());
 
   $('#f-sched').onsubmit = (e) => {
@@ -563,7 +577,29 @@ async function viewSeries() {
   view.innerHTML = `<h1>Series</h1><p class="sub">Identidad, reparto, episodios y continuidad de cada serie.</p>
   ${list.map((s) => `<a class="card prod" style="grid-template-columns:1fr" href="#/series/${esc(s.id)}"><div class="row between"><h3>${esc(s.title)}</h3><span class="chip">${esc(s.style?.look ?? s.style)}</span></div>
     <div class="muted small">${s.cast.length} voces · ${s.episodes.length} episodio(s) · ${s.scripts.length} guion(es)${s.bible ? ' · biblia' : ''}</div></a>`).join('')}
-  ${na('Crear series nuevas desde el panel. Hoy se crean con la skill series-creator o copiando series/<id>/series.json.')}`;
+  <h2>Crear serie</h2>
+  <details class="card" id="new-series"><summary>Nueva serie</summary><div id="ns-form" class="small muted">Cargando opciones…</div></details>`;
+  $('#new-series').addEventListener('toggle', async () => {
+    const box = $('#ns-form');
+    if (box.dataset.loaded) return;
+    const o = await api('/api/genres');
+    box.dataset.loaded = '1';
+    box.className = '';
+    box.innerHTML = `<form id="f-ns">
+      <p class="small muted">Crea series/&lt;id&gt;/ con series.json, un esqueleto de biblia y el narrador. No escribe episodios ni gasta créditos. Los personajes y escenarios nuevos se programan aparte (skills character-designer y environment-designer).</p>
+      <div class="two"><div><label>Identificador</label><input name="id" placeholder="mi-serie" pattern="[a-z0-9\\-]{3,40}" autocapitalize="off" required /></div><div><label>Título</label><input name="title" required /></div></div>
+      <label>Subtítulo (opcional)</label><input name="subtitle" />
+      <div class="two"><div><label>Género narrativo</label><select name="genre">${Object.entries(o.genres).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></div>
+        <div><label>Estilo visual</label><select name="look">${o.looks.map((l) => `<option>${esc(l)}</option>`).join('')}</select></div></div>
+      <div class="two"><div><label>Canal</label><select name="channel">${o.channels.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.status !== 'active' ? ' (' + esc(c.status) + ')' : ''}</option>`).join('')}</select></div>
+        <div><label>Voz del narrador</label><select name="narratorVoice">${o.voices.map((v) => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('')}</select></div></div>
+      <div class="row" style="margin-top:10px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn">Crear serie</button></div></form>`;
+    $('#f-ns').onsubmit = (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      act(e.submitter, () => post('/api/series', { id: f.id.value.trim(), title: f.title.value.trim(), subtitle: f.subtitle.value.trim() || undefined, genre: f.genre.value, look: f.look.value, channel: f.channel.value, narratorVoice: f.narratorVoice.value, by: f.by.value }), 'Serie creada.').then((r) => r && (location.hash = '#/series/' + r.series));
+    };
+  });
 }
 
 async function viewSeriesDetail(id) {
@@ -582,8 +618,9 @@ async function viewSeriesDetail(id) {
     <p class="small muted">${g.production ? `Producción <a href="#/produccion/${esc(g.production.id)}">${esc(g.production.id)}</a> · ${esc(STATUS[g.production.status] || g.production.status)}` : 'Sin producción'}${g.review ? ` · revisión: ${esc(OUTCOME[g.review.outcome] || g.review.outcome)}` : ''}${g.versions ? ` · ${g.versions} versión(es) archivada(s)` : ''}</p>
     <div class="row"><a class="btn small ghost" href="${scriptHref(g.file)}">Ver guion y evaluación</a>${g.production ? '' : `<button class="btn small" data-produce="${esc(g.file)}">Producir video</button>`}</div></div>`).join('') : empty('Sin guiones estructurados.')}
 
-  <h2>Memoria narrativa</h2>
+  <h2>Memoria narrativa y temporada</h2>
   <div class="card row between"><span class="small">Cronología, personajes, pistas, misterios, reglas y decisiones (canon, borrador, hipótesis).</span><a class="btn small ghost" href="#/series/${esc(id)}/memoria">Abrir memoria</a></div>
+  <div class="card row between"><span class="small">Director creativo: arco de temporada, misterios planificados, qué aporta cada episodio y lo que dice la audiencia.</span><a class="btn small ghost" href="#/series/${esc(id)}/temporada">Planificar temporada</a></div>
 
   <h2>Continuidad</h2>
   <div class="card">${mem.next.mustContinue ? `<p><b>El episodio ${mem.next.number} debe continuar:</b> ${esc(mem.next.mustContinue)}</p>` : `<p>Próximo episodio: ${mem.next.number}. Sin decisión pendiente.</p>`}
@@ -605,6 +642,13 @@ async function viewSeriesDetail(id) {
   <h2>Episodios</h2>
   <div class="card scroll"><table><tr><th>#</th><th>Título</th><th>Duración</th></tr>${s.episodes.sort((a, b) => a.number - b.number).map((e) => `<tr><td>${e.number}</td><td>${esc(e.title)}<br><span class="muted small mono">${esc(e.file)}</span></td><td>${e.duration ? fmt(e.duration, 1) + ' s' : '—'}</td></tr>`).join('')}</table></div>
 
+  <h2>Identidad</h2>
+  <details class="card"><summary>Editar título, subtítulo, género y estilo</summary><form id="f-ident">
+    <div class="two"><div><label>Título</label><input name="title" value="${esc(s.title)}" /></div><div><label>Subtítulo</label><input name="subtitle" value="${esc(s.subtitle || '')}" /></div></div>
+    <div class="two"><div><label>Género</label><select name="genre" id="ident-genre"><option value="">(sin cambio)</option></select></div><div><label>Estilo visual</label><select name="look" id="ident-look"><option value="">(sin cambio)</option></select></div></div>
+    <p class="small muted">Cambiar el estilo afecta a los episodios que se rendericen de nuevo. El reparto y las voces se editan en series.json (skill voice-director).</p>
+    <div class="row" style="margin-top:8px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small">Guardar identidad</button></div></form></details>
+
   ${s.bible ? `<h2>Biblia visual</h2><details class="card" id="bible"><summary>Abrir biblia</summary><div class="copy small" id="bible-text">Cargando…</div></details>` : ''}`;
 
   $$('.f-vote').forEach((f) => (f.onsubmit = (e) => {
@@ -612,6 +656,17 @@ async function viewSeriesDetail(id) {
     act(e.submitter, () => post(`/api/continuity/${id}/vote`, { episode: f.dataset.ep, winner: f.winner.value, source: f.source.value, tally: f.tally.value || undefined, note: f.note.value || undefined, by: f.by.value }), 'Registrado: el próximo guion continuará esa opción.').then((r) => r && router());
   }));
   bindProduce();
+  api('/api/genres').then((o) => {
+    const gs = $('#ident-genre'), ls = $('#ident-look');
+    if (!gs) return;
+    gs.innerHTML += Object.entries(o.genres).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+    ls.innerHTML += o.looks.map((l) => `<option>${esc(l)}</option>`).join('');
+  }).catch(() => {});
+  $('#f-ident').onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    act(e.submitter, () => put('/api/series/' + id, { title: f.title.value.trim() || undefined, subtitle: f.subtitle.value.trim(), genre: f.genre.value || undefined, look: f.look.value || undefined, by: f.by.value }), 'Identidad guardada.').then((r) => r && router());
+  };
   if ($('#bible')) $('#bible').addEventListener('toggle', async () => {
     if ($('#bible-text').dataset.loaded) return;
     const f = await api('/api/file?path=' + encodeURIComponent(s.bible));
@@ -682,6 +737,9 @@ async function viewScript(series, base) {
   ${d.deterministic.length ? `<div class="card"><ul class="small findings">${d.deterministic.map(findingRow).join('')}</ul></div>` : '<div class="note ok small">Sin contradicciones automáticas con la memoria de la serie.</div>'}
   ${d.repetition.length ? `<div class="card small"><b>Repetición frente a episodios anteriores</b><ul>${d.repetition.map((r) => `<li><span class="chip ${r.level === 'alta' ? 'failed' : r.level === 'media' ? 'waiting' : 'done'}">${esc(r.level)}</span> vs ${esc(r.against)} · ${fmt(r.score * 100)} %${r.sharedVisual.length ? ' · motivos: ' + esc(r.sharedVisual.join(', ')) : ''}${r.sharedVoices.length ? ' · voces: ' + esc(r.sharedVoices.join(', ')) : ''}${r.sameDecisionShape ? ' · misma forma de decisión' : ''}${r.sharedWords.length ? '<br><span class="muted">Palabras: ' + esc(r.sharedWords.slice(0, 14).join(', ')) + '</span>' : ''}</li>`).join('')}</ul></div>` : ''}
 
+  ${avSection(d.av)}
+  ${d.factual ? claimsSection(sc, file) : ''}
+
   <h2>Evaluación del crítico</h2>
   ${last ? critiqueCard(last, d.rubric) : na('Sin evaluación del crítico todavía. Actívalo en Agentes (presupuesto compartido mayor que 0) o aprueba el guion editorialmente en su producción.')}
   ${d.critiques.length > 1 ? `<details class="card"><summary>Evaluaciones anteriores (${d.critiques.length - 1})</summary>${d.critiques.slice(1).map((c) => critiqueCard(c, d.rubric)).join('')}</details>` : ''}
@@ -699,6 +757,10 @@ async function viewScript(series, base) {
   <details class="card"><summary>JSON del guion</summary><pre class="log">${esc(JSON.stringify(sc, null, 2))}</pre></details>`;
 
   bindProduce();
+  $$('.f-claim').forEach((f) => (f.onsubmit = (e) => {
+    e.preventDefault();
+    act(e.submitter, () => post('/api/script/claim-verify', { path: file, id: f.dataset.id, by: f.by.value, note: f.note.value || undefined }), 'Afirmación marcada como verificada.').then((r) => r && router());
+  }));
   const jobsBox = $('#s-jobs');
   const watch = async () => {
     const all = await api('/api/jobs');
@@ -712,6 +774,115 @@ async function viewScript(series, base) {
   const frozen = p && (p.stages.audio === 'done' || p.approvals.publicacion);
   $('#b-rev').onclick = (e) => confirm(frozen ? 'Este episodio ya tiene audio o está aprobado: solo se evalúa, el guion no se modifica. ¿Continuar?' : p ? 'Se ejecuta la etapa de revisión de la producción. Si el corrector cambia el guion, las etapas posteriores se rehacen (el audio vuelve a pedir aprobación). ¿Continuar?' : '¿Evaluar y corregir automáticamente (máx. de ciclos configurado)?') && act(e.currentTarget, () => post('/api/script/review', { path: file }), 'Revisión en cola.').then((r) => r && (watch(), setPoll(watch, 3000)));
   watch();
+}
+
+function avSection(av) {
+  if (!av) return '';
+  const st = av.stats;
+  return `<h2>Director audiovisual (gratis)</h2><div class="card">
+    <p class="small">${st.shots} planos · ~${fmt(st.estDuration, 1)} s estimados · plano medio ${fmt(st.avgShot, 2)} s (máx. ${fmt(st.longestShot, 1)} s) · ${st.silences} silencio(s) dramático(s)</p>
+    <p class="small muted">Encuadres: ${esc(Object.entries(st.framings).map(([k, v]) => `${k} ${v}`).join(' · '))} · movimientos: ${esc(Object.entries(st.moves).map(([k, v]) => `${k} ${v}`).join(' · ') || '—')}</p>
+    ${av.missing.length ? `<p class="note red small">Recursos que faltan (hay que programarlos antes de renderizar): ${esc(av.missing.join(', '))}</p>` : ''}
+    ${av.findings.length ? `<ul class="small findings">${av.findings.map(findingRow).join('')}</ul>` : '<p class="note ok small">Sin problemas de imagen, ritmo, sonido ni subtítulos.</p>'}
+    <p class="small muted">Estimación con el texto (sin audio real): las duraciones finales dependen de la voz.</p></div>`;
+}
+
+const CLAIM_KIND = { hecho: 'hecho', hipotesis: 'hipótesis', leyenda: 'leyenda', ficcion: 'ficción', opinion: 'opinión' };
+function claimsSection(sc, file) {
+  const claims = sc.claims || [];
+  const sources = sc.sources || [];
+  return `<h2>Revisión factual</h2><div class="card">
+    <p class="small muted">Este guion es ${esc(sc.contentType || 'no ficción')}: cada afirmación de hecho necesita una fuente y la verificación de una persona antes del audio. La fábrica no consulta internet: si falta una fuente, añádela al guion.</p>
+    ${sources.length ? `<p class="small"><b>Fuentes:</b></p><ol class="small">${sources.map((x) => `<li>${esc(x.title || x.name || '')}${x.url ? ` — <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : ' <span class="chip waiting">sin URL</span>'}</li>`).join('')}</ol>` : '<p class="note red small">Sin fuentes registradas.</p>'}
+    ${claims.length ? claims.map((c) => `<div class="card small"><span class="chip">${esc(CLAIM_KIND[c.kind] || c.kind)}</span> ${esc(c.text)}<br><span class="muted">Fuentes: ${c.sources?.length ? c.sources.map((n) => '#' + n).join(', ') : 'ninguna'}</span>
+      ${c.verifiedBy ? `<br><span class="chip done">verificada por ${esc(c.verifiedBy)}</span>${c.note ? ' ' + esc(c.note) : ''}` : c.kind === 'hecho' || c.kind === 'hipotesis' ? `<form class="f-claim row" data-id="${esc(c.id)}" style="margin-top:6px"><input name="note" placeholder="Qué comprobaste (opcional)" style="flex:2" /><input name="by" placeholder="Tu nombre" style="flex:1" autocomplete="name" /><button class="btn small">Verificada</button></form>` : ''}</div>`).join('') : '<p class="note red small">Sin afirmaciones registradas: el guion no puede pasar al audio.</p>'}
+  </div>`;
+}
+
+const PLAN_EP_ST = { planned: 'planificado', written: 'escrito', produced: 'producido', published: 'publicado', dropped: 'descartado' };
+async function viewSeason(series) {
+  const d = await api(`/api/series/${series}/plans`);
+  const cur = d.plans.find((x) => x.plan.status === 'approved') || d.plans[0];
+  const a = d.audience;
+  const planCard = (x) => {
+    const p = x.plan;
+    const blocking = x.findings.some((f) => f.severity === 'blocking');
+    return `<div class="card">
+      <div class="row between"><h3>T${p.season}. ${esc(p.title)}</h3><span class="chip ${p.status === 'approved' ? 'done' : p.status === 'draft' ? 'waiting' : 'archived'}">${esc({ draft: 'borrador', approved: 'aprobado', discarded: 'descartado' }[p.status])}</span></div>
+      <p class="small muted">${esc(p.origin === 'director' ? 'Propuesto por el director creativo' : 'Escrito a mano')}${p.createdBy ? ' · ' + esc(p.createdBy) : ''}${p.approvedBy ? ' · aprobado por ' + esc(p.approvedBy) + ' ' + when(p.approvedAt) : ''}${p.usd ? ' · $' + fmt(p.usd, 4) : ''}</p>
+      <p>${esc(p.logline)}</p>
+      <p class="small"><b>Conflicto central:</b> ${esc(p.centralConflict || '—')}</p>
+      ${p.secondaryConflicts.length ? `<p class="small"><b>Secundarios:</b> ${esc(p.secondaryConflicts.join(' · '))}</p>` : ''}
+      ${p.characterArcs.length ? `<p class="small"><b>Arcos:</b></p><ul class="small">${p.characterArcs.map((c) => `<li><b>${esc(c.character)}</b>: ${esc(c.from)} → ${esc(c.to)}</li>`).join('')}</ul>` : ''}
+      ${p.rules.length ? `<p class="small"><b>Reglas del universo:</b></p><ul class="small">${p.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+      ${p.mysteries.length ? `<p class="small"><b>Misterios:</b></p><ul class="small">${p.mysteries.map((m) => `<li>${esc(m.question)} <span class="muted">· ${esc(m.id)} · pistas en ep. ${esc((m.clueEpisodes || []).join(', ') || '—')} · se revela en ${m.revealIn ? 'ep. ' + esc(m.revealIn) : 'abierto'}</span></li>`).join('')}</ul>` : ''}
+      <div class="scroll"><table><tr><th>#</th><th>Episodio</th><th>Aporta</th><th>Estado</th></tr>${p.episodes.map((e) => `<tr><td>${e.number}</td><td><b>${esc(e.title)}</b><br><span class="small muted">${esc(e.purpose || '')}</span></td><td class="small">${esc((e.newInformation || []).join(' · '))}${e.reveals?.length ? `<br><i>Revela:</i> ${esc(e.reveals.join(', '))}` : ''}${e.clues?.length ? `<br><i>Pistas:</i> ${esc(e.clues.join(', '))}` : ''}${e.consequences?.length ? `<br><i>Consecuencias:</i> ${esc(e.consequences.join(', '))}` : ''}</td><td>${esc(PLAN_EP_ST[e.status] || e.status)}</td></tr>`).join('')}</table></div>
+      ${x.findings.length ? `<h3 style="margin-top:12px">Comprobaciones del plan (${x.findings.length})</h3><ul class="small findings">${x.findings.map((f) => findingRow({ ...f, evidence: f.text + (f.episodes?.length ? ' (ep. ' + f.episodes.join(', ') + ')' : '') })).join('')}</ul>` : '<p class="note ok small">Sin problemas en el plan.</p>'}
+      ${p.status === 'draft' ? `<form class="f-plan-ok row" data-season="${p.season}" style="margin-top:8px"><input name="note" placeholder="Nota (opcional)" style="flex:2" /><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small" ${blocking ? 'disabled title="Corrige los problemas bloqueantes primero"' : ''}>Aprobar plan</button></form>` : ''}
+      <details><summary class="small">Editar el plan (JSON)</summary><form class="f-plan-edit" data-season="${p.season}"><textarea name="json" rows="14" class="mono" style="font-size:12px">${esc(JSON.stringify({ title: p.title, logline: p.logline, centralConflict: p.centralConflict, secondaryConflicts: p.secondaryConflicts, characterArcs: p.characterArcs, rules: p.rules, mysteries: p.mysteries, episodes: p.episodes, channelFit: p.channelFit }, null, 2))}</textarea>
+        <p class="small muted">Guardar crea una versión nueva en borrador (la anterior queda en el historial) y hay que volver a aprobarla.</p>
+        <div class="row"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small ghost">Guardar como borrador</button></div></form></details>
+    </div>`;
+  };
+  view.innerHTML = `
+  <p class="small"><a href="#/series/${esc(series)}">← ${esc(series)}</a></p>
+  <h1>Director creativo</h1>
+  <p class="sub">Género: ${esc(d.genre.profile?.label || d.genre.id)} · próximo episodio: ${d.next}. El plan aprobado orienta al guionista y al crítico; nunca convierte ideas en canon.</p>
+
+  <h2>Qué debe aportar el episodio ${d.next}</h2>
+  <div class="card"><pre class="copy small" style="white-space:pre-wrap">${esc(d.directives || 'Sin plan aprobado: el guionista solo recibe la memoria narrativa.')}</pre></div>
+
+  <h2>Temporadas</h2>
+  ${d.plans.length ? d.plans.map(planCard).join('') : empty('Sin planes de temporada.')}
+
+  <h2>Nuevo plan</h2>
+  <div class="card">
+    <form id="f-draft">
+      <p class="small">${d.director.enabled ? 'El director creativo propone un borrador con la API (gasta del presupuesto compartido de agentes).' : '<span class="chip waiting">director desactivado</span> Actívalo en <a href="#/agentes">Agentes</a> para que proponga un plan, o escribe uno a mano abajo (gratis).'}</p>
+      <div class="two"><div><label>Temporada</label><input name="season" type="number" min="1" max="20" value="${(d.plans[0]?.plan.season ?? 0) + (d.plans.some((x) => x.plan.status === 'approved') ? 1 : d.plans.length ? 0 : 1)}" /></div><div><label>Episodios</label><input name="episodes" type="number" min="2" max="20" value="6" /></div></div>
+      <label>Idea para la temporada (opcional)</label><textarea name="idea"></textarea>
+      <div class="row" style="margin-top:8px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small" ${d.director.enabled ? '' : 'disabled'}>Pedir borrador al director</button><button type="button" class="btn small ghost" id="b-manual">Empezar a mano</button></div>
+    </form>
+  </div>
+  <div id="p-jobs"></div>
+
+  <h2>Misterios y decisiones en la memoria</h2>
+  <div class="card small">${d.mysteries.length ? `<ul>${d.mysteries.map((m) => `<li><span class="chip ${FACT_CLS[m.status] || ''}">${esc(FACT[m.status] || m.status)}</span> ${esc(m.question)} [${esc(m.state)}]</li>`).join('')}</ul>` : '<p class="muted">Sin misterios registrados.</p>'}
+    ${d.decisions.map((x) => `<p><b>${esc(x.episode)}</b>: ${esc(x.question)} → ${x.outcome ? `${x.outcome.source === 'editorial' ? 'decisión editorial' : 'votos'} ${esc(x.outcome.winner)}` : '<span class="chip waiting">sin votos registrados</span>'}</p>`).join('')}</div>
+
+  <h2>Audiencia</h2>
+  <div class="card small">
+    ${a.byPlatform.length ? `<div class="scroll"><table><tr><th>Plataforma</th><th>Publicaciones</th><th>Vistas</th><th>Finalización</th><th>Visto medio</th><th>Compartidos / 1000</th></tr>${a.byPlatform.map((r) => `<tr><td>${esc(PLATFORM[r.platform] || r.platform)}</td><td>${r.n}</td><td>${fmt(r.views)}</td><td>${r.completion === null ? 'sin datos' : fmt(r.completion * 100, 1) + ' %'}</td><td>${r.avgWatchPct === null ? 'sin datos' : fmt(r.avgWatchPct * 100, 1) + ' %'}</td><td>${fmt(r.sharesPer1k, 1)}</td></tr>`).join('')}</table></div>` : ''}
+    <p class="${a.byPlatform.length ? 'muted' : ''}">${esc(a.note)}</p>
+    ${a.drops?.length ? `<p><b>Caídas de retención registradas:</b> ${esc(a.drops.map((x) => `${x.production} (${PLATFORM[x.platform] || x.platform}) en el s ${fmt(x.t_s, 1)}: −${fmt(x.drop * 100, 1)} %`).join(' · '))}</p>` : ''}
+  </div>`;
+  $$('.f-plan-ok').forEach((f) => (f.onsubmit = (e) => {
+    e.preventDefault();
+    act(e.submitter, () => post(`/api/series/${series}/plans/${f.dataset.season}/approve`, { by: f.by.value, note: f.note.value || undefined }), 'Plan aprobado.').then((r) => r && router());
+  }));
+  $$('.f-plan-edit').forEach((f) => (f.onsubmit = (e) => {
+    e.preventDefault();
+    let plan;
+    try { plan = JSON.parse(f.json.value); } catch (err) { toast('JSON inválido: ' + err.message, true); return; }
+    act(e.submitter, () => put(`/api/series/${series}/plans/${f.dataset.season}`, { plan, by: f.by.value }), 'Plan guardado como borrador.').then((r) => r && router());
+  }));
+  $('#b-manual').onclick = (e) => {
+    const f = $('#f-draft');
+    const season = Number(f.season.value) || 1;
+    const n = Math.max(2, Math.min(20, Number(f.episodes.value) || 6));
+    const plan = { title: 'Temporada ' + season, logline: f.idea.value.trim(), centralConflict: '', secondaryConflicts: [], characterArcs: [], rules: [], mysteries: [], episodes: Array.from({ length: n }, (_, k) => ({ number: k + 1, title: 'Episodio ' + (k + 1), purpose: '', newInformation: [], clues: [], reveals: [], consequences: [], status: 'planned' })) };
+    act(e.currentTarget, () => put(`/api/series/${series}/plans/${season}`, { plan, by: f.by.value }), 'Plan vacío creado: complétalo en «Editar el plan».').then((r) => r && router());
+  };
+  $('#f-draft').onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    if (!confirm('El director creativo usará la API de Anthropic y gastará del presupuesto compartido de agentes. ¿Continuar?')) return;
+    act(e.submitter, () => post(`/api/series/${series}/plans/draft`, { season: Number(f.season.value), episodes: Number(f.episodes.value), idea: f.idea.value || undefined, by: f.by.value }), 'Director en cola.').then((r) => r && setPoll(async () => {
+      const mine = (await api('/api/jobs')).filter((j) => j.production === 'plan-' + series);
+      renderJobs($('#p-jobs'), mine, true);
+      if (mine.length && !mine.some((j) => j.status === 'queued' || j.status === 'running')) { clearInterval(poll); router(); }
+    }, 3000));
+  };
 }
 
 async function viewMemory(series) {
@@ -780,7 +951,7 @@ async function viewAgents() {
       <label class="check"><input type="checkbox" name="${a}-on" ${x.enabled ? 'checked' : ''} /> Activado</label>
       <div class="two"><div><label>Modelo</label><select name="${a}-model">${d.models.map((m) => `<option value="${esc(m)}" ${m === x.model ? 'selected' : ''}>${esc(MODEL_LABEL[m] || m)}</option>`).join('')}</select></div>
         <div><label>Tope por llamada (USD)</label><input name="${a}-cap" type="number" step="0.05" min="0.05" max="10" value="${x.maxUsdPerCall}" /></div></div>
-      <p class="small muted">Hoy $${fmt(d.spend.today[a], 4)} · mes $${fmt(d.spend.month[a], 4)}${a === 'director' ? ' · el director creativo todavía no está implementado (etapa B): activarlo no hace nada aún.' : ''}</p>`; }).join('')}
+      <p class="small muted">Hoy $${fmt(d.spend.today[a], 4)} · mes $${fmt(d.spend.month[a], 4)}${a === 'director' ? ' · propone planes de temporada (borradores que una persona aprueba en Series → Planificar temporada).' : ''}</p>`; }).join('')}
     <div class="two" style="margin-top:12px"><div><label>Tu nombre</label><input name="by" autocomplete="name" /></div><div><label>Escribe AUTORIZO GASTO</label><input name="confirm" autocapitalize="characters" autocomplete="off" /></div></div>
     <div class="row" style="margin-top:12px"><button class="btn">Guardar</button></div>
     <p class="small muted">El guionista conserva sus límites propios en Producir → Guionista automático. Clave de Anthropic en el servidor: ${d.apiKeyInEnv ? 'sí' : 'no'}.</p>

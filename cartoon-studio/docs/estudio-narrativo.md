@@ -95,7 +95,7 @@ Crea la producción (o reutiliza la que ya tiene ese guion) **sin llamar al guio
 | Agente | Por defecto | Uso |
 |---|---|---|
 | Guionista | límites propios en `config/writer.json` (0) | escribir guiones |
-| Director creativo | desactivado | **todavía no implementado** (etapa B) |
+| Director creativo | desactivado | proponer planes de temporada (borrador; lo aprueba una persona) |
 | Crítico | desactivado | evaluar |
 | Correcciones | desactivado | reescribir con las observaciones |
 
@@ -148,6 +148,39 @@ sudo cs factory critique   series/tres-diecisiete/scripts/<archivo-del-ep02>.scr
 
 La repetición marca explícitamente los motivos compartidos con el ep01: la nota (por palabras: «nota», «letra», «refrigeradora»; en el ep01 no es un objeto del set), la mirilla (`set:peephole_view`), los estados del set (`estado:knock`, `estado:bedroom`, `estado:eyes`…), los lugares de las voces (detrás de una puerta, susurro cercano) y la misma forma de decisión (mismo número de opciones y al menos la mitad de las palabras de las etiquetas o de los íconos en común, p. ej. puerta/cuarto). Si el ep02 continúa la decisión A o B sin votos registrados, aparece `decision_sin_votos`: hay que registrar los votos reales o una decisión editorial con motivo.
 
+## Etapa B: director creativo, género, veracidad, director audiovisual y audiencia
+
+### Director creativo (`factory/lib/director.ts`)
+- **Plan de temporada** en `series/<s>/temporadas/t<N>.json` (historial en `temporadas/historial/`): conflicto central y secundarios, arcos de personajes, reglas del universo, misterios con los episodios donde se siembran pistas y donde se revelan, y por episodio su función, la **información nueva** que aporta, pistas, revelaciones y consecuencias.
+- `checkSeasonPlan` (gratis) detecta: episodios sin información nueva, revelaciones sin pistas previas (bloqueante), repeticiones dentro del plan, contradicciones con el canon de la memoria, decisiones sin votos que el plan da por resueltas y personajes que no existen.
+- Un plan **nunca** se aprueba solo: lo aprueba una persona (`plan approve` o el panel) y no puede tener bloqueantes. El borrador del director (`plan draft`) es una llamada de pago que solo ocurre si el agente está activado y hay presupuesto; también se puede escribir a mano (gratis) con `plan import` o desde el panel.
+- **Directrices por episodio** (`episodeDirectives`): lo que el plan aprobado pide al episodio N, más los misterios abiertos, la decisión pendiente y el perfil del canal. Las reciben el guionista y el crítico.
+- **Ideas repetidas** (`ideaSimilarity`): antes de escribir, compara la idea con los guiones (logline, gancho y premisa), la cola de ideas y los episodios ya planificados, sin contar nombres del reparto. «Repetida» (≥ 55 %) detiene la producción en `waiting_input`; una persona puede rechazarla o autorizar la variación (`allow-repeat`). El panel tiene el botón «¿Se repite?» en Producir.
+
+### Género y retención (`config/generos.json`, `factory/lib/genres.ts`)
+Cada serie tiene un género (series.json → `genre`, o el mapa del archivo, o el del canal). El perfil fija: segundo máximo del gancho, ventana de la revelación, pistas mínimas antes de revelar, silencio previo, número y posición de las llamadas a la acción, si exige decisión y si exige revisión factual. Son **reglas editoriales**, no estadísticas. `retentionCheck` las aplica con tiempos estimados por el texto: gancho tardío, revelación fuera de ventana, pocas pistas, falta de silencio previo, CTA excesivas, tempranas o repetidas, decisión sin dilema y `promesa_enganosa` (bloqueante: ficción presentada como hecho real).
+
+### Revisión factual (`factory/lib/factual.ts`)
+Para `hecho_historico`, `divulgacion` y `leyenda`, separada de la revisión de ficción. El guion debe declarar `sources` (con URL) y `claims` (`hecho`, `hipotesis`, `leyenda`, `ficcion`, `opinion`, con sus fuentes). Son bloqueantes: sin fuentes, sin afirmaciones registradas, afirmación sin fuente y afirmación de hecho **sin verificar por una persona** (`claims verify <guion> <id> --by` o el panel). La fábrica **no consulta internet**: si falta una fuente, se detiene y la pide; no inventa referencias. Una leyenda contada como hecho y un narrador con afirmaciones de hecho no registradas son avisos.
+
+### Director audiovisual (`factory/lib/av-director.ts`)
+Revisión gratuita antes del render, en la etapa storyboard y en la ficha del guion: recursos inexistentes (bloqueante, con la lista de lo que falta programar), planos largos o ritmo lento, encuadres y movimientos monótonos o sin justificación, expresiones incoherentes con la emoción, personajes inmóviles, marcas inexistentes, narración que nombra un lugar que no se ve, ausencia de silencios, música o ambiente, subtítulos largos o rápidos, estética mezclada y **patrones repetidos respecto del episodio anterior** (mismo cierre, mismos planos). El informe va a `productions/<id>/direccion-audiovisual.json`. Un bloqueante detiene la producción antes del audio.
+
+### Audiencia (`audienceInsights`)
+Lee solo métricas importadas en la base de datos (última ventana por publicación): vistas, finalización, % visto y compartidos por 1000, por plataforma, y la mayor caída de retención si hay curva. Con menos de 5 publicaciones dice «muestra insuficiente»; sin métricas, «sin datos». Nunca atribuye causalidad: lo que pasa al director es una observación, no una regla.
+
+### Series desde el panel (`factory/lib/series-admin.ts`)
+Crear serie (id, título, género, look, canal y narrador del catálogo de voces con derechos) escribe `series.json`, un esqueleto de biblia y añade la serie al canal. **No sobrescribe** una serie existente. Editar identidad cambia solo título, subtítulo, género y look; el reparto no se toca.
+
+### Comandos nuevos
+
+| Comando | Gasta |
+|---|---|
+| `plan <serie>` · `plan check <serie> <T>` · `plan import <serie> <archivo> --season N --by` · `plan approve <serie> <T> --by` | No |
+| `plan draft <serie> --season N --episodes 6 [--idea "…"] --by` | Solo con el director activado y presupuesto |
+| `idea-check <serie> "idea"` · `allow-repeat <id> --by` | No |
+| `av-review <guion>` · `genre [check] <guion>` · `claims check\|verify …` · `audience <serie>` | No |
+
 ## Riesgos al actualizar el servidor
 
 1. **Producciones a medias.** La nueva etapa `review` se añade al cargar cada `state.json`: si el audio ya está hecho, queda omitida; si no, queda **pendiente**, y la producción se detiene en ella pidiendo aprobación editorial (el crítico viene desactivado). Es intencional: ningún guion sin revisar llega al audio. Afecta al ep02 si aún no tiene audio.
@@ -156,3 +189,7 @@ La repetición marca explícitamente los motivos compartidos con el ep01: la not
 4. **Ledger:** las entradas nuevas llevan `agent` y `series`; las antiguas sin `agent` se cuentan como guionista.
 5. **Sin migración de base de datos:** las tablas no cambian.
 6. Compatibilidad con 2 vCPU / 4 GB: la revisión no renderiza nada; el crítico es una llamada HTTP.
+7. **Etapa B — storyboard puede detenerse:** si un guion del servidor usa un recurso que no existe o tiene otro bloqueante audiovisual, la producción queda en `waiting_input` en la etapa storyboard (antes no lo detectaba y fallaba en el render). Se ve el motivo en la ficha.
+8. **Ideas repetidas:** una producción automática cuya idea se parezca ≥ 55 % a un guion existente se detiene antes de escribir (no gasta). El lote sigue con las demás.
+9. **Archivos nuevos (etapa B):** `config/generos.json` (versionado), `series/<s>/temporadas/` (versionable) y `productions/<id>/direccion-audiovisual.json`. `cs actualizar` primero guarda en un commit local todo lo del servidor (series creadas allí, guiones como el ep02, memoria) y, si hay conflicto, ahora conserva la versión del servidor también en `series/*/series.json`, `series/*/scripts/`, `series/*/memoria/` y `series/*/temporadas/` (antes solo en productions, data, config y votos). Aun así, haz `cs respaldo` antes de actualizar.
+10. **Base de datos:** se añade `PRAGMA busy_timeout = 5000` (espera en vez de fallar con «database is locked» cuando el panel y la CLI escriben a la vez). No cambia el esquema.

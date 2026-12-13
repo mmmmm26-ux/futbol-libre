@@ -311,7 +311,7 @@ export function episodeDirectives(series: string, number: number): { text: strin
   if (open.length) lines.push(`Misterios abiertos en la memoria: ${open.map((m) => `«${m.question}»`).join(', ')}.`);
   for (const d of mem.decisions) if (!d.outcome) lines.push(`La decisión de ${d.episode} NO tiene votos: no inventes el resultado; si el episodio la continúa, necesita votos reales o una decisión editorial registrada.`);
   const ch = loadChannels().find((c) => c.series.includes(series));
-  if (ch) lines.push(`Canal «${ch.name}»: público ${ch.audience}. Temas: ${ch.topics.join(', ')}.`);
+  if (ch) lines.push(`Canal «${ch.name}»: público ${String(ch.audience).replace(/\.+$/, "")}. Temas: ${ch.topics.join(', ')}.`);
   return { text: lines.filter(Boolean).join('\n'), plan, episode: ep };
 }
 

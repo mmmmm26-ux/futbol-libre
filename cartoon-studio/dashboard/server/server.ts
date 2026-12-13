@@ -22,6 +22,12 @@ import { AGENT_LABELS, agentSpend, checkAgentsConfig, loadAgentsConfig, loadPric
 import { buildMemory, FACT_KEYS, upsertManual, type FactKey } from '../../factory/lib/memory';
 import { buildCriticContext, listCritiques, RUBRIC, scriptForReview } from '../../factory/lib/critic';
 import { loadReview, reviewFile } from '../../factory/lib/review';
+import { approvePlan, audienceInsights, checkSeasonPlan, episodeDirectives, ideaSimilarity, listPlans, loadPlan, normalizePlan, savePlan } from '../../factory/lib/director';
+import { avReviewFile } from '../../factory/lib/av-director';
+import { genreOf, loadGenres } from '../../factory/lib/genres';
+import { needsFactual, verifyClaim } from '../../factory/lib/factual';
+import { createSeries, editSeriesIdentity, type NewSeries } from '../../factory/lib/series-admin';
+import { allowRepeat } from '../../factory/lib/production';
 import type { ScriptDef } from '../../factory/lib/script';
 import type { SeriesDef } from '../../src/engine/types';
 import { addIdea, checkSchedule, creditsMonth, creditsToday, dueNow, loadIdeas, loadSchedule, planBatch, setIdeaStatus, type ScheduleConfig } from '../../factory/lib/batch';
@@ -614,7 +620,102 @@ route('GET', '/api/script-detail', (_r, _m, url) => {
     versions: versionsOf(file),
     production: prod ? { id: prod.id, status: prod.status, currentStage: prod.currentStage, stages: Object.fromEntries(STAGES.map((x) => [x, prod.stages[x].status])), approvals: prod.approvals, storyboard: prod.stages.storyboard.outputs ?? null } : null,
     agents: { critic: loadAgentsConfig().agents.critic.enabled, corrector: loadAgentsConfig().agents.corrector.enabled },
+    genre: genreOf(sc.series).id, factual: needsFactual(sc), av: avReviewFile(file),
   };
+});
+route('POST', '/api/script/claim-verify', async (req) => {
+  const b = await body<{ path: string; id: string; by: string; note?: string }>(req);
+  const file = scriptPath(b.path);
+  try {
+    verifyClaim(file, String(b.id), String(b.by ?? ''), b.note ? String(b.note).slice(0, 300) : undefined);
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+  audit(String(b.by), 'claim_verify', file, { id: b.id });
+  return { ok: true };
+});
+route('POST', '/api/ideas/check', async (req) => {
+  const b = await body<{ series: string; idea: string }>(req);
+  if (!seriesOk(String(b.series))) throw new HttpError(400, 'Serie inexistente.');
+  return ideaSimilarity(String(b.series), String(b.idea ?? '').slice(0, 2000));
+});
+route('POST', '/api/productions/:id/allow-repeat', async (req, m) => {
+  const b = await body<{ by: string }>(req);
+  try {
+    const st = allowRepeat(m[1], String(b.by ?? ''));
+    audit(String(b.by), 'allow_repeat', m[1], {});
+    return st;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+
+// ---- Director creativo: series y temporadas
+route('GET', '/api/genres', () => ({ genres: Object.fromEntries(Object.entries(loadGenres().genres).map(([k, g]) => [k, g.label])), looks: catalog().looks, voices: Object.entries((JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'voices.json'), 'utf8')) as { voices: Record<string, { label: string }> }).voices).map(([id, v]) => ({ id, label: v.label })), channels: loadChannels().map((c) => ({ id: c.id, name: c.name, status: c.status })) }));
+route('POST', '/api/series', async (req) => {
+  const b = await body<NewSeries>(req);
+  try {
+    const r = createSeries({ id: String(b.id ?? ''), title: String(b.title ?? ''), subtitle: b.subtitle ? String(b.subtitle) : undefined, look: String(b.look ?? ''), genre: String(b.genre ?? ''), channel: String(b.channel ?? ''), narratorVoice: String(b.narratorVoice ?? ''), by: String(b.by ?? '') });
+    audit(String(b.by), 'series_create', r.series, { channel: b.channel, genre: b.genre });
+    return r;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('PUT', '/api/series/:id', async (req, m) => {
+  const b = await body<{ title?: string; subtitle?: string; genre?: string; look?: string; by: string }>(req);
+  try {
+    const r = editSeriesIdentity(m[1], { title: b.title, subtitle: b.subtitle, genre: b.genre, look: b.look }, String(b.by ?? ''));
+    audit(String(b.by), 'series_edit', m[1], { title: b.title, genre: b.genre, look: b.look });
+    return r;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('GET', '/api/series/:id/plans', (_r, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const mem = buildMemory(m[1]);
+  const next = Math.max(0, ...mem.episodes.map((e) => e.number)) + 1;
+  return {
+    plans: listPlans(m[1]).map((p) => ({ plan: p, findings: checkSeasonPlan(p) })),
+    next, directives: episodeDirectives(m[1], next).text, audience: audienceInsights(m[1]), genre: genreOf(m[1]),
+    mysteries: mem.mysteries.filter((x) => x.status !== 'discarded'), decisions: mem.decisions,
+    director: { enabled: loadAgentsConfig().agents.director.enabled },
+  };
+});
+route('POST', '/api/series/:id/plans/draft', async (req, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ season: number; episodes: number; idea?: string; by: string }>(req);
+  const by = String(b.by ?? '').trim();
+  if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre.');
+  const season = Math.max(1, Math.min(20, Math.round(Number(b.season) || 1)));
+  const episodes = Math.max(2, Math.min(20, Math.round(Number(b.episodes) || 6)));
+  audit(by, 'plan_draft', m[1], { season, episodes });
+  return enqueue(`plan-${m[1]}`, ['plan', 'draft', m[1], '--season', String(season), '--episodes', String(episodes), '--by', by, ...(b.idea ? ['--idea', String(b.idea).slice(0, 1000)] : [])]);
+});
+route('PUT', '/api/series/:id/plans/:season', async (req) => {
+  const mm = new URL(req.url ?? '', 'http://x').pathname.match(/^\/api\/series\/([a-z0-9-]+)\/plans\/(\d+)$/)!;
+  const [series, season] = [mm[1], Number(mm[2])];
+  if (!seriesOk(series)) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ plan: Record<string, unknown>; by: string }>(req);
+  const by = String(b.by ?? '').trim();
+  if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre.');
+  const p = normalizePlan(b.plan ?? {}, series, season, 'manual');
+  p.createdBy = by;
+  savePlan(p);
+  audit(by, 'plan_save', series, { season });
+  return { plan: p, findings: checkSeasonPlan(p) };
+});
+route('POST', '/api/series/:id/plans/:season/approve', async (req) => {
+  const mm = new URL(req.url ?? '', 'http://x').pathname.match(/^\/api\/series\/([a-z0-9-]+)\/plans\/(\d+)\/approve$/)!;
+  const b = await body<{ by: string; note?: string; confirm?: string }>(req);
+  try {
+    const p = approvePlan(mm[1], Number(mm[2]), String(b.by ?? ''), b.note ? String(b.note) : undefined);
+    audit(String(b.by), 'plan_approve', mm[1], { season: mm[2] });
+    return p;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
 });
 route('POST', '/api/script/critique', async (req) => {
   const b = await body<{ path: string; force?: boolean }>(req);

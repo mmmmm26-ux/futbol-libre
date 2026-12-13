@@ -45,6 +45,7 @@ after(async () => {
   fs.rmSync(SDIR, { recursive: true, force: true });
   fs.rmSync(CHANNEL, { force: true });
   fs.rmSync(OUT, { recursive: true, force: true });
+  fs.rmSync(path.join(ROOT, 'series', `${TMP}-nueva`), { recursive: true, force: true });
   const { run } = await import('../factory/lib/db');
   for (const id of prods) {
     fs.rmSync(path.join(ROOT, 'productions', id), { recursive: true, force: true });
@@ -186,4 +187,31 @@ test('audiencia: sin métricas no se infiere nada; con pocas, se dice que la mue
   assert.equal(a.enough, false);
   assert.match(a.note, /Muestra insuficiente/);
   assert.equal(a.byPlatform[0].avgWatchPct, 0.5);
+});
+
+test('series desde el panel: crea sin sobrescribir, valida datos y edita solo la identidad', async () => {
+  const { checkNewSeries, createSeries, editSeriesIdentity } = await import('../factory/lib/series-admin');
+  const id = `${TMP}-nueva`;
+  const base = { id, title: 'Serie de prueba', look: 'cinematic', genre: 'terror_psicologico', channel: TMP, narratorVoice: 'nicole', by: 'Prueba' };
+  assert.match(checkNewSeries({ ...base, id: 'tres-diecisiete' }).join(' '), /Ya existe/);
+  assert.ok(checkNewSeries({ ...base, genre: 'nada', narratorVoice: 'voz-clonada', channel: 'no-existe', by: '' }).length >= 4);
+  const pilotBefore = fs.readFileSync(path.join(ROOT, 'series', 'tres-diecisiete', 'series.json'), 'utf8');
+  assert.throws(() => createSeries({ ...base, id: 'tres-diecisiete' }), /Ya existe/);
+  assert.equal(fs.readFileSync(path.join(ROOT, 'series', 'tres-diecisiete', 'series.json'), 'utf8'), pilotBefore, 'la serie existente quedó intacta');
+  const r = createSeries(base);
+  const def = json<{ genre: string; cast: Record<string, { voice: { voiceId: string } }>; style: { look: string } }>(`series/${id}/series.json`);
+  assert.equal(def.genre, 'terror_psicologico');
+  assert.equal(def.style.look, 'cinematic');
+  assert.ok(def.cast.narrador.voice.voiceId);
+  assert.ok(fs.existsSync(path.join(ROOT, 'series', id, 'biblia.md')));
+  assert.ok(json<{ series: string[] }>(`config/channels/${TMP}.json`).series.includes(id));
+  assert.equal(r.series, id);
+  const { genreOf } = await import('../factory/lib/genres');
+  assert.equal(genreOf(id).id, 'terror_psicologico');
+  const e = editSeriesIdentity(id, { title: 'Otro título', genre: 'misterio_humor' }, 'Prueba');
+  assert.equal(e.title, 'Otro título');
+  assert.equal(genreOf(id).id, 'misterio_humor');
+  assert.equal(json<{ cast: Record<string, unknown> }>(`series/${id}/series.json`).cast.narrador !== undefined, true, 'el reparto no se toca');
+  assert.throws(() => editSeriesIdentity(id, { title: ' ' }, 'Prueba'), /vacío/);
+  assert.throws(() => editSeriesIdentity(id, { look: 'pixar3d' }, 'Prueba'), /desconocido/);
 });

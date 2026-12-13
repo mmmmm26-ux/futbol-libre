@@ -32,6 +32,13 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `review <guion.script.json> [--production id] [--no-correct]` | Crítico + correcciones (máx. de ciclos configurado) → aprobado o intervención humana | USD del crítico y del corrector, dentro del presupuesto compartido |
 | `produce-script <guion.script.json> [--by nombre] [--run]` | «Producir video» con un guion existente, sin volver a escribirlo | No (el audio sigue pidiendo aprobación) |
 | `agents [--json]` | Agentes de pago, presupuesto compartido y gasto real por agente | No |
+| `plan <serie>` · `plan check <serie> <T>` · `plan import <serie> <archivo.json> --season N --by` · `plan approve <serie> <T> --by` | Director creativo: planes de temporada y sus comprobaciones; aprobación humana | No |
+| `plan draft <serie> --season N --episodes 6 [--idea "…"] --by` | Borrador del plan por el director creativo (nunca se aprueba solo) | USD solo con el director activado y presupuesto compartido |
+| `idea-check <serie> "idea"` · `allow-repeat <producción> --by` | Repetición de una idea frente a guiones, cola y plan; autorizar una variación deliberada | No |
+| `av-review <guion>` | Director audiovisual antes del render | No |
+| `genre [check] <guion>` | Género de la serie y criterios de retención | No |
+| `claims check <guion>` · `claims verify <guion> <id> --by [--note]` | Revisión factual (no ficción) y verificación humana | No |
+| `audience <serie>` | Métricas reales importadas para el director (sin causalidad) | No |
 | `idea add <serie> "…"` · `idea list [--all]` · `idea discard <id>` | Cola de ideas de los lotes (`productions/ideas.json`) | No |
 | `daily [--count 3\|5\|10] [--dry-run] [--if-due]` | Lote: una producción por idea, se detiene en cada aprobación, en `stopAfter` o si la fábrica está en pausa | Solo dentro de los límites autorizados |
 | `schedule check` | Valida `config/schedule.json` y muestra el plan | No |
@@ -65,6 +72,11 @@ Todo se ejecuta desde `cartoon-studio/`.
 | Guionista | `config/writer.json` | Modelo (Sonnet 5.5 por defecto), esfuerzo, límites USD por guion/día/mes, tarifas por MTok |
 | Agentes de pago | `config/agents.json` | `AgentsConfig` (`factory/lib/agents.ts`): activación, modelo, tope por llamada, presupuesto compartido, revisión (mínimo 85, 2 ciclos) |
 | Memoria narrativa | `series/<s>/memoria/<episodio>.json` y `manual.json` | `MemoryFacts` (`factory/lib/memory.ts`) |
+| Planes de temporada | `series/<s>/temporadas/t<N>.json` (+ `historial/`) | `SeasonPlan` (`factory/lib/director.ts`) |
+| Géneros | `config/generos.json` | `GenreProfile` (`factory/lib/genres.ts`); series.json → `genre` |
+| Afirmaciones factuales | `claims` y `sources` en el guion | `ScriptDef.claims` (`factory/lib/factual.ts`) |
+| Informe audiovisual | `productions/<id>/direccion-audiovisual.json` | `AvReport` (`factory/lib/av-director.ts`) |
+| Series nuevas | `series/<id>/series.json`, `biblia.md` y `config/channels/<canal>.json → series` | `factory/lib/series-admin.ts` |
 | Versiones de guiones | `series/<s>/scripts/historial/<id>.vN.script.json` + `.meta.json` | Copias inmutables |
 | Evaluaciones del crítico | `data/criticas/<serie>/<guion>/<hash>.json` (no versionado) | `Critique` (`factory/lib/critic.ts`) |
 | Historial de revisión | `productions/<id>/revision-narrativa.json` | `ReviewRecord` (`factory/lib/review.ts`) |
