@@ -141,5 +141,6 @@ DASHBOARD_TOKEN=<16+ caracteres> npm run dashboard   # API del panel (la interfa
 - **Producir de verdad:** `factory approve <id> presupuesto --credits N` (decisión del usuario) y luego `ELEVENLABS_API_KEY=proxy-injected npm run -s factory -- run <id>`.
 - **Briefs** de los episodios existentes: `productions/briefs/*.json`.
 - **Medios en Git LFS:** tras clonar, `git lfs install && git lfs pull` (o `git lfs pull --include "cartoon-studio/entregas/*"` para solo el MP4). Sin eso, los WAV/MP4 del piloto son punteros de texto.
-- **Ver el piloto en el iPhone:** Safari → `https://github.com/mmmmm26-ux/futbol-libre/blob/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` → «View raw»/descargar (o el enlace directo de `media.githubusercontent.com` de `PROGRESS.md`).
+- **Ver el piloto en el iPhone:** Safari → `https://github.com/mmmmm26-ux/futbol-libre/blob/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` → «View raw»/descargar, o directo: `https://media.githubusercontent.com/media/mmmmm26-ux/futbol-libre/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` (verificado: 31 objetos LFS en el servidor, MP4 de 24 302 817 bytes).
+- **Red del entorno en la nube:** se añadió `lfs.github.com` a los hosts permitidos (aprobado por el usuario) para poder subir LFS.
 - **Subtítulos:** `factory subtitles <episodio.json> [--out carpeta]` (también los escribe la etapa `packages` en `publish/subtitulos.srt|vtt`).
