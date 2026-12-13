@@ -400,6 +400,11 @@ command('idea', 'idea add <serie> "texto" [--notes "…"] [--priority N] | idea 
 
 command('daily', 'daily [--count 3|5|10] [--dry-run] [--if-due]  Lote diario: toma ideas de la cola, escribe, produce y se detiene en cada aprobación. --if-due: solo si el calendario está activado, ya pasó la hora y hoy no se lanzó (para cron).', async (args) => {
   const { runBatch, dueNow } = await import('./lib/batch');
+  const { isPaused } = await import('./lib/control');
+  if (args.includes('--if-due') && isPaused()) {
+    console.log('Fábrica en pausa: no se lanza el lote.');
+    return 0;
+  }
   if (args.includes('--if-due') && !dueNow()) {
     console.log('Calendario desactivado, todavía no es la hora o el lote de hoy ya se lanzó.');
     return 0;
@@ -407,6 +412,20 @@ command('daily', 'daily [--count 3|5|10] [--dry-run] [--if-due]  Lote diario: to
   const r = await runBatch({ count: flag(args, 'count') ? Number(flag(args, 'count')) : undefined, dryRun: args.includes('--dry-run'), by: flag(args, 'by') ?? 'cli' });
   for (const s of r.skipped) console.log(`  ⚠ ${s}`);
   if (!args.includes('--dry-run')) console.log(`Lote: ${r.created.length} producción(es) creadas. ${r.results.filter((x) => x.status === 'ready').length} listas para revisión final, ${r.results.filter((x) => x.status === 'waiting').length} esperando aprobación o material, ${r.results.filter((x) => x.status === 'failed').length} con fallos, ${r.results.filter((x) => x.status === 'active').length} detenidas en el límite «stopAfter».`);
+  return 0;
+});
+
+command('pause', 'pause [--reason "…"]  Pausa la fábrica: las producciones terminan la etapa actual y se detienen; los lotes no empiezan nuevas.', async (args) => {
+  const { setPaused } = await import('./lib/control');
+  setPaused(true, flag(args, 'by') ?? 'cli', flag(args, 'reason'));
+  console.log('Fábrica en PAUSA.');
+  return 0;
+});
+
+command('resume', 'resume  Quita la pausa. Las producciones detenidas siguen con "run <id>" o con «Iniciar» en el panel.', async (args) => {
+  const { setPaused } = await import('./lib/control');
+  setPaused(false, flag(args, 'by') ?? 'cli');
+  console.log('Fábrica reanudada.');
   return 0;
 });
 

@@ -163,10 +163,13 @@ test('lotes: el calendario por defecto es válido, no autoriza gasto y reparte e
   assert.equal(s.enabled, false);
   assert.equal(s.budget.maxCreditsPerEpisode, 0);
   assert.equal(s.budget.maxCreditsPerDay, 0);
-  assert.ok(checkSchedule({ ...s, budget: { maxCreditsPerEpisode: 500, maxCreditsPerDay: 0, setBy: null } }).some((e) => e.includes('setBy')));
+  assert.equal(s.budget.maxCreditsPerMonth, 0);
+  assert.ok(checkSchedule({ ...s, budget: { maxCreditsPerEpisode: 500, maxCreditsPerDay: 0, maxCreditsPerMonth: 0, setBy: null } }).some((e) => e.includes('setBy')));
   assert.ok(checkSchedule({ ...s, perDay: 4 as 3 }).some((e) => e.includes('perDay')));
-  const w = (await import('../config/writer.json', { with: { type: 'json' } })).default as { maxUsdPerDay: number };
+  const w = (await import('../config/writer.json', { with: { type: 'json' } })).default as { maxUsdPerDay: number; maxUsdPerMonth: number; model: string };
   assert.equal(w.maxUsdPerDay, 0, 'el guionista no debe tener presupuesto sin autorización');
+  assert.equal(w.maxUsdPerMonth, 0, 'ni presupuesto mensual');
+  assert.equal(w.model, 'claude-sonnet-5-5', 'modelo predeterminado del guionista');
   // planBatch no falla sin cola y respeta el tamaño pedido
   assert.ok(planBatch(5, s).length <= 5);
 });

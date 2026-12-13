@@ -16,6 +16,7 @@ import { readLedger } from '../../pipeline/lib/ledger';
 import { loadChannel, PLATFORMS, type Platform } from './channels';
 import { createProduction, listProductions, runProduction, type Brief, type ProductionState } from './production';
 import { buildContinuity } from './continuity';
+import { isPaused } from './control';
 import { readJson } from './validate';
 
 export type IdeaStatus = 'pending' | 'in_production' | 'used' | 'discarded';
@@ -50,6 +51,8 @@ export interface ScheduleConfig {
     maxCreditsPerEpisode: number;
     /** Tope de créditos generados por día en todos los lotes. */
     maxCreditsPerDay: number;
+    /** Tope de créditos generados por mes natural (UTC) en todos los lotes. */
+    maxCreditsPerMonth: number;
     /** Persona que fijó estos límites (obligatorio si alguno es > 0). */
     setBy: string | null;
   };
@@ -64,7 +67,10 @@ const saveIdeas = (ideas: Idea[]) => {
   fs.writeFileSync(tmp, JSON.stringify(ideas, null, 2) + '\n');
   fs.renameSync(tmp, IDEAS);
 };
-export const loadSchedule = () => readJson<ScheduleConfig>(SCHEDULE);
+export const loadSchedule = (): ScheduleConfig => {
+  const s = readJson<ScheduleConfig>(SCHEDULE);
+  return { ...s, budget: { ...s.budget, maxCreditsPerMonth: s.budget.maxCreditsPerMonth ?? 0 } };
+};
 
 export function checkSchedule(s: ScheduleConfig): string[] {
   const e: string[] = [];
@@ -85,8 +91,8 @@ export function checkSchedule(s: ScheduleConfig): string[] {
   if (!s.platforms?.length || s.platforms.some((p) => !PLATFORMS.includes(p))) e.push('platforms inválidas');
   if (!(s.durationTarget >= 15 && s.durationTarget <= 180)) e.push('durationTarget 15–180 s');
   const b = s.budget;
-  if (b.maxCreditsPerEpisode < 0 || b.maxCreditsPerDay < 0) e.push('límites ≥ 0');
-  if ((b.maxCreditsPerEpisode > 0 || b.maxCreditsPerDay > 0) && !b.setBy?.trim()) e.push('budget.setBy: indica qué persona autorizó los límites');
+  if (b.maxCreditsPerEpisode < 0 || b.maxCreditsPerDay < 0 || b.maxCreditsPerMonth < 0) e.push('límites ≥ 0');
+  if ((b.maxCreditsPerEpisode > 0 || b.maxCreditsPerDay > 0 || b.maxCreditsPerMonth > 0) && !b.setBy?.trim()) e.push('budget.setBy: indica qué persona autorizó los límites');
   return e;
 }
 
@@ -113,13 +119,15 @@ export function setIdeaStatus(id: string, status: IdeaStatus, production?: strin
   return it;
 }
 
-/** Créditos de ElevenLabs generados hoy (UTC) según el ledger (cabecera real si existe; si no, estimación). */
-export function creditsToday(): number {
-  const today = new Date().toISOString().slice(0, 10);
+function creditsSince(prefix: string): number {
   return readLedger()
-    .filter((e) => e.provider === 'elevenlabs' && e.action === 'generate' && e.at.startsWith(today))
+    .filter((e) => e.provider === 'elevenlabs' && e.action === 'generate' && e.at.startsWith(prefix))
     .reduce((a, e) => a + (Number(e.apiHeaders?.['character-cost']) || e.estimatedCredits || 0), 0);
 }
+/** Créditos de ElevenLabs generados hoy (UTC) según el ledger (cabecera real si existe; si no, estimación). */
+export const creditsToday = () => creditsSince(new Date().toISOString().slice(0, 10));
+/** Créditos de ElevenLabs generados este mes (UTC). */
+export const creditsMonth = () => creditsSince(new Date().toISOString().slice(0, 7));
 
 /** Reparte el cupo entre las series por peso y elige las ideas pendientes de mayor prioridad. */
 export function planBatch(count: number, s: ScheduleConfig = loadSchedule()): { idea: Idea; channel: string }[] {
@@ -167,9 +175,15 @@ export async function runBatch(opts: { count?: number; dryRun?: boolean; by?: st
     return report;
   }
   for (const { idea, channel } of plan) {
+    if (isPaused()) {
+      report.skipped.push('Fábrica en pausa: el lote se detuvo antes de la siguiente producción.');
+      log('⏸ Fábrica en pausa: el lote se detiene aquí.');
+      break;
+    }
     const usedToday = creditsToday();
     const roomToday = Math.max(0, s.budget.maxCreditsPerDay - usedToday);
-    const maxCredits = Math.min(s.budget.maxCreditsPerEpisode, roomToday);
+    const roomMonth = Math.max(0, s.budget.maxCreditsPerMonth - creditsMonth());
+    const maxCredits = Math.min(s.budget.maxCreditsPerEpisode, roomToday, roomMonth);
     const mem = buildContinuity(idea.series, { write: false });
     const existing = new Set(listProductions().map((p) => p.id));
     let n = mem.next.number;

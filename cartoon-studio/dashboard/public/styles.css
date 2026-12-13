@@ -142,3 +142,7 @@ th { font: 500 11.5px var(--display); text-transform: uppercase; letter-spacing:
 .toast.err { background: var(--accent); }
 details summary { cursor: pointer; font-family: var(--display); text-transform: uppercase; font-size: 14px; letter-spacing: 0.04em; padding: 6px 0; }
 .empty { color: var(--muted); text-align: center; padding: 26px 10px; border: 1px dashed var(--line-2); border-radius: var(--radius); }
+
+/* barra de control de la fábrica */
+.control { border-left: 4px solid var(--green); }
+.control.paused { border-left-color: var(--amber); background: #fffaf0; }

@@ -8,7 +8,7 @@
  * si hay errores se devuelven al modelo para que corrija (máx. `maxRepairs`).
  *
  * Gasto: cada llamada registra tokens reales y USD en data/ledger.jsonl. Límites en
- * config/writer.json: `maxUsdPerScript` y `maxUsdPerDay` (0 = no se permite gastar).
+ * config/writer.json: `maxUsdPerScript`, `maxUsdPerDay` y `maxUsdPerMonth` (0 = no se permite gastar).
  * FACTORY_OFFLINE=1 bloquea la red. FACTORY_WRITER_FIXTURE=<archivo.json> (array de respuestas)
  * sustituye la API en pruebas.
  */
@@ -35,10 +35,15 @@ export interface WriterConfig {
   maxRepairs: number;
   maxUsdPerScript: number;
   maxUsdPerDay: number;
+  /** Tope mensual (mes natural UTC). 0 = no se permite gastar. */
+  maxUsdPerMonth: number;
   pricesUsdPerMTok: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }>;
 }
 
-export const loadWriterConfig = () => readJson<WriterConfig>(path.join(ROOT, 'config', 'writer.json'));
+export const loadWriterConfig = (): WriterConfig => {
+  const c = readJson<WriterConfig>(path.join(ROOT, 'config', 'writer.json'));
+  return { ...c, maxUsdPerMonth: c.maxUsdPerMonth ?? 0 };
+};
 
 export interface VoicePoolEntry {
   voiceId: string;
@@ -333,13 +338,16 @@ export function usdOf(cfg: WriterConfig, u: Usage): number {
   return (u.input * p.input + u.output * p.output + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite) / 1e6;
 }
 
-/** Gasto de hoy (UTC) del guionista según el ledger. */
-export function spentToday(): number {
-  const today = new Date().toISOString().slice(0, 10);
+/** Gasto del guionista desde un prefijo de fecha UTC ('2026-12-13' = hoy, '2026-12' = este mes). */
+function spentSince(prefix: string): number {
   return readLedger()
-    .filter((e) => e.provider === 'anthropic' && e.at.startsWith(today))
+    .filter((e) => e.provider === 'anthropic' && e.at.startsWith(prefix))
     .reduce((a, e) => a + (e.usd ?? 0), 0);
 }
+/** Gasto de hoy (UTC) del guionista según el ledger. */
+export const spentToday = () => spentSince(new Date().toISOString().slice(0, 10));
+/** Gasto de este mes (UTC) del guionista según el ledger. */
+export const spentMonth = () => spentSince(new Date().toISOString().slice(0, 7));
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -392,6 +400,9 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
     const today = spentToday();
     if (cfg.maxUsdPerDay <= 0) throw new Error('El guionista automático no tiene presupuesto: config/writer.json → maxUsdPerDay es 0. Una persona debe fijarlo.');
     if (today + Math.min(cfg.maxUsdPerScript, 0.05) > cfg.maxUsdPerDay) throw new Error(`Límite diario del guionista alcanzado (${today.toFixed(2)} de ${cfg.maxUsdPerDay} USD).`);
+    const month = spentMonth();
+    if (cfg.maxUsdPerMonth <= 0) throw new Error('El guionista automático no tiene presupuesto mensual: config/writer.json → maxUsdPerMonth es 0. Una persona debe fijarlo.');
+    if (month + Math.min(cfg.maxUsdPerScript, 0.05) > cfg.maxUsdPerMonth) throw new Error(`Límite mensual del guionista alcanzado (${month.toFixed(2)} de ${cfg.maxUsdPerMonth} USD).`);
   }
 
   const system = stableContext();
@@ -434,7 +445,7 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
   fs.mkdirSync(outDir, { recursive: true });
   const draftFile = path.join(outDir, `${req.series}-ep${pad2(number)}-${Date.now()}.txt`);
   fs.writeFileSync(draftFile, lastText);
-  result.draftFile = path.relative(ROOT, draftFile);
+  result.draftFile = path.relative(ROOT, draftFile).split(path.sep).join('/');
   if (!checked || checked.errors.length) {
     result.ok = false;
     return result;
@@ -459,8 +470,8 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
   fs.writeFileSync(scriptFile, JSON.stringify(checked.script, null, 2) + '\n');
   const { compileScriptFile } = await import('../commands');
   const c = compileScriptFile(path.relative(ROOT, scriptFile));
-  result.scriptFile = path.relative(ROOT, scriptFile);
-  result.episodeFile = path.relative(ROOT, c.out);
+  result.scriptFile = path.relative(ROOT, scriptFile).split(path.sep).join('/');
+  result.episodeFile = path.relative(ROOT, c.out).split(path.sep).join('/');
   result.ok = c.report.ok && !c.editorial.length;
   if (!result.ok) result.errors = [...c.editorial, ...c.report.issues.filter((i) => i.severity === 'error').map((i) => i.message)];
   buildContinuity(req.series);

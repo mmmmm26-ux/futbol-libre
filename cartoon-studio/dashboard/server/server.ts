@@ -12,22 +12,23 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { ROOT } from '../../pipeline/lib/project';
 import { readLedger } from '../../pipeline/lib/ledger';
 import { loadPricing } from '../../pipeline/lib/pricing';
 import { checkChannel, loadChannel, loadChannels, PLATFORMS, type ChannelDef } from '../../factory/lib/channels';
 import { approve, attach, checkBrief, createProduction, listProductions, loadState, readLog, reject, STAGE_LABELS, STAGES, type Brief } from '../../factory/lib/production';
-import { addIdea, checkSchedule, creditsToday, dueNow, loadIdeas, loadSchedule, planBatch, setIdeaStatus, type ScheduleConfig } from '../../factory/lib/batch';
+import { addIdea, checkSchedule, creditsMonth, creditsToday, dueNow, loadIdeas, loadSchedule, planBatch, setIdeaStatus, type ScheduleConfig } from '../../factory/lib/batch';
 import { buildContinuity, recordVote } from '../../factory/lib/continuity';
 import { allDataCharacters } from '../../factory/lib/characters';
-import { loadWriterConfig, spentToday, type WriterConfig } from '../../factory/lib/writer';
+import { loadWriterConfig, spentToday, spentMonth, type WriterConfig } from '../../factory/lib/writer';
 import { markPublished } from '../../factory/lib/publish';
 import { checkProposal } from '../../factory/lib/proposal';
 import { all, audit, importLedger } from '../../factory/lib/db';
 import { analyzeChannel, finance } from '../../factory/lib/analytics';
 import { catalog } from '../../factory/lib/catalog';
 import { readJson } from '../../factory/lib/validate';
+import { loadControl, isPaused, setPaused } from '../../factory/lib/control';
 
 const PORT = Number(process.env.DASHBOARD_PORT ?? 4310);
 const HOST = process.env.DASHBOARD_HOST ?? '127.0.0.1';
@@ -37,6 +38,7 @@ if (!TOKEN) {
   console.log(`DASHBOARD_TOKEN no definido: token temporal de esta sesión → ${TOKEN}`);
 }
 if (TOKEN.length < 16) throw new Error('DASHBOARD_TOKEN debe tener al menos 16 caracteres.');
+if (!process.env.DASHBOARD_TOKEN && !['127.0.0.1', 'localhost', '::1'].includes(process.env.DASHBOARD_HOST ?? '127.0.0.1')) throw new Error('Para abrir el panel a la red (DASHBOARD_HOST) define DASHBOARD_TOKEN.');
 
 const STATIC = path.join(ROOT, 'dashboard', 'public');
 const MEDIA_ROOTS = ['public/generated', 'entregas', 'productions', 'out/previews', 'public/fonts'].map((r) => path.join(ROOT, r));
@@ -45,7 +47,20 @@ const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js
 // ---------------------------------------------------------------------------
 // Cola de trabajos: una producción a la vez (el render usa toda la CPU)
 // ---------------------------------------------------------------------------
-interface Job { id: string; production: string; args: string[]; status: 'queued' | 'running' | 'done' | 'failed'; queuedAt: string; startedAt?: string; finishedAt?: string; exitCode?: number | null; tail: string[] }
+interface Job { id: string; production: string; args: string[]; status: 'queued' | 'running' | 'done' | 'failed' | 'stopped' | 'cancelled'; queuedAt: string; startedAt?: string; finishedAt?: string; exitCode?: number | null; tail: string[]; stoppedBy?: string }
+const children = new Map<string, ChildProcess>();
+/** Termina el proceso del trabajo y todos sus hijos (Chrome de Remotion, FFmpeg). */
+function killTree(child: ChildProcess) {
+  if (!child.pid) return;
+  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  else {
+    try {
+      process.kill(-child.pid, 'SIGTERM');
+    } catch {
+      child.kill('SIGTERM');
+    }
+  }
+}
 const jobs: Job[] = [];
 function enqueue(production: string, args: string[]): Job {
   if (jobs.some((j) => j.production === production && (j.status === 'queued' || j.status === 'running'))) throw new HttpError(409, 'Esa producción ya está en la cola.');
@@ -56,19 +71,22 @@ function enqueue(production: string, args: string[]): Job {
 }
 function pump() {
   if (jobs.some((j) => j.status === 'running')) return;
+  if (isPaused()) return; // en pausa: la cola espera
   const job = jobs.find((j) => j.status === 'queued');
   if (!job) return;
   job.status = 'running';
   job.startedAt = new Date().toISOString();
-  const child = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), path.join(ROOT, 'factory', 'cli.ts'), ...job.args], { cwd: ROOT, env: process.env });
+  const child = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), path.join(ROOT, 'factory', 'cli.ts'), ...job.args], { cwd: ROOT, env: process.env, detached: process.platform !== 'win32', windowsHide: true });
+  children.set(job.id, child);
   const onData = (b: Buffer) => {
-    for (const l of b.toString().split('\n').filter((x) => x.trim() && !/^Memory reported|docker run|lower amount of memory/.test(x))) job.tail.push(l);
+    for (const l of b.toString().split('\n').filter((x) => x.trim() && !/^Memory reported|Detected differing memory amounts|docker run|lower amount of memory/.test(x))) job.tail.push(l);
     if (job.tail.length > 200) job.tail.splice(0, job.tail.length - 200);
   };
   child.stdout.on('data', onData);
   child.stderr.on('data', onData);
   child.on('close', (code) => {
-    job.status = code === 0 ? 'done' : 'failed';
+    children.delete(job.id);
+    job.status = job.stoppedBy ? 'stopped' : code === 0 ? 'done' : 'failed';
     job.exitCode = code;
     job.finishedAt = new Date().toISOString();
     pump();
@@ -101,10 +119,15 @@ async function body<T>(req: http.IncomingMessage): Promise<T> {
     throw new HttpError(400, 'JSON inválido.');
   }
 }
+// Protección contra adivinar el token: 10 fallos en 15 min bloquean esa dirección 15 min.
+const failures = new Map<string, number[]>();
+const WINDOW = 15 * 60_000;
+const noteFailure = (ip: string) => failures.set(ip, [...(failures.get(ip) ?? []).filter((t) => Date.now() - t < WINDOW), Date.now()]);
+const tooManyFailures = (ip: string) => (failures.get(ip) ?? []).filter((t) => Date.now() - t < WINDOW).length >= 10;
 const safeEq = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const cookieToken = (req: http.IncomingMessage) => /(?:^|;\s*)cs_media=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
 const MEDIA_SECRET = crypto.createHmac('sha256', TOKEN).update('media').digest('base64url');
-const relp = (a: string) => path.relative(ROOT, a);
+const relp = (a: string) => path.relative(ROOT, a).split(path.sep).join('/');
 const exists = (r: string) => fs.existsSync(path.join(ROOT, r));
 const idOk = (id: string) => /^[a-z0-9][a-z0-9-]*$/.test(id);
 
@@ -195,7 +218,8 @@ function overview() {
     metrics: { rows: metrics, hasData: metrics.length > 0 },
     finance: fin,
     monthCredits: Math.round(monthCredits),
-    writer: { spentToday: Math.round(spentToday() * 10000) / 10000, maxUsdPerDay: loadWriterConfig().maxUsdPerDay },
+    writer: { model: loadWriterConfig().model, spentToday: Math.round(spentToday() * 10000) / 10000, maxUsdPerDay: loadWriterConfig().maxUsdPerDay, spentMonth: Math.round(spentMonth() * 10000) / 10000, maxUsdPerMonth: loadWriterConfig().maxUsdPerMonth },
+    control: { ...loadControl(), running: jobs.filter((j) => j.status === 'running').length, queued: jobs.filter((j) => j.status === 'queued').length },
     schedule: { enabled: loadSchedule().enabled, perDay: loadSchedule().perDay, runAt: loadSchedule().runAt, scheduler: process.env.FACTORY_SCHEDULER === '1' },
     ideasPending: loadIdeas().filter((i) => i.status === 'pending').length,
     alerts,
@@ -363,7 +387,7 @@ const requireConfirm = (got: unknown, want: string) => {
   if (got !== want) throw new HttpError(400, `Para confirmar, escribe exactamente: ${want}`);
 };
 const seriesOk = (s: string) => /^[a-z0-9-]+$/.test(s) && exists(`series/${s}/series.json`);
-const writerView = (w: WriterConfig) => ({ model: w.model, effort: w.effort, maxUsdPerScript: w.maxUsdPerScript, maxUsdPerDay: w.maxUsdPerDay, spentToday: Math.round(spentToday() * 10000) / 10000, apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, prices: w.pricesUsdPerMTok[w.model] ?? null });
+const writerView = (w: WriterConfig) => ({ model: w.model, effort: w.effort, maxUsdPerScript: w.maxUsdPerScript, maxUsdPerDay: w.maxUsdPerDay, maxUsdPerMonth: w.maxUsdPerMonth, spentToday: Math.round(spentToday() * 10000) / 10000, spentMonth: Math.round(spentMonth() * 10000) / 10000, models: Object.keys(w.pricesUsdPerMTok).filter((k) => !k.startsWith('_')), apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, prices: w.pricesUsdPerMTok[w.model] ?? null });
 
 route('GET', '/api/ideas', () => loadIdeas().slice().reverse());
 route('POST', '/api/ideas', async (req) => {
@@ -376,7 +400,7 @@ route('POST', '/api/ideas/:id/discard', (_r, m) => setIdeaStatus(m[1], 'discarde
 
 route('GET', '/api/schedule', () => {
   const s = loadSchedule();
-  return { schedule: s, problems: checkSchedule(s), plan: planBatch(s.perDay, s).map((p) => ({ series: p.idea.series, idea: p.idea.idea, id: p.idea.id })), creditsToday: Math.round(creditsToday()), writer: writerView(loadWriterConfig()), schedulerRunning: SCHEDULER, series: seriesList().map((x) => x.id), channels: loadChannels().filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name, series: c.series })) };
+  return { schedule: s, problems: checkSchedule(s), plan: planBatch(s.perDay, s).map((p) => ({ series: p.idea.series, idea: p.idea.idea, id: p.idea.id })), creditsToday: Math.round(creditsToday()), creditsMonth: Math.round(creditsMonth()), writer: writerView(loadWriterConfig()), schedulerRunning: SCHEDULER, series: seriesList().map((x) => x.id), channels: loadChannels().filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name, series: c.series })) };
 });
 route('PUT', '/api/schedule', async (req) => {
   const b = await body<{ schedule: ScheduleConfig; confirm?: string; by?: string }>(req);
@@ -391,14 +415,14 @@ route('PUT', '/api/schedule', async (req) => {
     platforms: Array.isArray(n.platforms) ? n.platforms.filter((p) => PLATFORMS.includes(p)) : cur.platforms,
     durationTarget: Math.max(15, Math.min(180, Number(n.durationTarget) || cur.durationTarget)),
     stopAfter: n.stopAfter === 'storyboard' ? 'storyboard' : 'packages',
-    budget: { maxCreditsPerEpisode: Math.max(0, Number(n.budget?.maxCreditsPerEpisode) || 0), maxCreditsPerDay: Math.max(0, Number(n.budget?.maxCreditsPerDay) || 0), setBy: cur.budget.setBy },
+    budget: { maxCreditsPerEpisode: Math.max(0, Number(n.budget?.maxCreditsPerEpisode) || 0), maxCreditsPerDay: Math.max(0, Number(n.budget?.maxCreditsPerDay) || 0), maxCreditsPerMonth: Math.max(0, Number(n.budget?.maxCreditsPerMonth) || 0), setBy: cur.budget.setBy },
   };
-  const budgetChanged = next.budget.maxCreditsPerEpisode !== cur.budget.maxCreditsPerEpisode || next.budget.maxCreditsPerDay !== cur.budget.maxCreditsPerDay;
+  const budgetChanged = next.budget.maxCreditsPerEpisode !== cur.budget.maxCreditsPerEpisode || next.budget.maxCreditsPerDay !== cur.budget.maxCreditsPerDay || next.budget.maxCreditsPerMonth !== cur.budget.maxCreditsPerMonth;
   if (budgetChanged) {
     requireConfirm(b.confirm, 'AUTORIZO GASTO');
     const by = String(b.by ?? '').trim();
     if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre: queda registrado como quien autoriza el gasto automático.');
-    next.budget.setBy = next.budget.maxCreditsPerEpisode > 0 || next.budget.maxCreditsPerDay > 0 ? `${by} (panel, ${new Date().toISOString().slice(0, 10)})` : null;
+    next.budget.setBy = next.budget.maxCreditsPerEpisode > 0 || next.budget.maxCreditsPerDay > 0 || next.budget.maxCreditsPerMonth > 0 ? `${by} (panel, ${new Date().toISOString().slice(0, 10)})` : null;
   }
   const problems = checkSchedule(next);
   if (problems.length) throw new HttpError(400, problems.join('; '));
@@ -407,15 +431,15 @@ route('PUT', '/api/schedule', async (req) => {
   return next;
 });
 route('PUT', '/api/writer', async (req) => {
-  const b = await body<{ maxUsdPerDay: number; maxUsdPerScript: number; model?: string; confirm?: string; by?: string }>(req);
+  const b = await body<{ maxUsdPerDay: number; maxUsdPerMonth: number; maxUsdPerScript: number; model?: string; confirm?: string; by?: string }>(req);
   const cur = loadWriterConfig();
-  const next = { ...cur, maxUsdPerDay: Math.max(0, Math.min(100, Number(b.maxUsdPerDay) || 0)), maxUsdPerScript: Math.max(0.05, Math.min(5, Number(b.maxUsdPerScript) || cur.maxUsdPerScript)), model: b.model && cur.pricesUsdPerMTok[b.model] ? b.model : cur.model };
-  if (next.maxUsdPerDay !== cur.maxUsdPerDay || next.model !== cur.model || next.maxUsdPerScript !== cur.maxUsdPerScript) {
+  const next = { ...cur, maxUsdPerDay: Math.max(0, Math.min(100, Number(b.maxUsdPerDay) || 0)), maxUsdPerMonth: Math.max(0, Math.min(1000, Number(b.maxUsdPerMonth) || 0)), maxUsdPerScript: Math.max(0.05, Math.min(5, Number(b.maxUsdPerScript) || cur.maxUsdPerScript)), model: b.model && !b.model.startsWith('_') && cur.pricesUsdPerMTok[b.model] ? b.model : cur.model };
+  if (next.maxUsdPerDay !== cur.maxUsdPerDay || next.maxUsdPerMonth !== cur.maxUsdPerMonth || next.model !== cur.model || next.maxUsdPerScript !== cur.maxUsdPerScript) {
     requireConfirm(b.confirm, 'AUTORIZO GASTO');
     if (String(b.by ?? '').trim().length < 2) throw new HttpError(400, 'Escribe tu nombre para registrar la autorización.');
   }
   fs.writeFileSync(path.join(ROOT, 'config', 'writer.json'), JSON.stringify(next, null, 2) + '\n');
-  audit(String(b.by ?? 'panel'), 'writer_limits', 'writer', { maxUsdPerDay: next.maxUsdPerDay, maxUsdPerScript: next.maxUsdPerScript, model: next.model });
+  audit(String(b.by ?? 'panel'), 'writer_limits', 'writer', { maxUsdPerDay: next.maxUsdPerDay, maxUsdPerMonth: next.maxUsdPerMonth, maxUsdPerScript: next.maxUsdPerScript, model: next.model });
   return writerView(next);
 });
 route('POST', '/api/batch', async (req) => {
@@ -465,12 +489,61 @@ route('POST', '/api/continuity/:id/vote', async (req, m) => {
   return recordVote(m[1], { episode: String(b.episode), winner: String(b.winner), tally: b.tally ? String(b.tally).slice(0, 300) : undefined, note: b.note ? String(b.note).slice(0, 500) : undefined, by: 'panel' });
 });
 
+// ---- Control: iniciar / pausar / detener
+route('GET', '/api/control', () => ({ ...loadControl(), jobs: jobs.slice(-30).reverse() }));
+route('POST', '/api/control/pause', async (req) => {
+  const b = await body<{ reason?: string }>(req);
+  audit('panel', 'factory_pause', 'control', { reason: b.reason ?? null });
+  return setPaused(true, 'panel', b.reason ? String(b.reason).slice(0, 200) : undefined);
+});
+route('POST', '/api/control/resume', async () => {
+  audit('panel', 'factory_resume', 'control', {});
+  const st = setPaused(false, 'panel');
+  pump();
+  return st;
+});
+/** Encola la continuación de todas las producciones detenidas que no esperan a una persona. */
+route('POST', '/api/control/start', async () => {
+  if (isPaused()) throw new HttpError(409, 'La fábrica está en pausa: reanúdala primero.');
+  const busy = new Set(jobs.filter((j) => j.status === 'queued' || j.status === 'running').map((j) => j.production));
+  const started: string[] = [];
+  for (const p of listProductions()) {
+    if (p.rejected || busy.has(p.id) || !p.currentStage) continue;
+    const s = p.stages[p.currentStage].status;
+    if (s === 'pending' || s === 'running') {
+      enqueue(p.id, ['run', p.id]);
+      started.push(p.id);
+    }
+  }
+  audit('panel', 'factory_start', 'control', { started });
+  return { started };
+});
+route('POST', '/api/jobs/:id/stop', async (req, m) => {
+  const b = await body<{ confirm?: string }>(req);
+  const job = jobs.find((j) => j.id === m[1]);
+  if (!job) throw new HttpError(404, 'Trabajo inexistente.');
+  if (job.status === 'queued') {
+    job.status = 'cancelled';
+    job.finishedAt = new Date().toISOString();
+    audit('panel', 'job_cancel', job.production, { job: job.id });
+    return job;
+  }
+  if (job.status !== 'running') throw new HttpError(409, 'Ese trabajo ya terminó.');
+  requireConfirm(b.confirm, 'DETENER');
+  job.stoppedBy = 'panel';
+  job.tail.push('■ Detenido desde el panel. La etapa interrumpida se repetirá al continuar (el audio ya generado queda en caché).');
+  const child = children.get(job.id);
+  if (child) killTree(child);
+  audit('panel', 'job_stop', job.production, { job: job.id });
+  return job;
+});
+
 // Programador interno opcional: FACTORY_SCHEDULER=1 lanza el lote diario a la hora de config/schedule.json.
 const SCHEDULER = process.env.FACTORY_SCHEDULER === '1';
 if (SCHEDULER)
   setInterval(() => {
     try {
-      if (dueNow()) enqueue('lote', ['daily', '--by', 'programador']);
+      if (!isPaused() && dueNow()) enqueue('lote', ['daily', '--by', 'programador']);
     } catch (e) {
       console.error('Programador:', (e as Error).message);
     }
@@ -482,15 +555,25 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
+    const ip = req.socket.remoteAddress ?? '?';
     if (req.method === 'POST' && url.pathname === '/api/login') {
+      if (tooManyFailures(ip)) throw new HttpError(429, 'Demasiados intentos fallidos. Espera 15 minutos.');
       const b = await body<{ token: string }>(req);
-      if (!safeEq(String(b.token ?? ''), TOKEN)) throw new HttpError(401, 'Token incorrecto.');
+      if (!safeEq(String(b.token ?? ''), TOKEN)) {
+        noteFailure(ip);
+        throw new HttpError(401, 'Token incorrecto.');
+      }
+      failures.delete(ip);
       res.setHeader('Set-Cookie', `cs_media=${MEDIA_SECRET}; HttpOnly; SameSite=Strict; Path=/media`);
       return send(res, 200, { ok: true });
     }
     if (url.pathname.startsWith('/api/')) {
       const auth = req.headers.authorization ?? '';
-      if (!safeEq(auth.replace(/^Bearer /, ''), TOKEN)) throw new HttpError(401, 'Inicia sesión con el token del panel.');
+      if (tooManyFailures(ip)) throw new HttpError(429, 'Demasiados intentos fallidos. Espera 15 minutos.');
+      if (!safeEq(auth.replace(/^Bearer /, ''), TOKEN)) {
+        noteFailure(ip);
+        throw new HttpError(401, 'Inicia sesión con el token del panel.');
+      }
       for (const [method, re, h] of routes) {
         const m = url.pathname.match(re);
         if (m && method === req.method) {

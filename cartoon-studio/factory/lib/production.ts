@@ -17,6 +17,7 @@ import { checkProposal, type Proposal } from './proposal';
 import { checkScriptEditorial, type ScriptDef } from './script';
 import { formatReport, readJson, validateEpisode } from './validate';
 import { loadChannel, PLATFORMS, type Platform } from './channels';
+import { isPaused } from './control';
 
 export const PRODUCTIONS = path.join(ROOT, 'productions');
 
@@ -107,7 +108,7 @@ export const prodDir = (id: string) => {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error(`Id de producción inválido: ${id}`);
   return path.join(PRODUCTIONS, id);
 };
-const rel = (abs: string) => path.relative(ROOT, abs);
+const rel = (abs: string) => path.relative(ROOT, abs).split(path.sep).join('/');
 const absOf = (r: string) => path.resolve(ROOT, r);
 
 export function loadState(id: string): ProductionState {
@@ -429,6 +430,12 @@ export async function runProduction(id: string, opts: RunOptions = {}): Promise<
     for (const stage of STAGES.slice(0, untilIdx + 1)) {
       const ss = st.stages[stage];
       if (FINISHED.includes(ss.status)) continue;
+      if (isPaused()) {
+        if (ss.status === 'running') ss.status = 'pending';
+        st.currentStage = stage;
+        log(id, stage, 'warn', `⏸ Fábrica en pausa: la producción se detiene antes de «${STAGE_LABELS[stage]}». Reanúdala desde el panel o con "factory resume".`);
+        break;
+      }
       if (STAGES.indexOf(stage) < fromIdx && !FINISHED.includes(ss.status)) {
         // no se salta una etapa anterior sin terminar
         throw new Error(`La etapa previa "${stage}" no está terminada (${ss.status}).`);

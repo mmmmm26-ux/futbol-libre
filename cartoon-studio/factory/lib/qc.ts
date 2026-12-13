@@ -169,7 +169,7 @@ function finish(episode: string, file: string, items: QcItem[]): QcReport {
   const blockingFailures = items.filter((i) => i.blocking && i.status === 'fail').length;
   return {
     episode,
-    file: path.relative(path.dirname(PUBLIC), file),
+    file: path.relative(path.dirname(PUBLIC), file).split(path.sep).join('/'),
     at: new Date().toISOString(),
     ok: blockingFailures === 0,
     blockingFailures,

@@ -26,3 +26,8 @@ entregas/*.mp4
 
 # Claves locales para el cron del lote diario
 deploy/env.sh
+
+# Estado local de la fábrica (pausa) y registros del servicio
+data/control.json
+data/logs/
+data/daily.log

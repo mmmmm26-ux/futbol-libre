@@ -21,7 +21,7 @@ import { buildCues, toSrt, toVtt } from './subtitles';
 import { readJson } from './validate';
 
 const absOf = (r: string) => path.resolve(ROOT, r);
-const rel = (a: string) => path.relative(ROOT, a);
+const rel = (a: string) => path.relative(ROOT, a).split(path.sep).join('/');
 
 // ---------------------------------------------------------------------------
 // Portada

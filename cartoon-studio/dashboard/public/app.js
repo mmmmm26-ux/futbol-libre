@@ -13,9 +13,10 @@ const view = $('#view');
 
 const STATUS = { active: 'en curso', waiting: 'espera', failed: 'falló', ready: 'lista', published: 'kit de publicación listo', archived: 'rechazada' };
 const STAGE_ST = { pending: 'pendiente', running: 'en curso', done: 'hecha', skipped: 'omitida', waiting_input: 'falta material', waiting_approval: 'espera aprobación', waiting_data: 'espera datos', failed: 'falló' };
-const JOB_ST = { queued: 'en cola', running: 'en curso', done: 'terminado', failed: 'falló' };
+const JOB_ST = { queued: 'en cola', running: 'en curso', done: 'terminado', failed: 'falló', stopped: 'detenido', cancelled: 'cancelado' };
 const PLATFORM = { tiktok: 'TikTok', facebook: 'Facebook Reels', instagram: 'Instagram Reels', youtube: 'YouTube Shorts' };
-const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
+const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
+const MODEL_LABEL = { 'claude-sonnet-5-5': 'Sonnet 5.5 (predeterminado)', 'claude-opus-5-5': 'Opus 5.5 (más capaz, el doble de caro)', 'claude-haiku-5-5': 'Haiku 5.5 (el más barato)' };
 
 const chip = (s, map = STATUS) => `<span class="chip ${esc(s)}">${esc(map[s] ?? s)}</span>`;
 const strip = (stages, big) => `<div class="strip${big ? ' big' : ''}">${stages.map((s) => `<i class="${esc(s)}" title="${esc(STAGE_ST[s] ?? s)}"></i>`).join('')}</div>`;
@@ -179,7 +180,8 @@ async function viewHome() {
   view.innerHTML = `
   <h1>Inicio</h1>
   <p class="sub">Estado real de la fábrica. Lo que no se ha medido aparece como «sin datos».</p>
-  <div class="grid kpis">
+  ${controlBar(o.control)}
+  <div class="grid kpis" style="margin-top:10px">
     ${kpi(o.productions.rendered, 'producciones renderizadas')}
     ${kpi(o.productions.pending, 'producciones sin render')}
     ${kpi(o.productions.byStatus.waiting + o.productions.byStatus.failed + o.productions.byStatus.ready, 'esperan una decisión tuya')}
@@ -188,7 +190,8 @@ async function viewHome() {
     ${kpi(fmt(follows), 'seguidores ganados', follows === null)}
     ${kpi(fmt(o.monthCredits), 'créditos ElevenLabs este mes')}
     ${kpi(f.costUsd === null ? 'sin tarifa' : '$' + fmt(f.costUsd, 2), 'gasto de audio acumulado', f.costUsd === null)}
-    ${kpi('$' + fmt(o.writer.spentToday, 3) + ' / ' + fmt(o.writer.maxUsdPerDay, 2), 'guionista hoy / límite diario (USD)')}
+    ${kpi('$' + fmt(o.writer.spentToday, 2) + ' / ' + fmt(o.writer.maxUsdPerDay, 2), 'guionista hoy / límite diario (USD)')}
+    ${kpi('$' + fmt(o.writer.spentMonth, 2) + ' / ' + fmt(o.writer.maxUsdPerMonth, 2), 'guionista este mes / límite (USD)')}
     ${kpi(f.verifiedRevenueUsd ? '$' + fmt(f.verifiedRevenueUsd, 2) : 'sin datos', 'ingresos verificados', !f.verifiedRevenueUsd)}
     ${kpi(f.profitUsd === null || !f.verifiedRevenueUsd ? 'sin datos' : '$' + fmt(f.profitUsd, 2), 'rentabilidad', f.profitUsd === null || !f.verifiedRevenueUsd)}
     ${kpi(o.ideasPending, 'ideas en cola')}
@@ -202,6 +205,7 @@ async function viewHome() {
   </div>
   <h2>Producciones recientes</h2>
   ${o.recent.length ? o.recent.map(prodRow).join('') : empty('Todavía no hay producciones.')}`;
+  bindControl();
 }
 
 function prodRow(p) {
@@ -347,8 +351,30 @@ function renderJobs(el, jobs, open) {
   if (!el) return;
   el.innerHTML = jobs.length
     ? jobs.map((j) => `<details class="card" ${open && j.status === 'running' ? 'open' : ''}><summary>${esc(j.production)} · ${esc(j.args[0])} ${chip(j.status, JOB_ST)} <span class="muted small">${when(j.startedAt || j.queuedAt)}</span></summary>
+        ${j.status === 'running' ? `<div class="row" style="margin:6px 0"><button class="btn small danger" data-stop="${esc(j.id)}">Detener</button></div>` : j.status === 'queued' ? `<div class="row" style="margin:6px 0"><button class="btn small ghost" data-stop="${esc(j.id)}">Quitar de la cola</button></div>` : ''}
         <div class="log">${j.tail.slice(-60).map((l) => `<div class="${/✖|error|Error/.test(l) ? 'error' : /⚠|aviso/i.test(l) ? 'warn' : ''}">${esc(l)}</div>`).join('') || '<div>(sin salida todavía)</div>'}</div></details>`).join('')
     : empty('Sin trabajos en esta sesión del servidor.');
+  $$('[data-stop]', el).forEach((b) => (b.onclick = (e) => {
+    e.preventDefault();
+    const running = b.classList.contains('danger');
+    if (running && !confirm('¿Detener este trabajo ahora? La etapa interrumpida se repetirá al continuar; el audio ya generado queda en caché.')) return;
+    act(b, () => post(`/api/jobs/${b.dataset.stop}/stop`, { confirm: running ? 'DETENER' : undefined }), running ? 'Trabajo detenido.' : 'Quitado de la cola.').then((r) => r && router());
+  }));
+}
+
+/** Barra de control de la fábrica: estado, iniciar, pausar/reanudar. */
+function controlBar(c) {
+  return `<div class="card control ${c.paused ? 'paused' : ''}" id="control">
+    <div class="row between"><div><b class="tab-label">${c.paused ? '⏸ Fábrica en pausa' : c.running ? '▶ Produciendo' : '● Fábrica lista'}</b>
+      <div class="small muted">${c.running} trabajo(s) en curso · ${c.queued} en cola${c.paused && c.at ? ` · pausada ${when(c.at)}` : ''}</div></div>
+    <div class="row">${c.paused ? '<button class="btn small" id="c-resume">Reanudar</button>' : '<button class="btn small ghost" id="c-pause">Pausar</button><button class="btn small" id="c-start">Iniciar</button>'}</div></div>
+    <p class="small muted" style="margin:8px 0 0">${c.paused ? 'Nada nuevo arranca. Lo que estaba en curso termina su etapa y queda detenido.' : '«Iniciar» continúa las producciones detenidas que no esperan aprobación. «Pausar» deja terminar la etapa en curso y no empieza nada más.'}</p></div>`;
+}
+function bindControl() {
+  const on = (sel, fn, msg) => $(sel) && ($(sel).onclick = (e) => act(e.currentTarget, fn, msg).then((r) => r && router()));
+  on('#c-pause', () => post('/api/control/pause'), 'Fábrica en pausa.');
+  on('#c-resume', () => post('/api/control/resume'), 'Fábrica reanudada.');
+  on('#c-start', () => post('/api/control/start'), (r) => (r.started.length ? `En cola: ${r.started.join(', ')}` : 'No hay producciones detenidas que continuar.'));
 }
 
 function bindCopy(root) {
@@ -367,10 +393,11 @@ function bindCopy(root) {
 // Producir: ideas, guionista, lotes, calendario, límites
 // ---------------------------------------------------------------------------
 async function viewProduce() {
-  const [sc, ideas, jobs] = await Promise.all([api('/api/schedule'), api('/api/ideas'), api('/api/jobs')]);
+  const [sc, ideas, jobs, ctlRaw] = await Promise.all([api('/api/schedule'), api('/api/ideas'), api('/api/jobs'), api('/api/control')]);
+  const ctl = { ...ctlRaw, running: jobs.filter((j) => j.status === 'running').length, queued: jobs.filter((j) => j.status === 'queued').length };
   const s = sc.schedule;
   const w = sc.writer;
-  const writerBlocked = w.maxUsdPerDay <= 0;
+  const writerBlocked = w.maxUsdPerDay <= 0 || w.maxUsdPerMonth <= 0;
   const seriesOpts = sc.series.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   const pending = ideas.filter((i) => i.status === 'pending');
   let count = s.perDay;
@@ -378,6 +405,7 @@ async function viewProduce() {
   view.innerHTML = `
   <h1>Producir</h1>
   <p class="sub">De una idea a un episodio. Nada gasta dinero sin un límite autorizado por una persona.</p>
+  ${controlBar(ctl)}
 
   <div class="card"><h3>Nueva idea</h3>
     <label for="i-series">Serie</label><select id="i-series">${seriesOpts}</select>
@@ -385,7 +413,7 @@ async function viewProduce() {
     <div class="two"><div><label for="i-dur">Duración (s)</label><input id="i-dur" type="number" min="15" max="180" value="${s.durationTarget}" /></div>
       <div><label for="i-notes">Notas (opcional)</label><input id="i-notes" /></div></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="b-idea">Añadir a la cola</button><button class="btn ghost" id="b-write" ${writerBlocked ? 'disabled' : ''}>Escribir guion ahora</button></div>
-    ${writerBlocked ? '<p class="note small">El guionista automático tiene un límite de 0 USD/día: no escribe hasta que autorices un gasto en «Guionista automático».</p>' : ''}
+    ${writerBlocked ? '<p class="note small">El guionista automático tiene un límite de 0 USD (diario o mensual): no escribe hasta que autorices un gasto en «Guionista automático».</p>' : ''}
   </div>
 
   <h2>Cola de ideas (${pending.length} pendientes)</h2>
@@ -413,9 +441,11 @@ async function viewProduce() {
     <label>Plataformas</label>
     <div class="row">${Object.keys(PLATFORM).map((p) => `<label class="check"><input type="checkbox" name="pf" value="${p}" ${s.platforms.includes(p) ? 'checked' : ''} />${esc(PLATFORM[p])}</label>`).join('')}</div>
     <h3 style="margin-top:16px">Presupuesto automático de ElevenLabs</h3>
-    <p class="small muted">Hoy se han usado ${fmt(sc.creditsToday)} créditos. ${s.budget.setBy ? 'Autorizado por ' + esc(s.budget.setBy) + '.' : 'Sin autorización: 0 = siempre pide aprobación por episodio.'}</p>
+    <p class="small muted">Hoy: ${fmt(sc.creditsToday)} créditos · este mes: ${fmt(sc.creditsMonth)}. ${s.budget.setBy ? 'Autorizado por ' + esc(s.budget.setBy) + '.' : 'Sin autorización: 0 = siempre pide aprobación por episodio.'}</p>
     <div class="two"><div><label>Créditos por episodio</label><input name="perEp" type="number" min="0" value="${s.budget.maxCreditsPerEpisode}" /></div>
       <div><label>Créditos por día</label><input name="perDayCr" type="number" min="0" value="${s.budget.maxCreditsPerDay}" /></div></div>
+    <label>Créditos por mes</label><input name="perMonthCr" type="number" min="0" value="${s.budget.maxCreditsPerMonth ?? 0}" />
+    <p class="small muted">Los tres deben ser mayores que 0 para que el audio se apruebe solo; con cualquiera en 0, cada episodio te pide aprobación.</p>
     <div class="two"><div><label>Tu nombre (si cambias el presupuesto)</label><input name="by" autocomplete="name" /></div>
       <div><label>Escribe AUTORIZO GASTO</label><input name="confirm" autocapitalize="characters" autocomplete="off" /></div></div>
     <div class="row" style="margin-top:12px"><button class="btn">Guardar calendario</button></div>
@@ -423,11 +453,12 @@ async function viewProduce() {
 
   <h2>Guionista automático</h2>
   <form class="card" id="f-writer">
-    <p class="small">Gastado hoy: <b>$${fmt(w.spentToday, 4)}</b> de $${fmt(w.maxUsdPerDay, 2)} · clave en el servidor: ${w.apiKeyInEnv ? 'sí' : 'no (sirve también un perfil de <code>ant auth login</code>)'}</p>
+    <p class="small">Hoy: <b>$${fmt(w.spentToday, 2)}</b> de $${fmt(w.maxUsdPerDay, 2)} · este mes: <b>$${fmt(w.spentMonth, 2)}</b> de $${fmt(w.maxUsdPerMonth, 2)} · clave en el servidor: ${w.apiKeyInEnv ? 'sí' : 'no (sirve también un perfil de <code>ant auth login</code>)'}</p>
     ${w.prices ? `<p class="small muted">Tarifas de ${esc(w.model)}: entrada $${w.prices.input}/MTok, salida $${w.prices.output}/MTok.</p>` : ''}
-    <label>Modelo</label><select name="model">${MODELS.map((m) => `<option ${m === w.model ? 'selected' : ''}>${m}</option>`).join('')}</select>
+    <label>Modelo</label><select name="model">${MODELS.filter((m) => !w.models || w.models.includes(m)).map((m) => `<option value="${esc(m)}" ${m === w.model ? 'selected' : ''}>${esc(MODEL_LABEL[m] || m)}</option>`).join('')}</select>
     <div class="two"><div><label>Límite por día (USD, 0 = apagado)</label><input name="maxUsdPerDay" type="number" step="0.5" min="0" max="100" value="${w.maxUsdPerDay}" /></div>
-      <div><label>Límite por guion (USD)</label><input name="maxUsdPerScript" type="number" step="0.05" min="0.05" max="5" value="${w.maxUsdPerScript}" /></div></div>
+      <div><label>Límite por mes (USD, 0 = apagado)</label><input name="maxUsdPerMonth" type="number" step="1" min="0" max="1000" value="${w.maxUsdPerMonth}" /></div></div>
+    <label>Límite por guion (USD)</label><input name="maxUsdPerScript" type="number" step="0.05" min="0.05" max="5" value="${w.maxUsdPerScript}" />
     <div class="two"><div><label>Tu nombre</label><input name="by" autocomplete="name" /></div><div><label>Escribe AUTORIZO GASTO</label><input name="confirm" autocapitalize="characters" autocomplete="off" /></div></div>
     <div class="row" style="margin-top:12px"><button class="btn">Guardar límites</button></div>
   </form>
@@ -436,6 +467,7 @@ async function viewProduce() {
   <div id="jobs"></div>`;
 
   renderJobs($('#jobs'), jobs);
+  bindControl();
   const readIdea = () => ({ series: $('#i-series').value, idea: $('#i-idea').value.trim(), notes: $('#i-notes').value.trim() || undefined, durationTarget: Number($('#i-dur').value) || undefined });
   $('#b-idea').onclick = (e) => act(e.currentTarget, () => post('/api/ideas', readIdea()), 'Idea añadida a la cola.').then((r) => r && router());
   $('#b-write').onclick = (e) => act(e.currentTarget, () => post('/api/write', readIdea()), 'Guionista en marcha: mira la cola de trabajos.').then((r) => r && router());
@@ -462,14 +494,14 @@ async function viewProduce() {
       stopAfter: f.stopAfter.value,
       rotation: s.rotation.map((r, k) => ({ ...r, weight: Number(f['w' + k].value) })),
       platforms: $$('input[name=pf]:checked', f).map((x) => x.value),
-      budget: { maxCreditsPerEpisode: Number(f.perEp.value), maxCreditsPerDay: Number(f.perDayCr.value) },
+      budget: { maxCreditsPerEpisode: Number(f.perEp.value), maxCreditsPerDay: Number(f.perDayCr.value), maxCreditsPerMonth: Number(f.perMonthCr.value) },
     };
     act(e.submitter, () => put('/api/schedule', { schedule, by: f.by.value, confirm: f.confirm.value.trim() }), 'Calendario guardado.').then((r) => r && router());
   };
   $('#f-writer').onsubmit = (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    act(e.submitter, () => put('/api/writer', { model: f.model.value, maxUsdPerDay: Number(f.maxUsdPerDay.value), maxUsdPerScript: Number(f.maxUsdPerScript.value), by: f.by.value, confirm: f.confirm.value.trim() }), 'Límites del guionista guardados.').then((r) => r && router());
+    act(e.submitter, () => put('/api/writer', { model: f.model.value, maxUsdPerDay: Number(f.maxUsdPerDay.value), maxUsdPerMonth: Number(f.maxUsdPerMonth.value), maxUsdPerScript: Number(f.maxUsdPerScript.value), by: f.by.value, confirm: f.confirm.value.trim() }), 'Límites del guionista guardados.').then((r) => r && router());
   };
   setPoll(async () => renderJobs($('#jobs'), await api('/api/jobs')));
 }
