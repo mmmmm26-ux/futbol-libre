@@ -1,7 +1,7 @@
 # PROJECT_STATE — Cartoon Studio
 
 > Memoria del proyecto: léela primero y actualízala al cerrar cada bloque.
-> Última actualización: 2026-12-13 (sesión 4: piloto 3:17). Rama: `claude/charming-dirac-itwr74`.
+> Última actualización: 2026-12-13 (sesión 5: piloto 3:17 en Git LFS, subtítulos SRT/VTT, informe de costos). Rama: `claude/charming-dirac-itwr74`.
 
 ## 1. Objetivo
 
@@ -13,7 +13,7 @@ Producido hasta hoy (no se toca):
 |---|---|---|---|
 | Doña Tere y los pedidos de medianoche (`dona-tere`) | ep01 «Dos de queso», 67,7 s | `entregas/dona-tere-ep01-dos-de-queso.mp4` | Entregado; producción `dona-tere-ep01` en espera de **aprobación final** |
 | Historias prohibidas de Lovecraft (`voz-tumba`) | ep01 «La voz debajo de la tumba», 61,7 s | `entregas/voz-tumba-ep01-la-voz-debajo-de-la-tumba.mp4` | Entregado; producción `voz-tumba-ep01` en espera de **aprobación final** |
-| 3:17 — terror psicológico (`tres-diecisiete`, canal `el-publico-decide`) | ep01 «La mirilla» (piloto), 64,5 s | `entregas/tres-diecisiete-ep01-la-mirilla.mp4` (**no versionado**: solo en disco local; su audio, 28 MB de WAV, tampoco) | **Piloto producido de punta a punta por la fábrica**; en espera de validación del usuario y aprobación final. No publicado |
+| 3:17 — terror psicológico (`tres-diecisiete`, canal `el-publico-decide`) | ep01 «La mirilla» (piloto), 64,5 s | `entregas/tres-diecisiete-ep01-la-mirilla.mp4` (**Git LFS**, igual que sus 30 WAV) | **Piloto producido de punta a punta por la fábrica**; en espera de validación del usuario y aprobación final. No publicado |
 
 ## 2. Arquitectura
 
@@ -82,7 +82,7 @@ cartoon-studio/
 
 ## 4. Pendiente (en orden de prioridad)
 
-1. **Validación del piloto por el usuario** (`tres-diecisiete-ep01`): escuchar voces y mezcla (no se pudieron oír aquí), revisar los 7 puntos 👁️ de `productions/tres-diecisiete-ep01/qc.md` y decidir. Si se aprueba: `factory approve tres-diecisiete-ep01 publicacion` (la distribución sigue siendo exportación manual).
+1. **Validación del piloto por el usuario** (`tres-diecisiete-ep01`): verlo en el iPhone (enlace en §6), escuchar voces y mezcla (no se pudieron oír aquí), revisar los 7 puntos 👁️ de `productions/tres-diecisiete-ep01/qc.md` y decidir. **No aprobar ni publicar por iniciativa propia.** Si el usuario lo aprueba: `factory approve tres-diecisiete-ep01 publicacion` (la distribución sigue siendo exportación manual).
 2. **Capítulo 2 de 3:17** según el voto (A abrir la puerta / B entrar al cuarto). Reutiliza personaje, sets y ~40 % del audio (ambientes, golpes, latido): ~1000 créditos reales estimados.
 3. **Interfaz del panel** (`dashboard/public/index.html`, `app.js`, `styles.css`). La API ya existe. Diseño decidido: estilo «mesa de luz», Oswald para títulos y cifras, tira de 20 celdas por producción. Cada función no disponible se marca como tal.
 4. **Skills que faltan**: series-creator, episode-creator, sound-designer, video-editor, thumbnail-designer, monetization-manager, copyright-review, security-review, performance-optimizer (carpetas vacías; mismo formato que las demás).
@@ -103,6 +103,8 @@ cartoon-studio/
 | 2 músicas, 53 s | 798 | sin cabecera: ~800 (estimado) |
 | **Total** | 2728 | **≈1400 créditos ≈ 0,25 USD** (Creator: 22 USD/121 000) · 0,28 USD (Starter) |
 
+Informe completo por servicio (ElevenLabs real/estimado, Claude «sin datos», Remotion, GitHub LFS): `productions/tres-diecisiete-ep01/costos.md`.
+
 Render y QC: locales, sin costo de API. Un re-render, un cambio de encuadre o de guion sin texto nuevo cuesta 0 créditos (caché por hash).
 
 ## 5. Errores y limitaciones conocidas
@@ -120,7 +122,9 @@ Render y QC: locales, sin costo de API. Un re-render, un cambio de encuadre o de
 8. Los textos de publicación de voz-tumba-ep01 son un **borrador automático**. Hay que revisarlos con las skills de estrategia antes de aprobar. Los de tres-diecisiete-ep01 ya están redactados (`publish/copy.json`, `draft: false`).
 9. **Arreglado:** el chequeo de «palabra repetida» de QC usaba `\w` y marcaba «subía a» como «a a»; ahora usa `\p{L}`.
 10. **Encuadres tras desplazamientos:** un plano `closeup` de un actor que camina dentro de la escena encuadraba su posición inicial. Ahora el compilador avisa y se resuelve con `"subject": "actor@marca"`.
-12. **Medios del piloto solo en disco local:** el MP4 y los WAV de `public/generated/tres-diecisiete-ep01/` no van a Git (regla de medios pesados). Si el contenedor se pierde, re-generar el audio cuesta ~1400 créditos y da tomas distintas. Decisión pendiente del usuario: Git LFS o almacenamiento de objetos.
+12. **Resuelto (sesión 5):** el MP4 y los 30 WAV del piloto están en **Git LFS** por decisión del usuario (`cartoon-studio/.gitattributes`, solo rutas del piloto; excepciones en `.gitignore`). 51,8 MB de los 10 GB gratis de GitHub; cada descarga completa del MP4 gasta ~24 MB de los 10 GB/mes de ancho de banda del dueño. **El repositorio es público**: cualquiera con el enlace puede descargar esos archivos, y borrar objetos LFS de GitHub exige contactar a soporte o borrar el repositorio. Para un episodio nuevo: añadir sus rutas a `.gitattributes` y `.gitignore` solo si el usuario lo pide.
+13. **Permisos de la clave de ElevenLabs:** sin `user_read` ni `speech_history_read` (401). No se puede leer saldo ni historial; el costo de música queda estimado.
+14. **Caption de TikTok duplicaba los hashtags** cuando el texto ya los traía. Arreglado en `buildPackages` (`withTags`).
 11. **Voces del piloto elegidas por descripción** (Nicole y Amelia, voice library); nadie las ha escuchado todavía.
 
 ## 6. Cómo continuar sin repetir trabajo
@@ -136,3 +140,6 @@ DASHBOARD_TOKEN=<16+ caracteres> npm run dashboard   # API del panel (la interfa
 - **Producir sin gastar:** `FACTORY_OFFLINE=1 ELEVENLABS_API_KEY=x npm run -s factory -- produce <brief.json>`. Se detiene en `approval_budget` si hace falta generar algo.
 - **Producir de verdad:** `factory approve <id> presupuesto --credits N` (decisión del usuario) y luego `ELEVENLABS_API_KEY=proxy-injected npm run -s factory -- run <id>`.
 - **Briefs** de los episodios existentes: `productions/briefs/*.json`.
+- **Medios en Git LFS:** tras clonar, `git lfs install && git lfs pull` (o `git lfs pull --include "cartoon-studio/entregas/*"` para solo el MP4). Sin eso, los WAV/MP4 del piloto son punteros de texto.
+- **Ver el piloto en el iPhone:** Safari → `https://github.com/mmmmm26-ux/futbol-libre/blob/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` → «View raw»/descargar (o el enlace directo de `media.githubusercontent.com` de `PROGRESS.md`).
+- **Subtítulos:** `factory subtitles <episodio.json> [--out carpeta]` (también los escribe la etapa `packages` en `publish/subtitulos.srt|vtt`).

@@ -22,7 +22,7 @@
     "coverAt": 27.5
   },
   "createdAt": "2026-12-13T02:24:37.260Z",
-  "updatedAt": "2026-12-13T02:40:50.687Z",
+  "updatedAt": "2026-12-13T02:47:49.377Z",
   "status": "ready",
   "currentStage": "approval_publish",
   "stages": {
@@ -190,8 +190,8 @@
     },
     "packages": {
       "status": "done",
-      "attempts": 3,
-      "startedAt": "2026-12-13T02:40:50.677Z",
+      "attempts": 4,
+      "startedAt": "2026-12-13T02:47:45.722Z",
       "outputs": {
         "platforms": [
           "tiktok",
@@ -201,14 +201,14 @@
         ],
         "dir": "productions/tres-diecisiete-ep01/publish"
       },
-      "finishedAt": "2026-12-13T02:40:50.682Z"
+      "finishedAt": "2026-12-13T02:47:45.797Z"
     },
     "approval_publish": {
       "status": "waiting_approval",
-      "attempts": 3,
-      "startedAt": "2026-12-13T02:40:50.684Z",
+      "attempts": 4,
+      "startedAt": "2026-12-13T02:47:49.371Z",
       "note": "Revisa el video, qc.md y los paquetes; aprueba con \"factory approve tres-diecisiete-ep01 publicacion\".",
-      "finishedAt": "2026-12-13T02:40:50.685Z"
+      "finishedAt": "2026-12-13T02:47:49.372Z"
     },
     "distribution": {
       "status": "pending",

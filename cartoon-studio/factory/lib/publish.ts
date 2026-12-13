@@ -16,6 +16,7 @@ import { loadChannel, type ChannelDef, type Platform } from './channels';
 import { prodDir, type ProductionState } from './production';
 import type { ScriptDef } from './script';
 import type { Proposal } from './proposal';
+import { buildCues, toSrt, toVtt } from './subtitles';
 import { readJson } from './validate';
 
 const absOf = (r: string) => path.resolve(ROOT, r);
@@ -143,6 +144,7 @@ export async function buildPackages(st: ProductionState, episodeFile: string) {
   const duration = Number(st.stages.animation.outputs?.duration ?? 0);
   const aiDisclosure = 'Animación 2D con voces sintéticas (ElevenLabs).';
   const out: Platform[] = [];
+  const subs = exportSubtitles(episodeFile, dir);
 
   for (const platform of st.brief.platforms) {
     const pdir = path.join(dir, platform);
@@ -153,22 +155,27 @@ export async function buildPackages(st: ProductionState, episodeFile: string) {
       continue;
     }
     let caption = '';
+    // Evita hashtags duplicados si el texto ya los trae al final.
+    const withTags = (text: string, tags: string[]) => {
+      const missing = tags.filter((h) => !text.toLowerCase().includes(h.toLowerCase()));
+      return missing.length ? `${text}\n\n${missing.join(' ')}` : text;
+    };
     const pkg: Record<string, unknown> = { platform, production: st.id, episode: p.episode.id, channel: ch.id, video: master ? rel(master) : null, durationSeconds: duration, cover: hasCover ? rel(cover) : null, schedule: schedule(ch, platform), draft: !!copy.draft, aiDisclosure };
     if (platform === 'tiktok') {
       const t = copy.tiktok!;
-      caption = `${t.description}\n\n${t.hashtags.join(' ')}`;
+      caption = withTags(t.description, t.hashtags);
       if (caption.length > LIMITS.tiktok.caption) errors.push(`TikTok: caption de ${caption.length} > ${LIMITS.tiktok.caption}.`);
       if (t.hashtags.length > 5) warnings.push('TikTok: más de 5 hashtags (límite no verificado; se recomienda ≤5).');
       Object.assign(pkg, { description: t.description, onScreenHook: t.onScreenHook, hashtags: t.hashtags, cta: t.cta, settings: { privacy_level: 'elegir al publicar (la API solo permite PRIVADO sin auditoría)', disable_comment: false, disable_duet: true, disable_stitch: false, is_aigc: true, brand_content_toggle: false, ...(t.settings ?? {}) } });
       if (duration > 0 && duration <= 60) warnings.push('TikTok Creator Rewards exige videos de más de 1 minuto (docs/research). Este dura ≤ 60 s.');
     } else if (platform === 'facebook') {
       const f = copy.facebook!;
-      caption = `${f.description}\n\n${f.hashtags.join(' ')}`;
+      caption = withTags(f.description, f.hashtags);
       Object.assign(pkg, { title: f.title ?? null, description: f.description, hashtags: f.hashtags, firstComment: f.firstComment, engagementStrategy: f.engagementStrategy });
       if (duration > 90) errors.push('Facebook Reels por API: máximo 90 s (docs/research).');
     } else if (platform === 'instagram') {
       const i = copy.instagram!;
-      caption = `${i.caption}\n\n${i.hashtags.join(' ')}`;
+      caption = withTags(i.caption, i.hashtags);
       if (caption.length > LIMITS.instagram.caption) errors.push(`Instagram: caption de ${caption.length} > 2200.`);
       if (i.hashtags.length > LIMITS.instagram.hashtagsRecommended) warnings.push('Instagram: más de 5 hashtags (anuncio oficial de reducción a 5; en conflicto con la API).');
       Object.assign(pkg, { caption: i.caption, hashtags: i.hashtags, keywords: i.keywords, shareSaveStrategy: i.shareSaveStrategy, gridCover: fs.existsSync(path.join(dir, 'cover-grid-3x4.jpg')) ? rel(path.join(dir, 'cover-grid-3x4.jpg')) : null });
@@ -179,7 +186,7 @@ export async function buildPackages(st: ProductionState, episodeFile: string) {
       if (y.description.length > LIMITS.youtube.description) errors.push('YouTube: descripción > 5000.');
       if (y.tags.join(',').length > LIMITS.youtube.tagsTotal) errors.push('YouTube: tags > 500 caracteres en total.');
       caption = `${y.title}\n\n${y.description}`;
-      Object.assign(pkg, { title: y.title, description: y.description, hashtags: y.hashtags, tags: y.tags, pinnedComment: y.pinnedComment, playlist: y.playlist, coverFrameSeconds: st.stages.cover.outputs?.at ?? null, madeForKids: false, containsSyntheticMedia: false, note: 'containsSyntheticMedia=false: animación claramente irreal (docs/research §IA); revísalo si el episodio incluye algo realista.' });
+      Object.assign(pkg, { captionsFile: subs ? rel(subs.srt) : null, title: y.title, description: y.description, hashtags: y.hashtags, tags: y.tags, pinnedComment: y.pinnedComment, playlist: y.playlist, coverFrameSeconds: st.stages.cover.outputs?.at ?? null, madeForKids: false, containsSyntheticMedia: false, note: 'containsSyntheticMedia=false: animación claramente irreal (docs/research §IA); revísalo si el episodio incluye algo realista.' });
     }
     fs.writeFileSync(path.join(pdir, 'package.json'), JSON.stringify(pkg, null, 2));
     fs.writeFileSync(path.join(pdir, 'caption.txt'), caption + '\n');
@@ -189,12 +196,28 @@ export async function buildPackages(st: ProductionState, episodeFile: string) {
   return { platforms: out, errors, warnings };
 }
 
+/** Escribe subtitulos.srt y subtitulos.vtt (sin créditos) a partir del timeline real. */
+export function exportSubtitles(episodeFile: string, outDir: string): { srt: string; vtt: string; cues: number } | null {
+  const p = loadProject(episodeFile);
+  const tlFile = path.join(p.genAbs, 'timeline.json');
+  if (!fs.existsSync(tlFile)) return null;
+  const tl = JSON.parse(fs.readFileSync(tlFile, 'utf8')) as Timeline;
+  const cues = buildCues(tl);
+  const names = Object.fromEntries(Object.entries(p.series.cast ?? {}).map(([k, v]) => [k, (v as { name?: string }).name ?? k]));
+  fs.mkdirSync(outDir, { recursive: true });
+  const srt = path.join(outDir, 'subtitulos.srt');
+  const vtt = path.join(outDir, 'subtitulos.vtt');
+  fs.writeFileSync(srt, toSrt(cues));
+  fs.writeFileSync(vtt, toVtt(cues, names));
+  return { srt, vtt, cues: cues.length };
+}
+
 function manualGuide(st: ProductionState, platforms: Platform[]) {
   const steps: Record<Platform, string> = {
     tiktok: 'App de TikTok → subir `video` → pegar `tiktok/caption.txt` → elegir portada (segundo indicado) → activar «Contenido generado por IA» según `is_aigc` → privacidad y comentarios según `package.json`.',
     facebook: 'Meta Business Suite → Crear Reel en la Página → subir video → pegar `facebook/caption.txt` → portada `cover.jpg` → publicar o programar → pegar el primer comentario sugerido.',
     instagram: 'App de Instagram → Reel → subir video → pegar `instagram/caption.txt` → portada `cover.jpg` y revisar el recorte de grilla (`cover-grid-3x4.jpg`) → publicar o programar.',
-    youtube: 'YouTube Studio → Subir → video → título y descripción de `youtube/package.json` → lista de reproducción de la serie → «No es para niños» → portada desde el fotograma indicado → publicar o programar → fijar el comentario sugerido.',
+    youtube: 'YouTube Studio → Subir → video → título y descripción de `youtube/package.json` → lista de reproducción de la serie → «No es para niños» → portada desde el fotograma indicado → (opcional) Subtítulos → subir `subtitulos.srt` → publicar o programar → fijar el comentario sugerido.',
   };
   return `# Publicación manual — ${st.id}\n\nSolo después de \`factory approve ${st.id} publicacion\`. Video: \`${st.files.master}\`.\n\n${platforms.map((p) => `## ${p}\n\n${steps[p]}\n\nCuando lo publiques, registra el enlace: \`factory published ${st.id} ${p} <url>\` (evita publicaciones duplicadas y conecta las estadísticas).`).join('\n\n')}\n`;
 }

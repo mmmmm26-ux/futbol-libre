@@ -20,3 +20,6 @@ data/reports/
 public/generated/**/*.wav
 public/generated/**/*.mp3
 entregas/*.mp4
+# Excepciones guardadas con Git LFS (ver .gitattributes)
+!public/generated/tres-diecisiete-ep01/**/*.wav
+!entregas/tres-diecisiete-ep01-la-mirilla.mp4

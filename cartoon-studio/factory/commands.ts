@@ -263,6 +263,17 @@ command('qc', 'qc <episodio.json> --video <mp4>  Control de calidad de un MP4 fu
   return r.ok ? 0 : 1;
 });
 
+command('subtitles', 'subtitles <episodio.json> [--out carpeta]  Exporta subtitulos.srt y .vtt desde el audio real (sin créditos).', async (args) => {
+  const { exportSubtitles } = await import('./lib/publish');
+  const ep = fileArg(args);
+  const p = loadProject(ep);
+  const out = path.resolve(ROOT, flag(args, 'out') ?? path.join('out', p.episode.id));
+  const r = exportSubtitles(ep, out);
+  if (!r) throw new Error('No hay timeline.json: genera primero el audio.');
+  console.log(`${r.cues} bloques → ${path.relative(ROOT, r.srt)}, ${path.relative(ROOT, r.vtt)}`);
+  return 0;
+});
+
 command('published', 'published <producción> <plataforma> <url>  Registra una publicación hecha a mano (evita duplicados y enlaza estadísticas).', async (args) => {
   const { markPublished } = await import('./lib/publish');
   const [id, platform, url] = args;

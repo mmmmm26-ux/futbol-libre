@@ -20,6 +20,7 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `status [producción]` | Estado de una o de todas las producciones | No |
 | `approve <producción> <presupuesto\|publicacion> [--credits N]` | Registra una aprobación humana | No |
 | `qc <producción\|episodio.json>` | Control de calidad del MP4 → `qc.json` y `qc.md` | No |
+| `subtitles <episodio.json> [--out carpeta]` | `subtitulos.srt` y `.vtt` desde los tiempos reales por palabra (la etapa `packages` los deja en `publish/`) | No |
 | `package <producción>` | Paquetes de publicación (TikTok, Facebook, Instagram, YouTube) y portadas | No |
 | `metrics import <csv> --platform <p>` | Importa métricas exportadas de cada plataforma | No |
 | `analyze [--channel c]` | Informe de rendimiento y experimentos | No |
@@ -68,4 +69,4 @@ Todo se ejecuta desde `cartoon-studio/`.
 
 ## Pruebas
 
-`npm test` ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
+`npm test` (10 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.

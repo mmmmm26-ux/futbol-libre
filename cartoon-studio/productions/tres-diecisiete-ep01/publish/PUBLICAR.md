@@ -22,6 +22,6 @@ Cuando lo publiques, registra el enlace: `factory published tres-diecisiete-ep01
 
 ## youtube
 
-YouTube Studio → Subir → video → título y descripción de `youtube/package.json` → lista de reproducción de la serie → «No es para niños» → portada desde el fotograma indicado → publicar o programar → fijar el comentario sugerido.
+YouTube Studio → Subir → video → título y descripción de `youtube/package.json` → lista de reproducción de la serie → «No es para niños» → portada desde el fotograma indicado → (opcional) Subtítulos → subir `subtitulos.srt` → publicar o programar → fijar el comentario sugerido.
 
 Cuando lo publiques, registra el enlace: `factory published tres-diecisiete-ep01 youtube <url>` (evita publicaciones duplicadas y conecta las estadísticas).

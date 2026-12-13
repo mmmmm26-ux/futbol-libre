@@ -101,3 +101,17 @@ test('parseCsv maneja comillas, comas y saltos de línea', () => {
   assert.equal(rows[1]['título'], 'línea\nnueva');
   assert.equal(rows[1].vistas, '7');
 });
+
+test('los subtítulos SRT/VTT salen del timeline real, en orden y sin solaparse', async () => {
+  const { buildCues, toSrt, toVtt } = await import('../factory/lib/subtitles');
+  const tl = json<{ lines: Parameters<typeof buildCues>[0]['lines'] }>('public/generated/tres-diecisiete-ep01/timeline.json');
+  const cues = buildCues(tl);
+  assert.ok(cues.length >= tl.lines.length);
+  for (let i = 0; i < cues.length; i++) {
+    assert.ok(cues[i].end > cues[i].start, `bloque ${i} con duración nula`);
+    assert.ok(cues[i].text.length <= 42, `bloque ${i} demasiado largo: ${cues[i].text}`);
+    if (i) assert.ok(cues[i].start >= cues[i - 1].end, `bloque ${i} se solapa`);
+  }
+  assert.match(toSrt(cues), /^1\n00:00:00,\d{3} --> 00:00:0\d,\d{3}\n/);
+  assert.ok(toVtt(cues, { narrador: 'Narradora' }).startsWith('WEBVTT\n\n'));
+});
