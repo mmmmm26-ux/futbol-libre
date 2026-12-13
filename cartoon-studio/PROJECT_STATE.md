@@ -119,7 +119,7 @@ cartoon-studio/
 
 ## 4. Pendiente (en orden de prioridad)
 
-0. **Revisar y fusionar el PR** de `claude/estudio-inteligente` → `claude/charming-dirac-itwr74` (decisión del usuario). Antes de `cs actualizar` en el servidor: `cs respaldo` y leer «Riesgos al actualizar el servidor» en `docs/estudio-narrativo.md`.
+0. **Revisar y fusionar el PR #2** de `claude/estudio-inteligente` → `claude/charming-dirac-itwr74` (decisión del usuario). Antes de `cs actualizar` en el servidor: `cs respaldo` y leer «Riesgos al actualizar el servidor» en `docs/estudio-narrativo.md`.
 0 bis. **Primera prueba real del crítico y del director** (decisión del usuario): activar crítico (y director si se quiere un plan) con presupuesto compartido pequeño; evaluar el ep01 y el ep02 de 3:17 en el servidor (`factory repetition` y `critique` sobre el ep02).
 1. **Desplegar en un servidor** (el usuario no tiene computadora, solo iPhone): seguir `docs/despliegue-nube.md` (recomendado Hetzner CX33 + Tailscale). Contratar el servidor es decisión y gasto del usuario. Primera ejecución real de `instalar.sh`: corregir lo que falle con `/var/log/cartoon-studio-instalacion.log` y `cs logs`. La instalación en Windows (`docs/instalacion-windows.md`) queda para cuando tenga computadora.
 2. **Primera prueba real del guionista** (decisión del usuario): clave de Anthropic + límites pequeños (p. ej. 1 USD/día, 5 USD/mes) con Sonnet 5.5. El audio automático sigue en 0 por orden del usuario: aprobar el audio de cada episodio a mano hasta comprobar el funcionamiento real.
