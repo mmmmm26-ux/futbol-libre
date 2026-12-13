@@ -632,6 +632,27 @@ export async function revise(id: string, by: string, notes: string): Promise<{ s
 }
 
 /**
+ * Recupera una versión archivada del guion de una producción (p. ej. la mejor evaluada cuando una
+ * corrección lo empeoró). Solo antes del audio: con audio generado o publicación aprobada, no.
+ * Reabre desde «review» (su evaluación sale de la caché del crítico, sin pagar) y anula las
+ * aprobaciones de presupuesto y editorial, igual que cuando el corrector cambia el guion.
+ */
+export async function restoreVersionInProduction(id: string, version: string, by: string): Promise<{ st: ProductionState; restored: string; archivedCurrent: string }> {
+  const st = loadState(id);
+  if (!st.files.script) throw new Error('Esta producción no tiene guion estructurado.');
+  if (st.stages.audio.status === 'done' || st.approvals.publicacion) throw new Error('Este episodio ya tiene audio o publicación aprobada: no se cambia su guion.');
+  const { restoreScriptVersion } = await import('./review');
+  const r = await restoreScriptVersion(st.files.script, version, by);
+  const cur = loadState(id);
+  for (const s of STAGES.slice(STAGES.indexOf('review'))) if (cur.stages[s].status !== 'pending') cur.stages[s] = { status: 'pending', attempts: cur.stages[s].attempts };
+  delete cur.approvals.budget;
+  delete cur.approvals.editorial;
+  saveState(cur);
+  log(id, 'review', 'warn', `${by.trim()} recuperó ${path.basename(version)}. Se reabren las etapas desde la revisión y se anulan las aprobaciones de presupuesto y editorial.`);
+  return { st: cur, ...r };
+}
+
+/**
  * «Producir video» a partir de un guion que ya existe: no llama al guionista ni cobra por escribir.
  * Si ya hay una producción viva de ese guion, la devuelve en vez de crear otra.
  */

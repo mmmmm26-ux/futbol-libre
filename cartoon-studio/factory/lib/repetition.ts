@@ -9,8 +9,33 @@
  * Devuelve una puntuación 0–1 por episodio y los elementos repetidos con nombre, para que el
  * crítico y el director creativo decidan. No juzga la calidad: solo mide la repetición.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from '../../pipeline/lib/project';
 import type { SeriesDef } from '../../src/engine/types';
 import { placeOfFx } from './memory';
+
+/**
+ * Identidad de la serie: lo que se reutiliza A PROPÓSITO y no cuenta como repetición.
+ * - nombres del reparto (personajes recurrentes) y palabras del título;
+ * - `series/<s>/identidad.json` → {"sets": [tipos de set base], "words": [frases de firma]}.
+ * Los sets "base" (la casa de la protagonista) son el escenario de la serie; los demás sets,
+ * estados y objetos siguen contando, igual que las situaciones, las voces y las opciones.
+ */
+export interface SeriesIdentity { sets: string[]; words: string[] }
+export function seriesIdentity(seriesId: string | undefined, series: SeriesDef | null): SeriesIdentity {
+  const words = new Set<string>();
+  const sets = new Set<string>();
+  for (const c of Object.values(series?.cast ?? {})) if (c.name) words.add(c.name);
+  if (series?.title) words.add(series.title);
+  const f = seriesId ? path.join(ROOT, 'series', seriesId, 'identidad.json') : '';
+  if (f && fs.existsSync(f)) {
+    const j = JSON.parse(fs.readFileSync(f, 'utf8')) as { sets?: string[]; words?: string[] };
+    for (const x of j.sets ?? []) sets.add(String(x));
+    for (const x of j.words ?? []) words.add(String(x));
+  }
+  return { sets: [...sets], words: [...words] };
+}
 import type { ScriptDef } from './script';
 
 const STOP = new Set(
@@ -45,9 +70,9 @@ export function scriptText(s: ScriptDef): string {
 }
 
 /** Motivos visuales: sets, estados/eventos del set y objetos en mano (las acciones corporales son vocabulario, no motivo). */
-export function visualMotifs(s: ScriptDef): Set<string> {
+export function visualMotifs(s: ScriptDef, identitySets: string[] = []): Set<string> {
   const out = new Set<string>();
-  for (const x of s.sets) out.add(`set:${x.type}`);
+  for (const x of s.sets) if (!identitySets.includes(x.type)) out.add(`set:${x.type}`);
   for (const sc of s.scenes) {
     for (const k of Object.keys(sc.state ?? {})) if (k !== 'blend') out.add(`estado:${k}`);
     for (const b of sc.beats ?? []) {
@@ -90,14 +115,15 @@ export interface RepetitionReport {
   level: 'baja' | 'media' | 'alta';
 }
 
-export function compareScripts(a: ScriptDef, b: ScriptDef, opts: { series?: SeriesDef | null; signature?: string[] } = {}): RepetitionReport {
-  const sig = opts.signature ?? [];
+export function compareScripts(a: ScriptDef, b: ScriptDef, opts: { series?: SeriesDef | null; signature?: string[]; identity?: SeriesIdentity } = {}): RepetitionReport {
+  const id = opts.identity ?? seriesIdentity(a.series, opts.series ?? null);
+  const sig = [...(opts.signature ?? []), ...id.words];
   const wa = contentWords(scriptText(a), sig);
   const wb = contentWords(scriptText(b), sig);
   const words = jaccard(new Set(wa.keys()), new Set(wb.keys()));
   const sharedWords = [...wa.keys()].filter((w) => wb.has(w)).sort((x, y) => (wa.get(y)! + wb.get(y)!) - (wa.get(x)! + wb.get(x)!));
-  const va = visualMotifs(a);
-  const vb = visualMotifs(b);
+  const va = visualMotifs(a, id.sets);
+  const vb = visualMotifs(b, id.sets);
   const visual = jaccard(va, vb);
   const pa = voicePlaces(a, opts.series ?? null);
   const pb = voicePlaces(b, opts.series ?? null);
@@ -105,10 +131,10 @@ export function compareScripts(a: ScriptDef, b: ScriptDef, opts: { series?: Seri
   let decision = 0;
   let sameDecisionShape = false;
   if (a.decision && b.decision) {
+    // Solo el contenido de las opciones: los íconos y el formato A/B son la firma de la serie.
     const la = contentWords(a.decision.options.map((o) => o.label).join(' '), sig);
     const lb = contentWords(b.decision.options.map((o) => o.label).join(' '), sig);
-    const icons = jaccard(new Set(a.decision.options.map((o) => o.icon ?? '')), new Set(b.decision.options.map((o) => o.icon ?? '')));
-    decision = Math.max(jaccard(new Set(la.keys()), new Set(lb.keys())), icons);
+    decision = jaccard(new Set(la.keys()), new Set(lb.keys()));
     sameDecisionShape = a.decision.options.length === b.decision.options.length && decision >= 0.5;
   }
   // Las palabras pesan menos: dos historias del mismo universo comparten vocabulario por fuerza.
@@ -130,9 +156,10 @@ export function compareScripts(a: ScriptDef, b: ScriptDef, opts: { series?: Seri
 
 /** Compara con todos los episodios anteriores (no rechazados) y devuelve el peor caso primero. */
 export function repetitionAgainst(s: ScriptDef, previous: ScriptDef[], opts: { series?: SeriesDef | null; signature?: string[] } = {}): RepetitionReport[] {
+  const identity = seriesIdentity(s.series, opts.series ?? null);
   return previous
     .filter((p) => p.id !== s.id && (p.number ?? 0) < (s.number ?? 1e9))
-    .map((p) => compareScripts(s, p, opts))
+    .map((p) => compareScripts(s, p, { ...opts, identity }))
     .sort((x, y) => y.score - x.score);
 }
 

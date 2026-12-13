@@ -21,13 +21,13 @@ import { approve, attach, checkBrief, createProduction, listProductions, loadSta
 import { AGENT_LABELS, agentSpend, checkAgentsConfig, loadAgentsConfig, loadPrices, PAID_AGENTS, saveAgentsConfig, type AgentsConfig } from '../../factory/lib/agents';
 import { buildMemory, FACT_KEYS, upsertManual, type FactKey } from '../../factory/lib/memory';
 import { buildCriticContext, listCritiques, RUBRIC, scriptForReview } from '../../factory/lib/critic';
-import { loadReview, reviewFile } from '../../factory/lib/review';
+import { listVersions, loadReview, restoreScriptVersion, reviewFile } from '../../factory/lib/review';
 import { approvePlan, audienceInsights, checkSeasonPlan, episodeDirectives, ideaSimilarity, listPlans, loadPlan, normalizePlan, savePlan } from '../../factory/lib/director';
 import { avReviewFile } from '../../factory/lib/av-director';
 import { genreOf, loadGenres } from '../../factory/lib/genres';
 import { needsFactual, verifyClaim } from '../../factory/lib/factual';
 import { createSeries, editSeriesIdentity, type NewSeries } from '../../factory/lib/series-admin';
-import { allowRepeat } from '../../factory/lib/production';
+import { allowRepeat, restoreVersionInProduction } from '../../factory/lib/production';
 import type { ScriptDef } from '../../factory/lib/script';
 import type { SeriesDef } from '../../src/engine/types';
 import { addIdea, checkSchedule, creditsMonth, creditsToday, dueNow, loadIdeas, loadSchedule, planBatch, setIdeaStatus, type ScheduleConfig } from '../../factory/lib/batch';
@@ -555,15 +555,6 @@ function reviewOf(file: string, production?: string | null) {
   if (production && fs.existsSync(reviewFile(file, production))) return loadReview(file, production);
   return loadReview(file);
 }
-function versionsOf(file: string) {
-  const dir = path.join(ROOT, path.dirname(file), 'historial');
-  const base = path.basename(file, '.script.json');
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter((f) => f.startsWith(base + '.v') && f.endsWith('.script.json')).map((f) => {
-    const meta = path.join(dir, f.replace(/\.script\.json$/, '.meta.json'));
-    return { file: relp(path.join(dir, f)), n: Number(f.match(/\.v(\d+)\./)?.[1] ?? 0), ...(fs.existsSync(meta) ? JSON.parse(fs.readFileSync(meta, 'utf8')) : {}) };
-  }).sort((a, b) => a.n - b.n);
-}
 function scriptsOf(series: string) {
   const dir = path.join(ROOT, 'series', series, 'scripts');
   if (!fs.existsSync(dir)) return [];
@@ -579,7 +570,7 @@ function scriptsOf(series: string) {
       production: prod ? { id: prod.id, status: prod.status, currentStage: prod.currentStage, review: prod.stages.review?.status ?? null, editorial: !!prod.approvals.editorial } : null,
       critique: last ? { total: last.total, verdict: last.verdict, at: last.at } : null,
       review: rv.runs.at(-1) ? { outcome: rv.runs.at(-1)!.outcome, at: rv.runs.at(-1)!.at } : null,
-      versions: versionsOf(file).length,
+      versions: listVersions(file).length,
     };
   }).sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
 }
@@ -617,11 +608,31 @@ route('GET', '/api/script-detail', (_r, _m, url) => {
     file, script: sc, text: scriptForReview(sc, seriesDef(sc.series)),
     rubric: RUBRIC, critiques: listCritiques(sc.series, sc.id), review: reviewOf(file, prod?.id),
     deterministic: ctx.deterministic, repetition: ctx.repetition, previousIncluded: ctx.previousIncluded,
-    versions: versionsOf(file),
+    versions: listVersions(file),
     production: prod ? { id: prod.id, status: prod.status, currentStage: prod.currentStage, stages: Object.fromEntries(STAGES.map((x) => [x, prod.stages[x].status])), approvals: prod.approvals, storyboard: prod.stages.storyboard.outputs ?? null } : null,
     agents: { critic: loadAgentsConfig().agents.critic.enabled, corrector: loadAgentsConfig().agents.corrector.enabled },
     genre: genreOf(sc.series).id, factual: needsFactual(sc), av: avReviewFile(file),
   };
+});
+/** Recupera una versión archivada del guion (p. ej. la mejor evaluada). Gratis: no llama a ninguna API. */
+route('POST', '/api/script/restore', async (req) => {
+  const b = await body<{ path: string; version: string; by: string }>(req);
+  const file = scriptPath(b.path);
+  const by = String(b.by ?? '').trim();
+  if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre.');
+  const v = listVersions(file).find((x) => x.file === String(b.version ?? ''));
+  if (!v) throw new HttpError(400, 'Esa versión no pertenece a este guion.');
+  const base = path.basename(file, '.script.json');
+  const prod = productionOfScript(file);
+  const busy = jobs.some((j) => (j.status === 'queued' || j.status === 'running') && (j.production === `critica-${base}` || j.production === `revision-${base}` || (prod && j.production === prod.id)));
+  if (busy) throw new HttpError(409, 'Hay un trabajo en marcha con este guion: espera a que termine.');
+  try {
+    const r = prod ? await restoreVersionInProduction(prod.id, v.file, by) : await restoreScriptVersion(file, v.file, by);
+    audit(by, 'script_restore', file, { version: v.file, production: prod?.id ?? null });
+    return { restored: r.restored, archivedCurrent: r.archivedCurrent, production: prod?.id ?? null };
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
 });
 route('POST', '/api/script/claim-verify', async (req) => {
   const b = await body<{ path: string; id: string; by: string; note?: string }>(req);

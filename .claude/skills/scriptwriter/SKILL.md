@@ -64,6 +64,8 @@ No hace:
 9. **Decisión**: última escena con `choice` (`ctaWord`, `likeWord` = palabras de la línea CTA) y
    `decision` global (`question`, dos `options` con `key`, `label`, `icon` del catálogo `choiceIcons`, `cta`).
    La escena con `choice` oculta los subtítulos automáticamente. Un solo CTA, al final.
+   Añade `decisionConsequences: [{key, consequence}]`: qué cambia de verdad con cada opción, distinto entre A y B
+   (sin eso: `decision_sin_consecuencias`). Nunca menciones votos que no se contaron (`voto_inventado`).
 10. **Escribe el archivo** `series/<serie>/scripts/<id>.script.json` y compila:
     ```bash
     cd cartoon-studio && npm run -s factory -- compile series/<serie>/scripts/<id>.script.json

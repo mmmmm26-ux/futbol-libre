@@ -166,6 +166,12 @@ export interface ScriptDef {
   music?: { id: string; prompt: string; from: TimeExpr; to: TimeExpr; volume?: number; fadeIn?: number; fadeOut?: number }[];
   scenes: ScriptScene[];
   decision?: DecisionDef;
+  /**
+   * Qué cambia en la historia con cada opción de la decisión (una entrada por opción, con su key).
+   * Obligatorio si hay decisión: dos opciones deben llevar a consecuencias distintas y significativas.
+   * El episodio siguiente se comprueba contra la consecuencia de la opción registrada.
+   */
+  decisionConsequences?: { key: string; consequence: string }[];
 }
 
 // ---------------------------------------------------------------------------

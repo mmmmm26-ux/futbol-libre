@@ -120,7 +120,7 @@ export function buildContinuity(series: string, opts: { write?: boolean } = {}):
         resolution: '',
         lines: Object.values(e.lines).map((l) => `${l.speaker}: ${l.text}`).join(' / ').slice(0, 1500),
         decision: e.decision ? { question: flat(e.decision.question), options: e.decision.options.map((o) => ({ key: o.key, label: flat(o.label) })) } : undefined,
-        vote: v ? { winner: v.winner, tally: v.tally, note: v.note } : undefined,
+        vote: v ? { winner: v.winner, tally: v.tally, note: v.note, source: v.source ?? 'publico' } : undefined,
         characters: [...new Set(e.sets.flatMap((x) => (x.actors ?? []).map((a) => a.character)))],
         sets: [...new Set(e.sets.map((x) => x.type))],
         speakers: [...new Set(Object.values(e.lines).map((l) => l.speaker))],

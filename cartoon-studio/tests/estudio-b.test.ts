@@ -61,7 +61,8 @@ test('género: se resuelve por serie y adapta las comprobaciones de retención',
   assert.equal(genreOf('tres-diecisiete').id, 'terror_psicologico');
   assert.equal(genreOf('voz-tumba').id, 'horror_cosmico');
   assert.equal(genreOf(TMP).id, 'interactivo', 'series.json → genre manda');
-  assert.deepEqual(retentionCheck(pilot()), [], 'el piloto cumple los criterios de su género');
+  // V1.0: el piloto (aprobado, con audio) no declara las consecuencias de A y B; es lo único que se le marca.
+  assert.deepEqual(codes(retentionCheck(pilot())), ['decision_sin_consecuencias'], 'el piloto cumple los demás criterios de su género');
 
   const bad = ep(2, (s) => {
     s.scenes[0].lines[0].text = 'Esta es una historia larguísima que empieza con muchas palabras de contexto antes de decir nada importante sobre lo que pasa.';

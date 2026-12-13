@@ -54,6 +54,8 @@ export interface DecisionRecord {
   /** null = sin votos registrados. Nunca se inventa un resultado. */
   outcome: null | { winner: string; source: 'publico' | 'editorial'; tally?: string; by: string; at: string; note?: string };
   consequence?: string;
+  /** Consecuencia declarada de cada opción (ScriptDef.decisionConsequences). */
+  optionConsequences?: Record<string, string>;
   state: 'sin_votos' | 'decidida';
 }
 export interface MemoryIssue { id: string; episode?: string; severity: 'blocking' | 'major' | 'minor'; text: string; origin: Origin; state: 'open' | 'fixed' | 'accepted' }
@@ -91,6 +93,20 @@ const manualFile = (s: string) => path.join(memoryDir(s), 'manual.json');
 const deltaFile = (s: string, ep: string) => path.join(memoryDir(s), `${ep}.json`);
 const relp = (abs: string) => path.relative(ROOT, abs).split(path.sep).join('/');
 const flat = (t: string) => t.replace(/\s*\n\s*/g, ' ').trim();
+/** Frases que atribuyen una elección al público (solo válidas si hubo votos reales). */
+export const VOTE_CLAIM_RE = /\b(votaron|votasteis|votaste|votación|la mayoría (eligió|decidió|votó)|(ustedes|vosotros|ustedes ya) (eligieron|decidieron|votaron|elegisteis|decidisteis)|el público (eligió|decidió|votó)|ganó la opción|eligieron la opción)\b/i;
+/** Palabras de contenido (≥ 5 letras, sin tildes, raíz simple) para comparar consecuencias con el texto. */
+export function keyWords(t: string): Set<string> {
+  return new Set(
+    t
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^a-z0-9ñ]+/)
+      .filter((w) => w.length >= 5)
+      .map((w) => w.replace(/(es|s)$/, '').slice(0, 7)),
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Estado de los episodios (sale de las producciones; nada se inventa)
@@ -284,6 +300,7 @@ export function buildMemory(series: string): NarrativeMemory {
         options: s.decision!.options.map((o) => ({ key: o.key, label: flat(o.label) })),
         outcome: v ? { winner: v.winner, source: v.source ?? 'publico', tally: v.tally, by: v.by, at: v.at, note: v.note } : null,
         consequence: s.structure.continuation,
+        ...(s.decisionConsequences?.length ? { optionConsequences: Object.fromEntries(s.decisionConsequences.map((c) => [c.key, c.consequence])) } : {}),
         state: v ? 'decidida' : 'sin_votos',
       };
     });
@@ -333,7 +350,28 @@ export function checkScriptAgainstMemory(s: ScriptDef, mem: NarrativeMemory, ser
       text: `La decisión de ${dec.episode} («${dec.question}»: ${dec.options.map((o) => `${o.key} ${o.label}`).join(' / ')}) NO tiene votos registrados. Este episodio no puede presentar como elegida ninguna opción. Caminos válidos: esperar votos, registrar una decisión EDITORIAL explícita (queda marcada como editorial, no como voto del público) o escribir un episodio que no la resuelva.`,
     });
   if (dec?.outcome)
-    out.push({ severity: 'minor', code: 'decision_registrada', text: `La decisión de ${dec.episode} está registrada (${dec.outcome.source === 'editorial' ? 'decisión EDITORIAL, sin votos del público' : 'votos del público'}): ganó ${dec.outcome.winner}. El episodio debe partir de sus consecuencias.` });
+    out.push({ severity: 'minor', code: 'decision_registrada', text: `La decisión de ${dec.episode} está registrada ${dec.outcome.source === 'editorial' ? `: decisión EDITORIAL de una persona, sin votos del público, opción ${dec.outcome.winner}` : `: votos reales del público, ganó ${dec.outcome.winner}`}. El episodio debe partir de sus consecuencias.` });
+
+  // 1 bis) Votos inventados: el texto no puede atribuir la elección al público si no hubo votos reales.
+  const spoken = s.scenes.flatMap((sc) => [...sc.lines.map((l) => ({ scene: sc.id, text: l.text })), ...sc.shots.flatMap((sh) => (sh.overlays ?? []).map((o) => ({ scene: sc.id, text: String((o as { text?: string }).text ?? '') })))]);
+  const voteClaims = spoken.filter((x) => VOTE_CLAIM_RE.test(x.text));
+  if (voteClaims.length && dec && dec.outcome?.source !== 'publico')
+    out.push({
+      severity: 'blocking',
+      code: 'voto_inventado',
+      text: `El guion atribuye la decisión al público («${voteClaims[0].text.slice(0, 90)}»), pero ${dec.outcome ? 'fue una decisión EDITORIAL sin votos del público' : 'no hay votos registrados'}. No se inventan votos: quita esa atribución.`,
+      scenes: [...new Set(voteClaims.map((x) => x.scene))],
+    });
+
+  // 1 ter) La opción registrada debe tener consecuencias visibles en este episodio.
+  const winCons = dec?.outcome ? dec.optionConsequences?.[dec.outcome.winner] : undefined;
+  if (winCons) {
+    const text = keyWords([s.logline, ...Object.values(s.structure), ...spoken.map((x) => x.text)].join(' '));
+    const want = keyWords(winCons);
+    const hit = [...want].filter((w) => text.has(w));
+    if (want.size >= 2 && hit.length === 0)
+      out.push({ severity: 'major', code: 'consecuencia_ignorada', text: `La opción ${dec!.outcome!.winner} de ${dec!.episode} tenía como consecuencia «${winCons}», pero este episodio no la refleja (ninguna palabra clave en común). La decisión debe pesar en la historia.` });
+  }
 
   // 2) Identidades ambiguas: un mismo hablante en dos lugares de la misma escena o del episodio.
   const pres = scriptPresences(s, series);

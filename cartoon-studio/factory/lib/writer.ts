@@ -27,6 +27,8 @@ import { genreForPrompt, genreOf } from './genres';
 import { audienceForPrompt, episodeDirectives, ideaSimilarity } from './director';
 import { FACTUAL_RULES, FACTUAL_TYPES } from './factual';
 import { compileScript, checkScriptEditorial, type ScriptDef } from './script';
+import { freeChecks, scriptForReview } from './critic';
+import { loadScripts } from './continuity';
 import { readJson, validateEpisode, SPANISH_CHARS_PER_SEC } from './validate';
 
 // ---------------------------------------------------------------------------
@@ -81,6 +83,12 @@ export interface WriteRequest {
   allowRepeat?: boolean;
   /** «corrector»: reescritura con las observaciones del crítico (modelo y presupuesto de config/agents.json). */
   agent?: 'writer' | 'corrector';
+  /**
+   * Guardia del corrector (gratis, antes de aceptar un borrador): no puede dejar bloqueantes de las
+   * comprobaciones automáticas, ni introducir problemas que la versión anterior no tenía, ni
+   * reintroducir problemas ya resueltos, ni subir la repetición a «alta».
+   */
+  guard?: { baselineCodes: Record<string, number>; resolvedCodes: string[]; maxRepetition: number };
 }
 
 export interface NewCastEntry {
@@ -98,6 +106,8 @@ export interface Draft {
   newCharacters?: CharacterDef[];
   newCast?: Record<string, NewCastEntry>;
   notes?: string;
+  /** Corrector: qué cambió para cada hallazgo (id del seguimiento). */
+  fixes?: { id: string; change: string; scenes?: string[] }[];
 }
 
 export interface WriteResult {
@@ -110,6 +120,9 @@ export interface WriteResult {
   errors: string[];
   warnings: string[];
   draftFile?: string;
+  /** Errores de cada intento fallido (diagnóstico de reintentos pagados). */
+  attemptErrors: string[][];
+  fixes?: Draft['fixes'];
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -167,6 +180,7 @@ NARRATIVA Y RETENCIÓN
 - Cambia de plano cada 1,5–3 s (varios "shots" por escena, anclados a palabras: "n3[puerta]"). Alterna tamaños de plano y usa movimientos de cámara.
 - Silencio dramático antes de la revelación (gap/endPad), sonido que crece por capas.
 - Si la serie usa decisión del público: última escena con "choice" y "decision" A/B (dos opciones con consecuencias reales y distintas); una sola llamada a participar, sin pedir likes de forma insistente ni chantaje emocional.
+- Con "decision", añade en el ScriptDef "decisionConsequences": [{"key": "A", "consequence": "…"}, {"key": "B", "consequence": "…"}]: qué cambia de verdad en la historia con cada opción (una o dos frases concretas, distintas entre sí). El episodio siguiente deberá reflejar la consecuencia de la opción que se elija.
 - Duración: la voz total debe caber en (duración objetivo − 6 s). Calcula ~${SPANISH_CHARS_PER_SEC} caracteres hablados por segundo y quédate por debajo del presupuesto que te indico.
 
 VERDAD Y DERECHOS
@@ -175,7 +189,7 @@ VERDAD Y DERECHOS
 
 CONTINUIDAD
 - Respeta la biblia de la serie, los nombres, el carácter y el aspecto de los personajes y todo lo ocurrido en episodios anteriores.
-- Si hay voto registrado del episodio anterior, este episodio continúa desde la opción ganadora. Si NO hay voto, no resuelvas esa decisión pendiente: escribe una historia del mismo universo que no la contradiga (otro personaje, otra noche) salvo que la petición diga otra cosa.
+- Si la decisión del episodio anterior está registrada, este episodio parte de sus consecuencias. Distingue el origen: «votos del público» (recuento real) o «DECISIÓN EDITORIAL» (la tomó una persona sin votos): nunca presentes una decisión editorial como elección del público ni menciones votos que no existen. Si NO hay registro, no resuelvas esa decisión pendiente: escribe una historia del mismo universo que no la contradiga (otro personaje, otra noche) salvo que la petición diga otra cosa.
 
 RECURSOS (usa SOLO lo que existe en el catálogo)
 - Personajes, acciones, expresiones, objetos, sets, marcas, encuadres (cameras), estados (stateKeys/eventKeys), overlays, transiciones, grades, efectos de voz e íconos de decisión: solo los del catálogo.
@@ -187,11 +201,17 @@ RECURSOS (usa SOLO lo que existe en el catálogo)
 
 CALIDAD: piensa como director: cada escena tiene función, emoción, bloqueo (dónde está y qué hace cada personaje), beats sincronizados con palabras exactas, encuadres y sonido. Mejor menos escenas bien resueltas que muchas vacías.`;
 
-function stableContext(): string {
+function stableContext(series?: string): string {
   const cat = catalog();
   const pool = loadVoicePool();
+  const exampleSeries = 'tres-diecisiete';
   const exampleFile = path.join(ROOT, 'series/tres-diecisiete/scripts/ep01-la-mirilla.script.json');
   const example = fs.existsSync(exampleFile) ? fs.readFileSync(exampleFile, 'utf8') : '';
+  // El ejemplo es un episodio de 3:17: para esa serie es un episodio ANTERIOR, no un modelo a imitar.
+  const exampleLabel =
+    series === exampleSeries
+      ? '## EPISODIO 1 DE ESTA MISMA SERIE (solo referencia de FORMATO JSON; NO repitas su situación, sus objetos clave, los lugares de sus voces ni el contenido de su decisión)'
+      : '## GUION DE REFERENCIA (calidad y forma esperadas; NO copies su historia)';
   const lookExample: CharacterDef = {
     id: 'ejemplo_vecino',
     name: 'Don Ramiro',
@@ -204,7 +224,7 @@ function stableContext(): string {
     '## CharacterDef (ejemplo de personaje nuevo con el rig moderno)\n' + JSON.stringify(lookExample),
     '## CATÁLOGO\n' + JSON.stringify(cat),
     '## REPERTORIO DE VOCES (clave → voz)\n' + JSON.stringify(Object.fromEntries(Object.entries(pool).map(([k, v]) => [k, { label: v.label, gender: v.gender, age: v.age, accent: v.accent, tone: v.tone, model: v.model }]))),
-    example ? '## GUION DE REFERENCIA (calidad y forma esperadas; NO copies su historia)\n' + example : '',
+    example ? exampleLabel + '\n' + example : '',
   ].join('\n\n');
 }
 
@@ -247,13 +267,23 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     '### Biblioteca de sonidos reutilizables (0 créditos si copias prompt y duración exactos)\n' + JSON.stringify(soundLibrary()),
   ];
   const revise = req.revise ? fs.readFileSync(path.resolve(ROOT, req.revise), 'utf8') : null;
+  if (revise) {
+    // Lo mismo que ve el crítico: el texto completo de los episodios anteriores, para no repetirlos.
+    const prev = loadScripts(req.series).filter((p) => (p.number ?? 0) < number);
+    if (prev.length) parts.push(`### EPISODIOS ANTERIORES (texto completo, el crítico los compara)\n${prev.map((p) => scriptForReview(p, series)).join('\n\n').slice(0, 60_000)}`);
+  }
+  const corrector = req.agent === 'corrector';
   const ask = [
     `## PETICIÓN`,
     `Episodio ${number} (id "${req.series}-ep${pad2(number)}"), duración objetivo ${durationTarget} s: presupuesto de voz ≈ ${speechBudget} caracteres hablados en total.`,
     `Tipo de contenido: ${req.contentType ?? 'ficcion_original'}.`,
     `Idea: ${req.idea}`,
-    req.notes ? `Notas de corrección de la persona responsable (prioridad máxima): ${req.notes}` : '',
-    revise ? `Revisa este guion existente aplicando las notas y devuelve la versión corregida completa:\n${revise}` : '',
+    req.notes ? (corrector ? `OBSERVACIONES DEL CRÍTICO Y SEGUIMIENTO DE HALLAZGOS (prioridad máxima):\n${req.notes}` : `Notas de corrección de la persona responsable (prioridad máxima): ${req.notes}`) : '',
+    revise
+      ? corrector
+        ? `Corrige este guion con cambios MÍNIMOS y localizados: toca solo las escenas afectadas por los hallazgos, conserva igual todo lo demás (ids de escenas, líneas, actores, sets, sonidos) y lo que el crítico valoró. No uses recursos que no estén en el catálogo. Devuelve el guion completo y añade "fixes": [{"id": "c1", "change": "qué cambiaste", "scenes": ["s2"]}] con una entrada por hallazgo que resolviste.\n${revise}`
+        : `Revisa este guion existente aplicando las notas y devuelve la versión corregida completa:\n${revise}`
+      : '',
   ].filter(Boolean);
   return [...parts.filter(Boolean), ask.join('\n')].join('\n\n');
 }
@@ -262,10 +292,22 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
 // Comprobación del borrador
 
 export function parseDraft(text: string): Draft {
-  const a = text.indexOf('{');
-  const b = text.lastIndexOf('}');
+  const clean = text.replace(/```(?:json)?/gi, '');
+  const a = clean.indexOf('{');
+  const b = clean.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('La respuesta no contiene un objeto JSON.');
-  const d = JSON.parse(text.slice(a, b + 1)) as Draft;
+  const body = clean.slice(a, b + 1);
+  let d: Draft;
+  try {
+    d = JSON.parse(body) as Draft;
+  } catch (e) {
+    // Fallo de formato frecuente y seguro de reparar: comas finales antes de } o ].
+    try {
+      d = JSON.parse(body.replace(/,(\s*[}\]])/g, '$1')) as Draft;
+    } catch {
+      throw new Error(`JSON inválido (${(e as Error).message}). Devuelve un único objeto JSON completo, sin comentarios ni comas finales.`);
+    }
+  }
   if (!d || typeof d !== 'object' || !d.script || typeof d.script !== 'object') throw new Error('Falta "script" en la respuesta.');
   return d;
 }
@@ -352,6 +394,25 @@ export function checkDraft(d: Draft, req: WriteRequest, number: number, duration
   return { errors, warnings, series, script, newCharacters };
 }
 
+/** Guardia del corrector: comprobaciones gratuitas del borrador frente a la versión anterior. */
+export function guardProblems(c: Checked, g: NonNullable<WriteRequest['guard']>): string[] {
+  const newIds = c.newCharacters.map((x) => x.id);
+  const { findings, repetition } = freeChecks(c.script);
+  // La compilación ya la hizo checkDraft (con el reparto nuevo en memoria).
+  const f = findings.filter((x) => !['validacion', 'guion_invalido', 'compilacion'].includes(x.code) && !newIds.some((id) => x.text.includes(id)));
+  const out: string[] = [];
+  for (const x of f.filter((y) => y.severity === 'blocking')) out.push(`[bloqueante, comprobación automática ${x.code}] ${x.text}`);
+  const counts: Record<string, number> = {};
+  for (const x of f.filter((y) => y.severity !== 'minor')) counts[x.code] = (counts[x.code] ?? 0) + 1;
+  for (const [code, n] of Object.entries(counts)) {
+    if (g.resolvedCodes.includes(code)) out.push(`Reintroduce un problema que ya estaba resuelto (${code}): ${f.find((x) => x.code === code)!.text}`);
+    else if (n > (g.baselineCodes[code] ?? 0)) out.push(`Problema NUEVO que la versión anterior no tenía (${code}): ${f.find((x) => x.code === code)!.text}`);
+  }
+  const rep = repetition[0];
+  if (rep && rep.level === 'alta' && rep.score > g.maxRepetition + 0.05) out.push(`La corrección aumenta la repetición frente a ${rep.against} (${rep.score} > ${g.maxRepetition}): no copies situaciones, objetos clave, voces ni opciones del episodio anterior.`);
+  return [...new Set(out)];
+}
+
 // ---------------------------------------------------------------------------
 // Llamada al modelo
 
@@ -390,7 +451,7 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
   const mem = buildContinuity(req.series, { write: false });
   const number = req.number ?? mem.next.number;
   const durationTarget = req.durationTarget ?? 60;
-  const result: WriteResult = { ok: false, attempts: 0, usd: 0, usage: zero(), errors: [], warnings: [] };
+  const result: WriteResult = { ok: false, attempts: 0, usd: 0, usage: zero(), errors: [], warnings: [], attemptErrors: [] };
 
   if (!fixture && agent === 'corrector') {
     const why = canSpend('corrector');
@@ -409,7 +470,7 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
     const sim = ideaSimilarity(req.series, req.idea, { excludeIdeaId: req.ideaId });
     if (sim.level === 'repetida') throw new Error(`Idea repetida: se parece en un ${Math.round(sim.best!.score * 100)} % a ${sim.best!.kind} ${sim.best!.against}. Cambia la idea o usa --allow-repeat si es una variación deliberada.`);
   }
-  const system = stableContext();
+  const system = stableContext(req.series);
   const messages: Msg[] = [{ role: 'user', content: seriesContext(req, number, durationTarget) }];
   let checked: Checked | null = null;
   let lastDraft: Draft | null = null;
@@ -433,13 +494,16 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
       checked = checkDraft(lastDraft, req, number, durationTarget);
       problems = checked.errors;
       result.warnings = checked.warnings;
+      if (!problems.length && req.guard) problems = guardProblems(checked, req.guard);
     } catch (e) {
       checked = null;
       problems = [`Respuesta no válida: ${(e as Error).message}`];
     }
+    if (problems.length) result.attemptErrors.push(problems.slice(0, 20));
     log(`  ${problems.length ? `✖ ${problems.length} error(es)` : '✔ guion válido'}${result.warnings.length ? `, ${result.warnings.length} aviso(s)` : ''} · ${result.usd.toFixed(3)} USD acumulados`);
     if (!problems.length && checked) break;
     result.errors = problems;
+    if (checked && problems.length) checked = { ...checked, errors: problems };
     messages.push({
       role: 'user',
       content: `El guion no pasa la validación de la fábrica. Corrige TODOS estos problemas y devuelve el objeto JSON completo (mismo formato, sin texto fuera del JSON):\n- ${problems.join('\n- ')}${result.warnings.length ? `\n\nAvisos (corrígelos si puedes):\n- ${result.warnings.slice(0, 15).join('\n- ')}` : ''}`,
@@ -458,6 +522,7 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
 
   // Aceptado: escribir personajes, reparto, guion y episodio compilado.
   result.errors = [];
+  result.fixes = Array.isArray(lastDraft?.fixes) ? lastDraft!.fixes!.filter((f) => f && f.id).map((f) => ({ id: String(f.id), change: String(f.change ?? ''), scenes: Array.isArray(f.scenes) ? f.scenes.map(String) : [] })) : [];
   if (checked.newCharacters.length) {
     const errs = addCharacters(req.series, checked.newCharacters);
     if (errs.length) {

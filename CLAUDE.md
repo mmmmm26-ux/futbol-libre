@@ -32,11 +32,13 @@ Este repositorio contiene dos proyectos independientes:
 ```bash
 cd cartoon-studio
 npx tsc --noEmit
-npm test                                   # 29 pruebas sin red ni créditos (la del panel móvil se omite sin Playwright)
+npm test                                   # 39 pruebas sin red ni créditos (la del panel móvil se omite sin Playwright)
 npm run -s factory -- validate series/voz-tumba/episodes/ep01-la-voz-debajo-de-la-tumba.json
 FACTORY_OFFLINE=1 npm run -s factory -- estimate series/dona-tere/episodes/ep01-dos-de-queso.json   # debe dar 0 créditos
 npm run -s factory -- doctor               # sin problemas bloqueantes
 ```
+
+En el servidor, después de cada `cs actualizar`: `sudo cs prueba` (prueba integral sin gasto).
 
 El usuario hoy solo tiene un iPhone: el despliegue previsto es un servidor Linux con Docker (`cartoon-studio/deploy/nube/`, guía `docs/despliegue-nube.md`); los scripts de `deploy/nube/` van con LF.
 
