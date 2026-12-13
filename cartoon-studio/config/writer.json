@@ -1,11 +1,11 @@
 {
-  "_doc": "Guionista automático (factory write). Usa la API de Claude con tu clave ANTHROPIC_API_KEY (o un perfil de `ant auth login`). Cada llamada se registra en data/ledger.jsonl con los tokens reales. Cambia 'model' para abaratar: claude-sonnet-5-5 o claude-haiku-5-5 (más baratos; calidad a validar con tus propios guiones).",
+  "_doc": "Guionista automático (factory write). Usa la API de Claude con tu clave ANTHROPIC_API_KEY (o un perfil de `ant auth login`). Cada llamada se registra en data/ledger.jsonl con los tokens reales. Cambia 'model' para abaratar: claude-sonnet-5-5 o claude-haiku-5-5 (más baratos; calidad a validar con tus propios guiones). maxUsdPerDay = 0 significa que el guionista NO puede gastar: una persona lo sube para autorizarlo.",
   "model": "claude-opus-5-5",
   "effort": "medium",
   "maxTokens": 32000,
   "maxRepairs": 3,
   "maxUsdPerScript": 1.5,
-  "maxUsdPerDay": 10,
+  "maxUsdPerDay": 0,
   "pricesUsdPerMTok": {
     "_source": "Entrada/salida: tabla de precios de la API de Anthropic (claude-api skill, cache 2026-11-03). Lectura de caché: publicada para Opus 5.5 (0,20) y Sonnet 5.5 (0,10); para Haiku 5.5 y las escrituras de caché se usa la regla general 0,1× / 1,25× de la entrada (NO VERIFICADO por modelo). Verifica en https://platform.claude.com/docs/en/about-claude/pricing.",
     "claude-opus-5-5": {

@@ -68,6 +68,12 @@ export interface Brief {
   coverAt?: number;
   coverText?: string;
   createdBy?: string;
+  /** Si es true y no hay guion, la etapa «script» lo escribe con el guionista automático a partir de `idea`. */
+  autoWrite?: boolean;
+  /** Notas iniciales para el guionista (tono, personajes, restricciones). */
+  writerNotes?: string;
+  /** Id de la idea de la cola (productions/ideas.json) que originó la producción. */
+  ideaId?: string;
 }
 
 export interface Approval {
@@ -86,6 +92,10 @@ export interface ProductionState {
   currentStage: Stage | null;
   stages: Record<Stage, StageState>;
   approvals: { budget?: Approval; publicacion?: Approval };
+  /** Rechazo de una persona: la producción queda archivada y no se vuelve a ejecutar. */
+  rejected?: Approval & { reason: string };
+  /** Historial de correcciones pedidas (notas al guionista). */
+  revisions?: { by: string; at: string; notes: string; ok: boolean; usd: number }[];
   files: { proposal?: string; script?: string; episode?: string; master?: string; cover?: string; qc?: string };
 }
 
@@ -141,6 +151,8 @@ export function checkBrief(b: Brief): string[] {
   if (!Array.isArray(b.platforms) || !b.platforms.length || b.platforms.some((p) => !PLATFORMS.includes(p))) e.push(`platforms: ${PLATFORMS.join(', ')}`);
   if (typeof b.maxCredits !== 'number' || b.maxCredits < 0) e.push('maxCredits ≥ 0');
   if (b.maxCredits > 0 && !b.budgetApprovedBy) e.push('maxCredits > 0 exige budgetApprovedBy (quién aprobó ese gasto)');
+  if (b.autoWrite && !b.idea?.trim()) e.push('autoWrite exige una idea');
+  if (b.autoWrite && (b.script || b.episode)) e.push('autoWrite no se combina con script/episode ya escritos');
   for (const k of ['proposal', 'script', 'episode'] as const) if (b[k] && !fs.existsSync(absOf(b[k]!))) e.push(`${k}: no existe ${b[k]}`);
   return e;
 }
@@ -190,6 +202,7 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
       return { status: 'done', outputs: { proposal: f, warnings: chk.warnings } };
     }
     if (c.st.files.script || c.st.files.episode) return { status: 'skipped', note: 'El brief trae guion o episodio; no hace falta investigación.' };
+    if (c.st.brief.autoWrite) return { status: 'skipped', note: 'Idea aportada en el brief: el guionista automático la desarrolla en la etapa de guion (ficción original).' };
     return { status: 'waiting_input', note: `Falta ${rel(path.join(c.dir, 'proposal.json'))}. Genérala con las skills viral-research / episode-creator y valida con "factory proposal check".` };
   },
   selection: (c) => {
@@ -234,6 +247,18 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
       const r = validateEpisode(p.series, p.episode, null);
       c.say(formatReport(r));
       return r.ok ? { status: 'done', outputs: { episode: c.st.files.episode } } : { status: 'failed', note: 'El episodio no pasa la validación.' };
+    }
+    if (c.st.brief.autoWrite && c.st.brief.idea) {
+      const { writeEpisode } = await import('./writer');
+      const w = await writeEpisode({ series: c.st.brief.series, idea: c.st.brief.idea, durationTarget: c.st.brief.durationTarget, notes: c.st.brief.writerNotes, production: c.st.id }, (m) => c.say(m));
+      for (const x of w.warnings.slice(0, 20)) c.say(`guionista: ${x}`, 'warn');
+      if (!w.ok) {
+        for (const e of w.errors) c.say(`guionista: ${e}`, 'error');
+        return { status: 'failed', note: `El guionista no logró un guion válido en ${w.attempts} intento(s) (${w.usd.toFixed(3)} USD). Borrador: ${w.draftFile ?? '—'}.`, outputs: { writerUsd: w.usd, attempts: w.attempts } };
+      }
+      c.st.files.script = w.scriptFile;
+      c.st.files.episode = w.episodeFile;
+      return { status: 'done', note: `Guion escrito automáticamente (${w.attempts} intento(s), ${w.usd.toFixed(3)} USD).`, outputs: { episode: w.episodeFile, script: w.scriptFile, writerUsd: w.usd, attempts: w.attempts, usage: w.usage } };
     }
     return { status: 'waiting_input', note: `Falta el guion: escribe series/${c.st.brief.series}/scripts/<id>.script.json (skill scriptwriter) y añádelo con "factory attach ${c.st.id} script <archivo>".` };
   },
@@ -390,6 +415,8 @@ export interface RunOptions {
 }
 
 export async function runProduction(id: string, opts: RunOptions = {}): Promise<ProductionState> {
+  const pre = loadState(id);
+  if (pre.rejected) throw new Error(`La producción ${id} fue rechazada por ${pre.rejected.by}: ${pre.rejected.reason}. Usa "factory revise" para corregirla.`);
   acquire(id);
   const st = loadState(id);
   const dir = prodDir(id);
@@ -413,7 +440,8 @@ export async function runProduction(id: string, opts: RunOptions = {}): Promise<
       delete ss.error;
       saveState(st);
       const say = (msg: string, level: 'info' | 'warn' | 'error' = 'info') => log(id, stage, level, msg);
-      const restore = captureConsole((m, lvl) => say(m, lvl));
+      const NOISE = /Detected differing memory amounts|Memory reported by|--memory flag of `docker run`|lower amount of memory for calculation/;
+      const restore = captureConsole((m, lvl) => (NOISE.test(m) ? undefined : say(m, lvl)));
       let lastPct = -1;
       const progress = (pct: number) => {
         if (pct === lastPct) return;
@@ -448,6 +476,7 @@ export async function runProduction(id: string, opts: RunOptions = {}): Promise<
 }
 
 function overallStatus(st: ProductionState): ProductionState['status'] {
+  if (st.rejected) return 'archived';
   const s = st.currentStage ? st.stages[st.currentStage].status : 'done';
   if (s === 'failed') return 'failed';
   if (st.stages.distribution.status === 'done') return 'published';
@@ -484,6 +513,45 @@ export function approve(id: string, what: 'presupuesto' | 'publicacion', by: str
   saveState(st);
   log(id, what === 'presupuesto' ? 'approval_budget' : 'approval_publish', 'info', `Aprobación de ${what} registrada por ${by}${credits ? ` (${credits} créditos)` : ''}.`);
   return st;
+}
+
+/** Rechazo humano: archiva la producción (no se borra nada) y libera la idea si venía de la cola. */
+export function reject(id: string, by: string, reason: string): ProductionState {
+  if (!reason?.trim()) throw new Error('Indica el motivo del rechazo.');
+  const st = loadState(id);
+  if (st.stages.distribution.status === 'done') throw new Error('Ya está distribuida: regístralo como retirada en cada plataforma, no como rechazo.');
+  st.rejected = { by, at: new Date().toISOString(), reason: reason.trim() };
+  delete st.approvals.publicacion;
+  st.status = 'archived';
+  saveState(st);
+  log(id, null, 'warn', `Rechazada por ${by}: ${reason.trim()}`);
+  return st;
+}
+
+/**
+ * Corrección con notas: el guionista reescribe el guion aplicando las notas de una persona;
+ * se reabren las etapas desde «rights». Solo se regenera el audio que cambió (caché por hash).
+ */
+export async function revise(id: string, by: string, notes: string): Promise<{ st: ProductionState; ok: boolean; usd: number; errors: string[] }> {
+  if (!notes?.trim()) throw new Error('Escribe las notas de corrección.');
+  const st = loadState(id);
+  if (!st.files.script) throw new Error('Esta producción no tiene guion estructurado: edítalo en el panel (Estudio) o con "factory attach".');
+  const script = readJson<ScriptDef>(absOf(st.files.script));
+  const { writeEpisode } = await import('./writer');
+  const w = await writeEpisode({ series: st.brief.series, idea: st.brief.idea ?? script.logline, revise: st.files.script, notes, number: script.number, durationTarget: st.brief.durationTarget, production: id }, (m) => log(id, 'script', 'info', m));
+  const cur = loadState(id);
+  cur.revisions = [...(cur.revisions ?? []), { by, at: new Date().toISOString(), notes: notes.trim(), ok: w.ok, usd: Math.round(w.usd * 10000) / 10000 }];
+  saveState(cur);
+  if (!w.ok) {
+    log(id, 'script', 'error', `Corrección fallida: ${w.errors.join(' | ')}`);
+    return { st: cur, ok: false, usd: w.usd, errors: w.errors };
+  }
+  delete cur.rejected;
+  delete cur.approvals.publicacion;
+  saveState(cur);
+  const next = attach(id, 'script', w.scriptFile!);
+  log(id, 'script', 'info', `Guion corregido según notas de ${by}.`);
+  return { st: next, ok: true, usd: w.usd, errors: [] };
 }
 
 /** Asocia material creativo (propuesta, guion o episodio) y reabre la etapa correspondiente. */

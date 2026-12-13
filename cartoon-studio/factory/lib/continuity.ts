@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../../pipeline/lib/project';
+import type { EpisodeDef } from '../../src/engine/types';
 import type { ScriptDef } from './script';
 
 export interface Vote {
@@ -30,6 +31,8 @@ export interface EpisodeMemory {
   reveal: string;
   resolution: string;
   continuation?: string;
+  /** Diálogo resumido (solo episodios sin guion estructurado). */
+  lines?: string;
   decision?: { question: string; options: { key: string; label: string }[] };
   vote?: Pick<Vote, 'winner' | 'tally' | 'note'>;
   characters: string[];
@@ -55,9 +58,8 @@ export function loadVotes(series: string): Vote[] {
 
 export function recordVote(series: string, v: Omit<Vote, 'at'>): Vote {
   if (!/^[A-Z]$/.test(v.winner)) throw new Error('La opción ganadora es una letra (A, B…).');
-  const scripts = loadScripts(series);
-  const ep = scripts.find((s) => s.id === v.episode);
-  if (!ep) throw new Error(`No hay guion ${v.episode} en la serie ${series}.`);
+  const ep = buildContinuity(series, { write: false }).episodes.find((e) => e.id === v.episode);
+  if (!ep) throw new Error(`No hay episodio ${v.episode} en la serie ${series}.`);
   if (!ep.decision?.options.some((o) => o.key === v.winner)) throw new Error(`El episodio ${v.episode} no tiene la opción ${v.winner}.`);
   const votes = loadVotes(series).filter((x) => x.episode !== v.episode);
   const rec: Vote = { ...v, at: new Date().toISOString() };
@@ -97,6 +99,30 @@ export function buildContinuity(series: string, opts: { write?: boolean } = {}):
       speakers: [...new Set(s.scenes.flatMap((sc) => sc.lines.map((l) => l.speaker)))],
     };
   });
+  // Episodios hechos a mano (sin guion estructurado): cuentan para la numeración y la decisión pendiente.
+  const epDir = path.join(seriesDir(series), 'episodes');
+  if (fs.existsSync(epDir))
+    for (const f of fs.readdirSync(epDir).filter((x) => x.endsWith('.json'))) {
+      const e = JSON.parse(fs.readFileSync(path.join(epDir, f), 'utf8')) as EpisodeDef;
+      if (episodes.some((x) => x.id === e.id)) continue;
+      const v = votes.get(e.id);
+      episodes.push({
+        id: e.id,
+        number: e.number,
+        title: e.title,
+        logline: '(episodio sin guion estructurado: ver sus líneas en ' + `series/${series}/episodes/${f})`,
+        hook: '',
+        reveal: '',
+        resolution: '',
+        lines: Object.values(e.lines).map((l) => `${l.speaker}: ${l.text}`).join(' / ').slice(0, 1500),
+        decision: e.decision ? { question: flat(e.decision.question), options: e.decision.options.map((o) => ({ key: o.key, label: flat(o.label) })) } : undefined,
+        vote: v ? { winner: v.winner, tally: v.tally, note: v.note } : undefined,
+        characters: [...new Set(e.sets.flatMap((x) => (x.actors ?? []).map((a) => a.character)))],
+        sets: [...new Set(e.sets.map((x) => x.type))],
+        speakers: [...new Set(Object.values(e.lines).map((l) => l.speaker))],
+      });
+    }
+  episodes.sort((a, b) => a.number - b.number);
   const last = episodes[episodes.length - 1];
   let mustContinue: string | null = null;
   if (last?.decision) {

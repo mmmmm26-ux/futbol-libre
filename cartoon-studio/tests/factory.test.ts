@@ -115,3 +115,58 @@ test('los subtítulos SRT/VTT salen del timeline real, en orden y sin solaparse'
   assert.match(toSrt(cues), /^1\n00:00:00,\d{3} --> 00:00:0\d,\d{3}\n/);
   assert.ok(toVtt(cues, { narrador: 'Narradora' }).startsWith('WEBVTT\n\n'));
 });
+
+test('guionista: valida borradores y corrige con el bucle de reparación (sin red)', async () => {
+  const { parseDraft, checkDraft, writeEpisode } = await import('../factory/lib/writer');
+  const pilot = json<ScriptDef>('series/tres-diecisiete/scripts/ep01-la-mirilla.script.json');
+  // 1) parseo tolerante a texto alrededor del JSON
+  assert.equal(parseDraft('```json\n{"script":{"id":"x"}}\n```').script.id, 'x');
+  // 2) el guion del piloto pasa como borrador válido
+  const ok = checkDraft({ script: structuredClone(pilot) }, { series: 'tres-diecisiete', idea: 'x' }, 1, pilot.targetDuration);
+  assert.deepEqual(ok.errors, []);
+  // 3) voces fuera del repertorio y personajes inexistentes se rechazan
+  const bad = structuredClone(pilot);
+  bad.actors[0].character = 'no_existe';
+  const r = checkDraft({ script: bad, newCast: { vecino: { name: 'Vecino', voice: 'voz_inventada' } } }, { series: 'tres-diecisiete', idea: 'x' }, 1, pilot.targetDuration);
+  assert.ok(r.errors.some((e) => e.includes('voz_inventada')));
+  // 4) extremo a extremo con respuestas simuladas en una serie temporal
+  const tmp = `zz-prueba-${process.pid}`;
+  const dir = path.join(ROOT, 'series', tmp);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'series.json'), JSON.stringify({ ...json<SeriesDef>('series/tres-diecisiete/series.json'), id: tmp }));
+  const s2 = { ...structuredClone(pilot), series: tmp };
+  const vecino = { id: `vecino_${process.pid}`, name: 'Vecino', description: 'Vecino del piso de abajo.', look: { skin: '#b5835f', skinShade: '#86593d', hair: '#bdb6aa', hairShade: '#8d877d', hairStyle: 'short', top: '#7a3b2e', topShade: '#552820', topStyle: 'shirt', pants: '#3d4250', pantsShade: '#2a2e38', shoes: 'sneakers', shoeColor: '#2b2b2b', iris: '#3b2a1e', lip: '#8a4a40', lashes: false, age: 0.7 } };
+  const fixture = path.join(ROOT, 'out', `writer-fixture-${process.pid}.json`);
+  fs.mkdirSync(path.dirname(fixture), { recursive: true });
+  fs.writeFileSync(fixture, JSON.stringify(['esto no es json', JSON.stringify({ script: s2, newCharacters: [vecino] })]));
+  process.env.FACTORY_WRITER_FIXTURE = fixture;
+  try {
+    const res = await writeEpisode({ series: tmp, idea: 'prueba', durationTarget: pilot.targetDuration }, () => {});
+    assert.equal(res.attempts, 2);
+    assert.equal(res.ok, true, res.errors.join('; '));
+    assert.ok(fs.existsSync(path.join(ROOT, res.scriptFile!)));
+    assert.ok(fs.existsSync(path.join(dir, 'continuidad.json')));
+    assert.equal(json<{ id: string }[]>(`series/${tmp}/characters.json`)[0].id, vecino.id);
+  } finally {
+    delete process.env.FACTORY_WRITER_FIXTURE;
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(fixture, { force: true });
+    const { syncCharacters } = await import('../factory/lib/characters');
+    syncCharacters();
+  }
+});
+
+test('lotes: el calendario por defecto es válido, no autoriza gasto y reparte el cupo por series', async () => {
+  const { loadSchedule, checkSchedule, planBatch } = await import('../factory/lib/batch');
+  const s = loadSchedule();
+  assert.deepEqual(checkSchedule(s), []);
+  assert.equal(s.enabled, false);
+  assert.equal(s.budget.maxCreditsPerEpisode, 0);
+  assert.equal(s.budget.maxCreditsPerDay, 0);
+  assert.ok(checkSchedule({ ...s, budget: { maxCreditsPerEpisode: 500, maxCreditsPerDay: 0, setBy: null } }).some((e) => e.includes('setBy')));
+  assert.ok(checkSchedule({ ...s, perDay: 4 as 3 }).some((e) => e.includes('perDay')));
+  const w = (await import('../config/writer.json', { with: { type: 'json' } })).default as { maxUsdPerDay: number };
+  assert.equal(w.maxUsdPerDay, 0, 'el guionista no debe tener presupuesto sin autorización');
+  // planBatch no falla sin cola y respeta el tamaño pedido
+  assert.ok(planBatch(5, s).length <= 5);
+});

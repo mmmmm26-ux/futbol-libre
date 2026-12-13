@@ -338,3 +338,96 @@ command('channels', 'channels [--json]  Canales y plantillas configurados.', asy
   else for (const c of cs) console.log(`${c.status === 'active' ? '●' : '○'} ${c.id.padEnd(36)} ${c.status.padEnd(9)} ${c.name}${checkChannel(c).length ? '  ⚠ ' + checkChannel(c).join('; ') : ''}`);
   return 0;
 });
+
+// ---------------------------------------------------------------------------
+// Fábrica autónoma: guionista, personajes por datos, continuidad, ideas, lotes y revisión
+// ---------------------------------------------------------------------------
+
+command('write', 'write <serie> --idea "texto" [--number N] [--duration 60] [--notes "…"]  Escribe un guion validado con el guionista automático (API de Claude, con límite de gasto).', async (args) => {
+  const { writeEpisode } = await import('./lib/writer');
+  const series = args[0];
+  if (!series || series.startsWith('--')) throw new Error('Indica la serie.');
+  const r = await writeEpisode({ series, idea: flag(args, 'idea') ?? '', number: flag(args, 'number') ? Number(flag(args, 'number')) : undefined, durationTarget: flag(args, 'duration') ? Number(flag(args, 'duration')) : undefined, notes: flag(args, 'notes') });
+  for (const w of r.warnings.slice(0, 20)) console.log(`  ⚠ ${w}`);
+  for (const e of r.errors) console.log(`  ✖ ${e}`);
+  console.log(`${r.ok ? '✔ Guion' : '✖ Sin guion válido'}${r.scriptFile ? `: ${r.scriptFile} → ${r.episodeFile}` : ''} · ${r.attempts} intento(s) · ${r.usd.toFixed(4)} USD · tokens ${JSON.stringify(r.usage)}${r.draftFile ? ` · respuesta: ${r.draftFile}` : ''}`);
+  return r.ok ? 0 : 1;
+});
+
+command('characters', 'characters sync|list  Regenera el registro de personajes definidos por datos (series/*/characters.json).', async (args) => {
+  const { syncCharacters, allDataCharacters } = await import('./lib/characters');
+  if (args[0] === 'list') {
+    for (const c of allDataCharacters()) console.log(`${c.series.padEnd(18)} ${c.id.padEnd(20)} ${c.name} — ${c.description}`);
+    return 0;
+  }
+  const r = syncCharacters();
+  for (const e of r.errors) console.log(`  ✖ ${e}`);
+  console.log(r.errors.length ? 'No se regeneró el registro.' : `${r.count} personaje(s) por datos → ${path.relative(ROOT, r.file)}`);
+  return r.errors.length ? 1 : 0;
+});
+
+command('continuity', 'continuity <serie> [--json]  Memoria de la serie: episodios, decisiones, votos y qué debe continuar el próximo.', async (args) => {
+  const { buildContinuity } = await import('./lib/continuity');
+  const m = buildContinuity(args[0]);
+  if (args.includes('--json')) console.log(JSON.stringify(m, null, 2));
+  else {
+    for (const e of m.episodes) console.log(`Ep ${e.number} «${e.title}»${e.decision ? ` · decisión ${e.decision.options.map((o) => `${o.key}=${o.label}`).join(' / ')}` : ''}${e.vote ? ` · ganó ${e.vote.winner}` : e.decision ? ' · sin voto' : ''}`);
+    console.log(`Próximo: episodio ${m.next.number}. ${m.next.mustContinue ?? ''}`);
+  }
+  return 0;
+});
+
+command('vote', 'vote <serie> <episodio> <A|B> [--tally "…"] [--note "…"] [--by nombre]  Registra el resultado de la votación del público.', async (args) => {
+  const { recordVote } = await import('./lib/continuity');
+  const [series, episode, winner] = args;
+  const v = recordVote(series, { episode, winner, tally: flag(args, 'tally'), note: flag(args, 'note'), by: flag(args, 'by') ?? 'cli' });
+  console.log(`Voto registrado: ${v.episode} → ${v.winner}. La continuidad de ${series} se actualizó.`);
+  return 0;
+});
+
+command('idea', 'idea add <serie> "texto" [--notes "…"] [--priority N] | idea list [--all] | idea discard <id>  Cola de ideas para los lotes.', async (args) => {
+  const { addIdea, loadIdeas, setIdeaStatus } = await import('./lib/batch');
+  const [sub, a, b] = args;
+  if (sub === 'add') {
+    const it = addIdea(a, b ?? '', flag(args, 'by') ?? 'cli', { notes: flag(args, 'notes'), priority: flag(args, 'priority') ? Number(flag(args, 'priority')) : undefined, durationTarget: flag(args, 'duration') ? Number(flag(args, 'duration')) : undefined });
+    console.log(`Idea ${it.id} añadida a ${it.series}.`);
+  } else if (sub === 'list') {
+    for (const i of loadIdeas().filter((x) => args.includes('--all') || x.status === 'pending')) console.log(`${i.id} ${i.status.padEnd(14)} ${i.series.padEnd(16)} ${i.idea.slice(0, 90)}${i.production ? ` → ${i.production}` : ''}`);
+  } else if (sub === 'discard') console.log(`Idea ${setIdeaStatus(a, 'discarded').id} descartada.`);
+  else throw new Error('Uso: idea add|list|discard');
+  return 0;
+});
+
+command('daily', 'daily [--count 3|5|10] [--dry-run]  Lote diario: toma ideas de la cola, escribe, produce y se detiene en cada aprobación.', async (args) => {
+  const { runBatch } = await import('./lib/batch');
+  const r = await runBatch({ count: flag(args, 'count') ? Number(flag(args, 'count')) : undefined, dryRun: args.includes('--dry-run'), by: flag(args, 'by') ?? 'cli' });
+  for (const s of r.skipped) console.log(`  ⚠ ${s}`);
+  if (!args.includes('--dry-run')) console.log(`Lote: ${r.created.length} producción(es) creadas. ${r.results.filter((x) => x.status === 'ready').length} listas para revisión final, ${r.results.filter((x) => x.status === 'waiting').length} esperando aprobación o material, ${r.results.filter((x) => x.status === 'failed').length} con fallos, ${r.results.filter((x) => x.status === 'active').length} detenidas en el límite «stopAfter».`);
+  return 0;
+});
+
+command('schedule', 'schedule check  Valida config/schedule.json y muestra el plan del próximo lote.', async () => {
+  const { loadSchedule, checkSchedule, planBatch, creditsToday } = await import('./lib/batch');
+  const s = loadSchedule();
+  const e = checkSchedule(s);
+  for (const x of e) console.log(`  ✖ ${x}`);
+  console.log(`Programación ${s.enabled ? 'ACTIVADA' : 'desactivada'}: ${s.perDay} video(s) a las ${s.runAt} (${s.timezone}). Gasto automático: ${s.budget.maxCreditsPerEpisode} créditos/episodio, ${s.budget.maxCreditsPerDay}/día${s.budget.setBy ? ` (autorizó ${s.budget.setBy})` : ' (sin autorizar: pedirá aprobación)'}. Hoy: ${Math.round(creditsToday())} créditos.`);
+  for (const p of planBatch(s.perDay, s)) console.log(`  · ${p.idea.series}: ${p.idea.idea.slice(0, 90)}`);
+  return e.length ? 1 : 0;
+});
+
+command('reject', 'reject <producción> --reason "…" [--by nombre]  Rechaza y archiva una producción (no borra nada).', async (args) => {
+  const { reject } = await import('./lib/production');
+  const st = reject(args[0], flag(args, 'by') ?? 'cli', flag(args, 'reason') ?? '');
+  if (st.brief.ideaId) (await import('./lib/batch')).setIdeaStatus(st.brief.ideaId, 'discarded');
+  console.log(`${st.id} rechazada y archivada.`);
+  return 0;
+});
+
+command('revise', 'revise <producción> --notes "…" [--by nombre]  El guionista corrige el guion con tus notas y se reabren las etapas.', async (args) => {
+  const { revise } = await import('./lib/production');
+  const r = await revise(args[0], flag(args, 'by') ?? 'cli', flag(args, 'notes') ?? '');
+  for (const e of r.errors) console.log(`  ✖ ${e}`);
+  console.log(r.ok ? `Guion corregido (${r.usd.toFixed(4)} USD). Continúa con: npm run -s factory -- run ${args[0]}` : 'No se pudo corregir el guion.');
+  return r.ok ? 0 : 1;
+});
