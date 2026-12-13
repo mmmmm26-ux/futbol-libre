@@ -82,8 +82,74 @@ function toast(msg, err = false) {
   toast.t = setTimeout(() => (t.hidden = true), err ? 6000 : 3200);
 }
 
+/**
+ * Confirmación dentro de la página (sustituye a window.confirm, que en Safari
+ * de iPhone puede no mostrarse en la app añadida a la pantalla de inicio).
+ * Devuelve una promesa con true/false.
+ */
+function ask(msg, okText = 'Continuar') {
+  return new Promise((resolve) => {
+    const prev = document.querySelector('.ask');
+    if (prev) prev.remove();
+    const w = document.createElement('div');
+    w.className = 'ask';
+    w.setAttribute('role', 'dialog');
+    w.setAttribute('aria-modal', 'true');
+    w.innerHTML = `<div class="ask-box"><p>${esc(msg)}</p><div class="row"><button type="button" class="btn small ghost" data-a="0">Cancelar</button><button type="button" class="btn small" data-a="1">${esc(okText)}</button></div></div>`;
+    const done = (v) => { w.remove(); resolve(v); };
+    w.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-a]');
+      if (b) done(b.dataset.a === '1');
+      else if (e.target === w) done(false);
+    });
+    document.body.appendChild(w);
+    w.querySelector('[data-a="1"]').focus();
+  });
+}
+
+const JOB_TXT = { queued: 'En cola', running: 'Ejecutándose', done: 'Terminado', failed: 'Falló', stopped: 'Detenido' };
+/**
+ * Recuadro de estado de un trabajo de la cola (director, crítico, revisión…):
+ * muestra «enviando», «en cola» (y si la fábrica está en pausa o hay otro
+ * trabajo delante), «ejecutándose» con la última línea del log, y el
+ * resultado o el error con la cola del log. Sondea /api/control cada 3 s.
+ */
+function watchJob(el, production, { doneMsg = 'Terminado.', onDone } = {}) {
+  if (!el) return;
+  let timer = null;
+  const stop = () => clearInterval(timer);
+  const tick = async () => {
+    if (!document.body.contains(el)) return stop();
+    let c;
+    try { c = await api('/api/control'); } catch (e) { el.innerHTML = `<div class="status err">No se pudo consultar el estado: ${esc(e.message)}</div>`; return; }
+    const mine = c.jobs.filter((j) => j.production === production);
+    const j = mine[0];
+    if (!j) { el.innerHTML = ''; return stop(); }
+    const last = j.tail.filter((l) => l.trim()).slice(-1)[0] || '';
+    if (j.status === 'queued') {
+      const ahead = c.jobs.filter((x) => x.status === 'running' || (x.status === 'queued' && x.queuedAt < j.queuedAt)).length;
+      el.innerHTML = `<div class="status wait"><span class="spin"></span> <b>En cola.</b> ${c.paused ? 'La fábrica está <b>en pausa</b>: no se ejecutará hasta que la reanudes (Inicio → Reanudar).' : ahead ? `Hay ${ahead} trabajo(s) delante.` : 'Empieza en un momento.'}</div>`;
+    } else if (j.status === 'running') {
+      el.innerHTML = `<div class="status wait"><span class="spin"></span> <b>Ejecutándose…</b><div class="small muted">${esc(last)}</div></div>`;
+    } else {
+      stop();
+      const ok = j.status === 'done';
+      el.innerHTML = `<div class="status ${ok ? 'ok' : 'err'}"><b>${esc(ok ? doneMsg : JOB_TXT[j.status] || j.status)}</b>${ok ? '' : `<div class="log">${j.tail.slice(-12).map((l) => `<div>${esc(l)}</div>`).join('')}</div>`}</div>`;
+      if (onDone) onDone(j);
+    }
+  };
+  el.innerHTML = '<div class="status wait"><span class="spin"></span> Enviando…</div>';
+  tick();
+  timer = setInterval(() => document.visibilityState === 'visible' && tick(), 3000);
+  return stop;
+}
+
+/** Botón que envió un formulario (SubmitEvent.submitter no existe en Safari anterior a iOS 15.4). */
+const submitter = (e) => e.submitter || e.currentTarget.querySelector('button:not([type="button"])');
+
 /** Ejecuta una acción de un botón con estado «ocupado» y aviso del resultado. */
 async function act(btn, fn, okMsg) {
+  if (btn && btn.disabled) return undefined; // segundo toque mientras la primera petición sigue en curso
   if (btn) btn.disabled = true;
   try {
     const r = await fn();
@@ -173,7 +239,7 @@ function renderLogin() {
   </form>`;
   $('#f-login').onsubmit = async (e) => {
     e.preventDefault();
-    const b = e.submitter;
+    const b = submitter(e);
     await act(b, async () => {
       await login($('#tok').value.trim());
       router();
@@ -364,12 +430,12 @@ async function viewProduction(id) {
   on('#b-editorial', (b) => act(b, () => post(`/api/productions/${id}/approve`, { what: 'editorial', note: $('#e-note').value.trim() || undefined, by: $('#e-by').value.trim(), confirm: $('#e-conf').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Guion aprobado; la producción continúa.').then((r) => r && router()));
   on('#b-retry', (b) => act(b, () => post(`/api/productions/${id}/run`, {}), 'En cola.').then((r) => r && router()));
   on('#b-repeat', (b) => act(b, () => post(`/api/productions/${id}/allow-repeat`, { by: $('#r-by').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Variación autorizada; la producción continúa.').then((r) => r && router()));
-  on('#b-from', (b) => confirm(`¿Rehacer ${id} desde «${d.labels[$('#rf-stage').value]}»?`) && act(b, () => post(`/api/productions/${id}/run`, { from: $('#rf-stage').value, force: true }), 'En cola.').then((r) => r && router()));
+  on('#b-from', async (b) => (await ask(`¿Rehacer ${id} desde «${d.labels[$('#rf-stage').value]}»?`, 'Rehacer')) && act(b, () => post(`/api/productions/${id}/run`, { from: $('#rf-stage').value, force: true }), 'En cola.').then((r) => r && router()));
   on('#b-revise', (b) => act(b, () => post(`/api/productions/${id}/revise`, { notes: $('#r-notes').value }), 'Corrección enviada al guionista.').then((r) => r && router()));
   on('#b-reject', (b) => act(b, () => post(`/api/productions/${id}/reject`, { reason: $('#x-reason').value, confirm: $('#x-conf').value.trim() }), 'Episodio rechazado.').then((r) => r && router()));
   $$('.f-published').forEach((f) => (f.onsubmit = (e) => {
     e.preventDefault();
-    act(e.submitter, () => post(`/api/productions/${id}/published`, { platform: f.dataset.platform, url: f.url.value }), 'Publicación registrada.');
+    act(submitter(e), () => post(`/api/productions/${id}/published`, { platform: f.dataset.platform, url: f.url.value }), 'Publicación registrada.');
   }));
 
   if (busy || cur?.status === 'running')
@@ -388,10 +454,10 @@ function renderJobs(el, jobs, open) {
         ${j.status === 'running' ? `<div class="row" style="margin:6px 0"><button class="btn small danger" data-stop="${esc(j.id)}">Detener</button></div>` : j.status === 'queued' ? `<div class="row" style="margin:6px 0"><button class="btn small ghost" data-stop="${esc(j.id)}">Quitar de la cola</button></div>` : ''}
         <div class="log">${j.tail.slice(-60).map((l) => `<div class="${/✖|error|Error/.test(l) ? 'error' : /⚠|aviso/i.test(l) ? 'warn' : ''}">${esc(l)}</div>`).join('') || '<div>(sin salida todavía)</div>'}</div></details>`).join('')
     : empty('Sin trabajos en esta sesión del servidor.');
-  $$('[data-stop]', el).forEach((b) => (b.onclick = (e) => {
+  $$('[data-stop]', el).forEach((b) => (b.onclick = async (e) => {
     e.preventDefault();
     const running = b.classList.contains('danger');
-    if (running && !confirm('¿Detener este trabajo ahora? La etapa interrumpida se repetirá al continuar; el audio ya generado queda en caché.')) return;
+    if (running && !(await ask('¿Detener este trabajo ahora? La etapa interrumpida se repetirá al continuar; el audio ya generado queda en caché.', 'Detener'))) return;
     act(b, () => post(`/api/jobs/${b.dataset.stop}/stop`, { confirm: running ? 'DETENER' : undefined }), running ? 'Trabajo detenido.' : 'Quitado de la cola.').then((r) => r && router());
   }));
 }
@@ -544,7 +610,7 @@ async function viewProduce() {
     const lvl = { repetida: ['failed', 'Repetida: se parece demasiado a algo existente. La producción se detendría antes de escribir.'], parecida: ['waiting', 'Parecida: conviene darle un giro distinto.'], nueva: ['done', 'Nueva: no se parece a guiones, ideas en cola ni episodios planificados.'] }[r.level];
     $('#i-check').innerHTML = `<div class="note small"><span class="chip ${lvl[0]}">${esc(r.level)}</span> ${esc(lvl[1])}${r.matches.length ? `<ul>${r.matches.slice(0, 4).map((m) => `<li>${fmt(m.score * 100)} % · ${esc(m.kind)} ${esc(m.against)}: «${esc(m.text.slice(0, 120))}»</li>`).join('')}</ul>` : ''}</div>`;
   });
-  $('#b-batch').onclick = (e) => confirm(`¿Lanzar un lote de ${count} videos? Respeta los límites de gasto configurados.`) && act(e.currentTarget, () => post('/api/batch', { count }), 'Lote en cola.').then((r) => r && router());
+  $('#b-batch').onclick = async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; const ok = await ask(`¿Lanzar un lote de ${count} videos? Respeta los límites de gasto configurados.`, 'Lanzar lote'); b.disabled = false; return ok && act(b, () => post('/api/batch', { count }), 'Lote en cola.').then((r) => r && router()); };
 
   $('#f-sched').onsubmit = (e) => {
     e.preventDefault();
@@ -559,12 +625,12 @@ async function viewProduce() {
       platforms: $$('input[name=pf]:checked', f).map((x) => x.value),
       budget: { maxCreditsPerEpisode: Number(f.perEp.value), maxCreditsPerDay: Number(f.perDayCr.value), maxCreditsPerMonth: Number(f.perMonthCr.value) },
     };
-    act(e.submitter, () => put('/api/schedule', { schedule, by: f.by.value, confirm: f.confirm.value.trim() }), 'Calendario guardado.').then((r) => r && router());
+    act(submitter(e), () => put('/api/schedule', { schedule, by: f.by.value, confirm: f.confirm.value.trim() }), 'Calendario guardado.').then((r) => r && router());
   };
   $('#f-writer').onsubmit = (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    act(e.submitter, () => put('/api/writer', { model: f.model.value, maxUsdPerDay: Number(f.maxUsdPerDay.value), maxUsdPerMonth: Number(f.maxUsdPerMonth.value), maxUsdPerScript: Number(f.maxUsdPerScript.value), by: f.by.value, confirm: f.confirm.value.trim() }), 'Límites del guionista guardados.').then((r) => r && router());
+    act(submitter(e), () => put('/api/writer', { model: f.model.value, maxUsdPerDay: Number(f.maxUsdPerDay.value), maxUsdPerMonth: Number(f.maxUsdPerMonth.value), maxUsdPerScript: Number(f.maxUsdPerScript.value), by: f.by.value, confirm: f.confirm.value.trim() }), 'Límites del guionista guardados.').then((r) => r && router());
   };
   setPoll(async () => renderJobs($('#jobs'), await api('/api/jobs')));
 }
@@ -597,7 +663,7 @@ async function viewSeries() {
     $('#f-ns').onsubmit = (e) => {
       e.preventDefault();
       const f = e.currentTarget;
-      act(e.submitter, () => post('/api/series', { id: f.id.value.trim(), title: f.title.value.trim(), subtitle: f.subtitle.value.trim() || undefined, genre: f.genre.value, look: f.look.value, channel: f.channel.value, narratorVoice: f.narratorVoice.value, by: f.by.value }), 'Serie creada.').then((r) => r && (location.hash = '#/series/' + r.series));
+      act(submitter(e), () => post('/api/series', { id: f.id.value.trim(), title: f.title.value.trim(), subtitle: f.subtitle.value.trim() || undefined, genre: f.genre.value, look: f.look.value, channel: f.channel.value, narratorVoice: f.narratorVoice.value, by: f.by.value }), 'Serie creada.').then((r) => r && (location.hash = '#/series/' + r.series));
     };
   });
 }
@@ -653,7 +719,7 @@ async function viewSeriesDetail(id) {
 
   $$('.f-vote').forEach((f) => (f.onsubmit = (e) => {
     e.preventDefault();
-    act(e.submitter, () => post(`/api/continuity/${id}/vote`, { episode: f.dataset.ep, winner: f.winner.value, source: f.source.value, tally: f.tally.value || undefined, note: f.note.value || undefined, by: f.by.value }), 'Registrado: el próximo guion continuará esa opción.').then((r) => r && router());
+    act(submitter(e), () => post(`/api/continuity/${id}/vote`, { episode: f.dataset.ep, winner: f.winner.value, source: f.source.value, tally: f.tally.value || undefined, note: f.note.value || undefined, by: f.by.value }), 'Registrado: el próximo guion continuará esa opción.').then((r) => r && router());
   }));
   bindProduce();
   api('/api/genres').then((o) => {
@@ -665,7 +731,7 @@ async function viewSeriesDetail(id) {
   $('#f-ident').onsubmit = (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    act(e.submitter, () => put('/api/series/' + id, { title: f.title.value.trim() || undefined, subtitle: f.subtitle.value.trim(), genre: f.genre.value || undefined, look: f.look.value || undefined, by: f.by.value }), 'Identidad guardada.').then((r) => r && router());
+    act(submitter(e), () => put('/api/series/' + id, { title: f.title.value.trim() || undefined, subtitle: f.subtitle.value.trim(), genre: f.genre.value || undefined, look: f.look.value || undefined, by: f.by.value }), 'Identidad guardada.').then((r) => r && router());
   };
   if ($('#bible')) $('#bible').addEventListener('toggle', async () => {
     if ($('#bible-text').dataset.loaded) return;
@@ -679,8 +745,12 @@ async function viewSeriesDetail(id) {
 // Estudio narrativo: guion completo, crítico, correcciones, memoria y agentes
 // ---------------------------------------------------------------------------
 function bindProduce(root = view) {
-  $$('[data-produce]', root).forEach((b) => (b.onclick = () => {
-    if (!confirm('¿Producir video con este guion? Se reutiliza tal cual (no se vuelve a escribir ni a cobrar). La producción se detendrá antes de gastar en audio hasta que lo apruebes.')) return;
+  $$('[data-produce]', root).forEach((b) => (b.onclick = async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    const ok = await ask('¿Producir video con este guion? Se reutiliza tal cual (no se vuelve a escribir ni a cobrar). La producción se detendrá antes de gastar en audio hasta que lo apruebes.', 'Producir video');
+    b.disabled = false;
+    if (!ok) return;
     act(b, () => post('/api/script/produce', { path: b.dataset.produce }), 'Producción creada con el guion existente.').then((r) => r && (location.hash = '#/produccion/' + r.id));
   }));
 }
@@ -717,6 +787,7 @@ async function viewScript(series, base) {
   const last = d.critiques[0];
   const p = d.production;
   const runs = d.review.runs || [];
+  const frozenNow = p && (p.stages.audio === 'done' || p.approvals.publicacion);
   view.innerHTML = `
   <p class="small"><a href="#/series/${esc(series)}">← ${esc(series)}</a></p>
   <div class="row between"><h1>${esc(sc.number ?? '')}. ${esc(sc.workingTitle)}</h1>${last ? `<span class="chip ${VERDICT_CLS[last.verdict]}">${esc(last.total)}/100</span>` : '<span class="chip">sin evaluar</span>'}</div>
@@ -726,9 +797,10 @@ async function viewScript(series, base) {
     ${p ? `<p>Producción <a href="#/produccion/${esc(p.id)}">${esc(p.id)}</a> · ${esc(STATUS[p.status] || p.status)} · revisión narrativa: ${esc(STAGE_ST[p.stages.review] || p.stages.review || '—')}${p.approvals.editorial ? ' · aprobación editorial de ' + esc(p.approvals.editorial.by) : ''}</p>` : '<p>Este guion todavía no tiene producción.</p>'}
     <div class="row">
       ${p ? '' : `<button class="btn" data-produce="${esc(file)}">Producir video</button>`}
-      <button class="btn ghost" id="b-crit" ${d.agents.critic ? '' : 'title="Crítico desactivado: solo verás las comprobaciones gratuitas"'}>Evaluar con el crítico</button>
-      <button class="btn ghost" id="b-rev">Revisar y corregir</button>
+      <button type="button" class="btn ghost" id="b-crit" ${d.agents.critic ? '' : 'title="Crítico desactivado: solo verás las comprobaciones gratuitas"'}>Evaluar con el crítico</button>
+      <button type="button" class="btn ghost" id="b-rev">Revisar y corregir</button>
     </div>
+    <div id="s-status" aria-live="polite"></div>
     <p class="small muted">«Producir video» reutiliza este guion sin volver a escribirlo. El crítico y las correcciones gastan USD solo si están activados en <a href="#/agentes">Agentes</a> (${d.agents.critic ? 'crítico activado' : 'crítico desactivado'}, ${d.agents.corrector ? 'correcciones activadas' : 'correcciones desactivadas'}). Una evaluación ya pagada se reutiliza de la caché.</p>
   </div>
   <div id="s-jobs"></div>
@@ -747,8 +819,9 @@ async function viewScript(series, base) {
 
   <h2>Historial de correcciones</h2>
   ${runs.length ? runs.slice().reverse().map((r) => `<div class="card small"><div class="row between"><b>${when(r.at)}</b><span class="chip ${r.outcome === 'aprobado' ? 'done' : 'waiting'}">${esc(OUTCOME[r.outcome] || r.outcome)}</span></div>
-      <p>${esc(r.note)}</p><ol>${r.cycles.map((c) => `<li>Versión <span class="mono">${esc(c.version.split('/').pop())}</span>: ${c.critique ? `${esc(c.critique.total)}/100 (${esc(VERDICT[c.critique.verdict])}${c.critique.cached ? ', caché' : ''})` : esc(c.skipped || 'sin evaluar')}${c.correction ? ` → corrección ${c.correction.ok ? 'aplicada' : 'fallida'} ($${fmt(c.correction.usd, 4)})` : ''}</li>`).join('')}</ol></div>`).join('') : empty('Sin revisiones todavía.')}
-  ${d.versions.length ? `<details class="card"><summary>Versiones archivadas (${d.versions.length})</summary><ul class="small">${d.versions.map((v) => `<li class="mono">v${v.n} · ${esc(v.tag || '')} · ${when(v.at)}</li>`).join('')}</ul></details>` : ''}
+      <p>${esc(r.note)}</p><ol>${r.cycles.map(cycleRow).join('')}</ol></div>`).join('') : empty('Sin revisiones todavía.')}
+  ${issuesSection(d.review.issues || [])}
+  ${versionsSection(d.versions, frozenNow)}
 
   <h2>Guion completo</h2>
   <div class="card small"><b>Estructura</b><ul>${Object.entries(sc.structure || {}).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v)}</li>`).join('')}</ul></div>
@@ -759,21 +832,95 @@ async function viewScript(series, base) {
   bindProduce();
   $$('.f-claim').forEach((f) => (f.onsubmit = (e) => {
     e.preventDefault();
-    act(e.submitter, () => post('/api/script/claim-verify', { path: file, id: f.dataset.id, by: f.by.value, note: f.note.value || undefined }), 'Afirmación marcada como verificada.').then((r) => r && router());
+    act(submitter(e), () => post('/api/script/claim-verify', { path: file, id: f.dataset.id, by: f.by.value, note: f.note.value || undefined }), 'Afirmación marcada como verificada.').then((r) => r && router());
   }));
   const jobsBox = $('#s-jobs');
+  const statusBox = $('#s-status');
+  const btns = [$('#b-crit'), $('#b-rev'), ...$$('[data-restore]')];
+  const lock = (on) => btns.forEach((b) => b && (b.disabled = on));
+  const follow = (prod, msg) => {
+    lock(true);
+    watchJob(statusBox, prod, { doneMsg: msg, onDone: (j) => { lock(false); if (j.status === 'done') setTimeout(router, 1200); } });
+  };
+  // Trabajo ya en marcha con este guion (p. ej. tras recargar): se muestra su estado y no se duplica.
+  api('/api/control').then((c) => {
+    const j = c.jobs.find((x) => (x.status === 'queued' || x.status === 'running') && [`critica-${base}`, `revision-${base}`, p?.id].includes(x.production));
+    if (j) follow(j.production, 'Terminado.');
+  }).catch(() => {});
+  const start = async (b, url, prod, question, okText, msg) => {
+    if (b.disabled) return;
+    lock(true);
+    if (question && !(await ask(question, okText))) return lock(false);
+    statusBox.innerHTML = '<div class="status wait"><span class="spin"></span> Enviando…</div>';
+    try {
+      const r = await post(url, { path: file });
+      follow(r.production || prod, msg);
+    } catch (err) {
+      if (/ya está en la cola/.test(err.message)) follow(prod, msg);
+      else { statusBox.innerHTML = `<div class="status err"><b>No se pudo encolar:</b> ${esc(err.message)}</div>`; lock(false); }
+    }
+  };
+  $('#b-crit').onclick = (e) => start(e.currentTarget, '/api/script/critique', `critica-${base}`,
+    d.agents.critic ? 'El crítico usa la API de Anthropic y gasta del presupuesto compartido de agentes (si este guion ya se evaluó tal cual, sale de la caché sin pagar). ¿Continuar?' : null,
+    'Evaluar', 'Evaluación terminada.');
+  const frozen = frozenNow;
+  $('#b-rev').onclick = (e) => start(e.currentTarget, '/api/script/review', p && !frozen ? p.id : `revision-${base}`,
+    frozen ? 'Este episodio ya tiene audio o está aprobado: solo se evalúa, el guion no se modifica. ¿Continuar?' : p ? 'Se ejecuta la etapa de revisión de la producción. Primero corren las comprobaciones gratuitas; el crítico y el corrector solo gastan si están activados. Si el corrector cambia el guion, las etapas posteriores se rehacen (el audio vuelve a pedir aprobación). ¿Continuar?' : 'Primero corren las comprobaciones gratuitas; después el crítico y el corrector (solo si están activados, hasta el máximo de ciclos configurado). ¿Continuar?',
+    'Revisar', 'Revisión terminada.');
+  $$('[data-restore]').forEach((b) => (b.onclick = async () => {
+    const by = $('#v-by')?.value.trim() || '';
+    if (by.length < 2) { statusBox.innerHTML = '<div class="status err">Escribe tu nombre en «Versiones» antes de recuperar una versión.</div>'; $('#v-by')?.focus(); return; }
+    lock(true);
+    if (!(await ask(`¿Recuperar la versión v${b.dataset.n}? La versión actual se archiva (no se pierde)${p ? ' y la producción vuelve a la revisión: se anulan las aprobaciones de presupuesto y editorial' : ''}. No cuesta nada.`, 'Recuperar'))) return lock(false);
+    try {
+      await post('/api/script/restore', { path: file, version: b.dataset.restore, by });
+      toast(`Versión v${b.dataset.n} recuperada.`);
+      router();
+    } catch (err) {
+      statusBox.innerHTML = `<div class="status err"><b>No se pudo recuperar:</b> ${esc(err.message)}</div>`;
+      lock(false);
+    }
+  }));
   const watch = async () => {
     const all = await api('/api/jobs');
     const mine = all.filter((j) => j.production === `critica-${base}` || j.production === `revision-${base}` || (p && j.production === p.id));
     if (!mine.length) { jobsBox.innerHTML = ''; return; }
-    renderJobs(jobsBox, mine, true);
-    if (!mine.some((j) => j.status === 'queued' || j.status === 'running')) { clearInterval(poll); if (mine.length && jobsBox.dataset.was === '1') router(); }
-    else jobsBox.dataset.was = '1';
+    renderJobs(jobsBox, mine, false);
   };
-  $('#b-crit').onclick = (e) => act(e.currentTarget, () => post('/api/script/critique', { path: file }), 'Crítico en cola.').then((r) => r && (watch(), setPoll(watch, 3000)));
-  const frozen = p && (p.stages.audio === 'done' || p.approvals.publicacion);
-  $('#b-rev').onclick = (e) => confirm(frozen ? 'Este episodio ya tiene audio o está aprobado: solo se evalúa, el guion no se modifica. ¿Continuar?' : p ? 'Se ejecuta la etapa de revisión de la producción. Si el corrector cambia el guion, las etapas posteriores se rehacen (el audio vuelve a pedir aprobación). ¿Continuar?' : '¿Evaluar y corregir automáticamente (máx. de ciclos configurado)?') && act(e.currentTarget, () => post('/api/script/review', { path: file }), 'Revisión en cola.').then((r) => r && (watch(), setPoll(watch, 3000)));
   watch();
+}
+
+function cycleRow(c) {
+  const v = `<span class="mono">${esc(c.version.split('/').pop())}</span>`;
+  const free = c.free ? ` <span class="muted">(gratis: ${c.free.blocking} bloqueante(s), ${c.free.major} importante(s))</span>` : '';
+  const crit = c.critique ? `${esc(c.critique.total)}/100 (${esc(VERDICT[c.critique.verdict])}${c.critique.cached ? ', caché' : ''})` : esc(c.skipped || 'sin evaluar');
+  const restored = c.restored ? `<br><span class="chip waiting">volvió a ${esc(c.restored.version.split('/').pop())} (${esc(c.restored.total)}/100)</span> ${esc(c.restored.reason)}` : '';
+  const k = c.correction;
+  const corr = k ? `<br>→ corrección ${k.ok ? 'aplicada' : 'fallida'} en ${k.attempts} intento(s) ($${fmt(k.usd, 4)})${k.from ? ` desde ${esc(k.from.split('/').pop())}` : ''}${!k.ok && k.errors?.length ? `<br><span class="muted">${esc(k.errors.slice(0, 3).join(' · '))}</span>` : ''}${k.attemptErrors?.length ? `<details><summary>Intentos rechazados (${k.attemptErrors.length})</summary><ol>${k.attemptErrors.map((e) => `<li>${esc(e.slice(0, 4).join(' · '))}${e.length > 4 ? ` (+${e.length - 4})` : ''}</li>`).join('')}</ol></details>` : ''}` : '';
+  return `<li>Versión ${v}: ${crit}${free}${restored}${corr}</li>`;
+}
+
+const ISSUE_ST = { pendiente: 'pendiente', resuelto: 'resuelto' };
+function issuesSection(issues) {
+  if (!issues.length) return '';
+  const open = issues.filter((i) => i.status === 'pendiente').length;
+  return `<h2>Seguimiento de hallazgos</h2><div class="card small">
+    <p>${open} pendiente(s) · ${issues.length - open} resuelto(s). «Resuelto» exige evidencia: del crítico o de la comprobación automática que ya no lo detecta. Lo que el corrector dice haber cambiado no cuenta hasta la evaluación siguiente.</p>
+    <div class="scroll"><table><tr><th>Id</th><th>Estado</th><th>Problema</th><th>Corrección aplicada</th><th>Evidencia</th></tr>
+    ${issues.map((i) => `<tr><td class="mono">${esc(i.id)}<br><span class="chip ${SEV_CLS[i.severity] || ''}">${esc(SEV[i.severity] || i.severity)}</span><br><span class="muted">${i.source === 'critico' ? 'crítico' : 'automático'}</span></td>
+      <td><span class="chip ${i.status === 'resuelto' ? 'done' : 'waiting'}">${esc(ISSUE_ST[i.status] || i.status)}</span>${i.reopened ? `<br><span class="muted">reapareció ${i.reopened}×</span>` : ''}</td>
+      <td><b>${esc(i.type)}</b>${i.scenes?.length ? ` <span class="muted">(${esc(i.scenes.join(', '))})</span>` : ''}<br>${esc(i.problem)}${i.proposedFix ? `<br><i>Propuesta:</i> ${esc(i.proposedFix)}` : ''}</td>
+      <td>${i.appliedFix ? esc(i.appliedFix) + (i.appliedIn ? `<br><span class="muted mono">${esc(i.appliedIn.split('/').pop())}</span>` : '') : '—'}</td>
+      <td>${i.evidence ? esc(i.evidence) : '—'}</td></tr>`).join('')}</table></div></div>`;
+}
+
+function versionsSection(versions, frozen) {
+  if (!versions.length) return '';
+  const best = versions.filter((v) => v.critique && !v.critique.blocking).sort((a, b) => b.critique.total - a.critique.total)[0];
+  return `<details class="card" ${best ? 'open' : ''}><summary>Versiones archivadas (${versions.length})</summary>
+    <p class="small muted">Cada corrección archiva la versión anterior. Recuperar una versión es gratis: su evaluación sale de la caché del crítico.${frozen ? ' Este episodio ya tiene audio o está aprobado: no se puede cambiar su guion.' : ''}</p>
+    ${frozen ? '' : '<div class="row"><input id="v-by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /></div>'}
+    <ul class="small">${versions.map((v) => `<li><span class="mono">v${v.n}</span> · ${esc(v.tag || '')} · ${when(v.at)}${v.critique ? ` · <b>${esc(v.critique.total)}/100</b>${v.critique.blocking ? ` <span class="chip failed">${v.critique.blocking} bloqueante(s)</span>` : ''}` : ''}${best && best.n === v.n ? ' <span class="chip done">mejor evaluada</span>' : ''}${v.restoredBy ? ` <span class="muted">(recuperada por ${esc(v.restoredBy)})</span>` : ''}${frozen ? '' : ` <button type="button" class="btn small ghost" data-restore="${esc(v.file)}" data-n="${v.n}">Recuperar</button>`}</li>`).join('')}</ul></details>`;
 }
 
 function avSection(av) {
@@ -841,7 +988,8 @@ async function viewSeason(series) {
       <p class="small">${d.director.enabled ? 'El director creativo propone un borrador con la API (gasta del presupuesto compartido de agentes).' : '<span class="chip waiting">director desactivado</span> Actívalo en <a href="#/agentes">Agentes</a> para que proponga un plan, o escribe uno a mano abajo (gratis).'}</p>
       <div class="two"><div><label>Temporada</label><input name="season" type="number" min="1" max="20" value="${(d.plans[0]?.plan.season ?? 0) + (d.plans.some((x) => x.plan.status === 'approved') ? 1 : d.plans.length ? 0 : 1)}" /></div><div><label>Episodios</label><input name="episodes" type="number" min="2" max="20" value="6" /></div></div>
       <label>Idea para la temporada (opcional)</label><textarea name="idea"></textarea>
-      <div class="row" style="margin-top:8px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small" ${d.director.enabled ? '' : 'disabled'}>Pedir borrador al director</button><button type="button" class="btn small ghost" id="b-manual">Empezar a mano</button></div>
+      <div class="row" style="margin-top:8px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button type="button" class="btn small" id="b-draft" ${d.director.enabled ? '' : 'disabled aria-disabled="true"'}>Pedir borrador al director</button><button type="button" class="btn small ghost" id="b-manual">Empezar a mano</button></div>
+      <div id="draft-status" aria-live="polite"></div>
     </form>
   </div>
   <div id="p-jobs"></div>
@@ -858,13 +1006,13 @@ async function viewSeason(series) {
   </div>`;
   $$('.f-plan-ok').forEach((f) => (f.onsubmit = (e) => {
     e.preventDefault();
-    act(e.submitter, () => post(`/api/series/${series}/plans/${f.dataset.season}/approve`, { by: f.by.value, note: f.note.value || undefined }), 'Plan aprobado.').then((r) => r && router());
+    act(submitter(e), () => post(`/api/series/${series}/plans/${f.dataset.season}/approve`, { by: f.by.value, note: f.note.value || undefined }), 'Plan aprobado.').then((r) => r && router());
   }));
   $$('.f-plan-edit').forEach((f) => (f.onsubmit = (e) => {
     e.preventDefault();
     let plan;
     try { plan = JSON.parse(f.json.value); } catch (err) { toast('JSON inválido: ' + err.message, true); return; }
-    act(e.submitter, () => put(`/api/series/${series}/plans/${f.dataset.season}`, { plan, by: f.by.value }), 'Plan guardado como borrador.').then((r) => r && router());
+    act(submitter(e), () => put(`/api/series/${series}/plans/${f.dataset.season}`, { plan, by: f.by.value }), 'Plan guardado como borrador.').then((r) => r && router());
   }));
   $('#b-manual').onclick = (e) => {
     const f = $('#f-draft');
@@ -873,15 +1021,36 @@ async function viewSeason(series) {
     const plan = { title: 'Temporada ' + season, logline: f.idea.value.trim(), centralConflict: '', secondaryConflicts: [], characterArcs: [], rules: [], mysteries: [], episodes: Array.from({ length: n }, (_, k) => ({ number: k + 1, title: 'Episodio ' + (k + 1), purpose: '', newInformation: [], clues: [], reveals: [], consequences: [], status: 'planned' })) };
     act(e.currentTarget, () => put(`/api/series/${series}/plans/${season}`, { plan, by: f.by.value }), 'Plan vacío creado: complétalo en «Editar el plan».').then((r) => r && router());
   };
-  $('#f-draft').onsubmit = (e) => {
-    e.preventDefault();
-    const f = e.currentTarget;
-    if (!confirm('El director creativo usará la API de Anthropic y gastará del presupuesto compartido de agentes. ¿Continuar?')) return;
-    act(e.submitter, () => post(`/api/series/${series}/plans/draft`, { season: Number(f.season.value), episodes: Number(f.episodes.value), idea: f.idea.value || undefined, by: f.by.value }), 'Director en cola.').then((r) => r && setPoll(async () => {
-      const mine = (await api('/api/jobs')).filter((j) => j.production === 'plan-' + series);
-      renderJobs($('#p-jobs'), mine, true);
-      if (mine.length && !mine.some((j) => j.status === 'queued' || j.status === 'running')) { clearInterval(poll); router(); }
-    }, 3000));
+  const f = $('#f-draft');
+  f.onsubmit = (e) => e.preventDefault(); // nada se envía con «Intro»: solo con el botón
+  const draftBtn = $('#b-draft');
+  const statusEl = $('#draft-status');
+  const followDraft = () => {
+    draftBtn.disabled = true;
+    watchJob(statusEl, 'plan-' + series, {
+      doneMsg: 'Borrador listo: aparece en la lista de planes de arriba.',
+      onDone: (j) => { draftBtn.disabled = !d.director.enabled; if (j.status === 'done') setTimeout(router, 1500); },
+    });
+  };
+  // Si ya hay un borrador en marcha (p. ej. tras recargar la página), se muestra su estado.
+  api('/api/control').then((c) => { if (c.jobs.some((j) => j.production === 'plan-' + series && (j.status === 'queued' || j.status === 'running'))) followDraft(); }).catch(() => {});
+  draftBtn.onclick = async () => {
+    if (draftBtn.disabled) return;
+    const by = f.by.value.trim();
+    if (by.length < 2) { statusEl.innerHTML = '<div class="status err">Escribe tu nombre antes de pedir el borrador.</div>'; f.by.focus(); return; }
+    const season = Number(f.season.value), episodes = Number(f.episodes.value);
+    if (!(season >= 1 && season <= 20) || !(episodes >= 2 && episodes <= 20)) { statusEl.innerHTML = '<div class="status err">Temporada entre 1 y 20 y episodios entre 2 y 20.</div>'; return; }
+    draftBtn.disabled = true; // evita dobles toques mientras se confirma
+    if (!(await ask('El director creativo usará la API de Anthropic y gastará del presupuesto compartido de agentes. ¿Continuar?', 'Pedir borrador'))) { draftBtn.disabled = false; return; }
+    statusEl.innerHTML = '<div class="status wait"><span class="spin"></span> Enviando…</div>';
+    try {
+      await post(`/api/series/${series}/plans/draft`, { season, episodes, idea: f.idea.value.trim() || undefined, by });
+      followDraft();
+    } catch (err) {
+      // 409 = ya hay un borrador de esta serie en la cola: se muestra su estado en vez de duplicarlo.
+      if (/ya está en la cola/.test(err.message)) followDraft();
+      else { statusEl.innerHTML = `<div class="status err"><b>No se pudo pedir el borrador:</b> ${esc(err.message)}</div>`; draftBtn.disabled = false; }
+    }
   };
 }
 
@@ -925,7 +1094,7 @@ async function viewMemory(series) {
     else if (k === 'objects') Object.assign(fact, { name: text, location: 'sin especificar' });
     else if (k === 'issues') Object.assign(fact, { text, severity: 'major', state: 'open' });
     else fact.text = text;
-    act(e.submitter, () => post(`/api/series/${series}/memory`, { key: k, fact, by: f.by.value }), 'Hecho guardado en la memoria.').then((r) => r && router());
+    act(submitter(e), () => post(`/api/series/${series}/memory`, { key: k, fact, by: f.by.value }), 'Hecho guardado en la memoria.').then((r) => r && router());
   };
 }
 
@@ -962,7 +1131,7 @@ async function viewAgents() {
     e.preventDefault();
     const f = e.currentTarget;
     const config = { shared: { maxUsdPerDay: Number(f.day.value), maxUsdPerMonth: Number(f.month.value) }, review: { minScore: Number(f.min.value), maxCorrectionCycles: Number(f.cycles.value) }, agents: Object.fromEntries(d.paid.map((a) => [a, { ...c.agents[a], enabled: f[a + '-on'].checked, model: f[a + '-model'].value, maxUsdPerCall: Number(f[a + '-cap'].value) }])) };
-    act(e.submitter, () => put('/api/agents', { config, by: f.by.value, confirm: f.confirm.value.trim() }), 'Agentes guardados.').then((r) => r && router());
+    act(submitter(e), () => put('/api/agents', { config, by: f.by.value, confirm: f.confirm.value.trim() }), 'Agentes guardados.').then((r) => r && router());
   };
 }
 

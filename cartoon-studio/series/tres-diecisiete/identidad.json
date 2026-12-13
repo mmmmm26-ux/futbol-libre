@@ -1,0 +1,5 @@
+{
+  "_doc": "Identidad de la serie: se reutiliza a propósito y NO cuenta como repetición entre episodios (factory/lib/repetition.ts). Los demás sets (la mirilla), los estados, los objetos (la nota), las voces y las opciones de la decisión sí cuentan.",
+  "sets": ["apartment_night"],
+  "words": ["3:17", "tres y diecisiete", "madrugada"]
+}

@@ -193,3 +193,75 @@ Crear serie (id, título, género, look, canal y narrador del catálogo de voces
 8. **Ideas repetidas:** una producción automática cuya idea se parezca ≥ 55 % a un guion existente se detiene antes de escribir (no gasta). El lote sigue con las demás.
 9. **Archivos nuevos (etapa B):** `config/generos.json` (versionado), `series/<s>/temporadas/` (versionable) y `productions/<id>/direccion-audiovisual.json`. `cs actualizar` primero guarda en un commit local todo lo del servidor (series creadas allí, guiones como el ep02, memoria) y, si hay conflicto, ahora conserva la versión del servidor también en `series/*/series.json`, `series/*/scripts/`, `series/*/memoria/` y `series/*/temporadas/` (antes solo en productions, data, config y votos). Aun así, haz `cs respaldo` antes de actualizar.
 10. **Base de datos:** se añade `PRAGMA busy_timeout = 5000` (espera en vez de fallar con «database is locked» cuando el panel y la CLI escriben a la vez). No cambia el esquema.
+
+## V1.0: correcciones tras la prueba real en Hetzner
+
+Prueba real del usuario: el crítico puso al ep02 de 3:17 un 48/100. Con dos ciclos de corrección llegó a 57 (3 intentos, 0,422 USD) y a 59 (2 intentos, 0,233 USD). El botón «Pedir borrador al director» no respondía en Safari del iPhone. No tenemos el ep02 ni sus versiones (están solo en el servidor), así que el análisis sale del código y no de ese guion.
+
+### Por qué el corrector no resolvía lo que señalaba el crítico (análisis del código)
+1. **Modelo equivocado:** el ep01 de la misma serie se daba como referencia de formato «a imitar», lo que empujaba a repetir su situación. Ahora se marca como «solo formato, no repitas su situación».
+2. **Contexto desigual:** el corrector no veía los episodios anteriores completos y el crítico sí. Ahora los recibe completos.
+3. **Sin rendición de cuentas por hallazgo:** cada evaluación empezaba de cero y nadie comprobaba si lo señalado se había arreglado.
+4. **Correcciones que rompían otra cosa:** nada impedía añadir contradicciones, recursos inexistentes o volver a meter problemas ya resueltos, y cada una de esas versiones se pagaba al crítico.
+5. **Intentos perdidos por formato:** bloques ```json, comas finales, acciones con nombres que no existen. El error no decía cuáles eran válidos.
+6. **Posible causa de fondo, NO VERIFICADA:** si el ep02 resuelve la decisión del ep01, que no tiene votos, ninguna reescritura arregla eso. Hace falta registrar una decisión editorial humana (`factory vote <serie> <episodio> A|B --editorial --note "motivo"`) o un recuento real.
+
+### Qué cambió
+- **Seguimiento de hallazgos.** Cada hallazgo se registra en `revision-narrativa.json → issues` con: id (`c1…` del crítico, `a1…` automático), gravedad, escenas, problema, propuesta, corrección aplicada (lo que declara el corrector en `fixes`), evidencia, estado pendiente o resuelto, reapariciones e historial. Se consulta con `factory issues <guion>` y en la ficha del guion.
+  - Un hallazgo solo pasa a «resuelto» con evidencia: la del crítico (`previous: [{id, status, evidence}]`) o que la comprobación automática ya no lo detecte.
+  - Un bloqueante anterior que el crítico no confirme como resuelto **sigue bloqueando**: callar no equivale a aprobar.
+- **Comprobaciones gratuitas antes de pagar.** Con cualquier bloqueante gratuito no se llama al crítico; si el corrector está activo, corrige directamente. Esas comprobaciones son:
+  - memoria y canon;
+  - decisiones y consecuencias;
+  - repetición;
+  - director audiovisual;
+  - validador del episodio;
+  - compilación.
+- **Guardia del corrector.** Una corrección se rechaza, y no se paga al crítico por ella, si:
+  - deja algún bloqueante;
+  - añade un problema de un tipo que antes no tenía («NUEVO»);
+  - reintroduce uno ya resuelto;
+  - repite más que la versión anterior.
+  
+  Los motivos de cada intento rechazado quedan en `correction.attemptErrors`.
+- **Mejor versión.** Cada versión archivada guarda su evaluación. Si una corrección empeora la nota, la siguiente parte de la mejor versión, y al terminar queda la mejor. También se recupera a mano con `factory restore-version <guion> vN --by nombre` o con «Recuperar» en el panel. Es gratis: la evaluación sale de la caché. En una producción, reabre desde la revisión y anula las aprobaciones de presupuesto y editorial. Con el audio hecho, se rechaza.
+- **Menos intentos fallidos:** `parseDraft` repara los bloques ```json y las comas finales, y los errores de acción, expresión, efecto de voz, transición y overlay indican las opciones válidas.
+- **Votos:**
+  - Si un personaje o un texto habla de votos («votaron», «la mayoría eligió», «ganó la opción»…) sin un recuento real del público, se marca `voto_inventado` (bloqueante). Una decisión editorial no es un voto.
+  - Los episodios hechos a mano ya no pierden el origen del voto.
+- **Consecuencias de las decisiones:**
+  - `decisionConsequences` (una consecuencia por opción) es obligatoria cuando hay decisión. Se marcan `decision_sin_consecuencias`, `consecuencias_equivalentes` y `opciones_equivalentes`.
+  - El episodio siguiente debe reflejar la consecuencia de la opción elegida; si no, `consecuencia_ignorada`.
+- **Identidad de la serie:** reutilizar el reparto, el título, el set base y el formato A/B ya no cuenta como repetición. Se declara en `series/<s>/identidad.json` (3:17: `apartment_night`, «3:17», «madrugada»). El crítico la recibe con la indicación de no penalizarla. Repetir la situación (mirilla, voces, la misma decisión) sí sigue contando.
+- **No cambia:** el mínimo de 85 puntos, la rúbrica, el prompt de sistema del crítico, la regla de que un bloqueante impide aprobar, el máximo de 2 ciclos y las aprobaciones humanas.
+
+### Panel
+- **Sin `window.confirm`:** se sustituyó por un diálogo dentro de la página, porque en Safari del iPhone, sobre todo en la app añadida a la pantalla de inicio, puede no mostrarse. Tampoco depende de `SubmitEvent.submitter`, que no existe antes de iOS 15.4.
+- **«Pedir borrador al director»:**
+  - es un botón explícito, valida el nombre y pide confirmación;
+  - muestra un recuadro de estado: enviando; en cola (avisa si la fábrica está **en pausa**, que deja el trabajo esperando, o cuántos trabajos hay delante); ejecutándose con la última línea del log; terminado; o falló con el log;
+  - se bloquea mientras hay un trabajo y, al recargar, retoma el estado de un borrador en marcha;
+  - un 409 del servidor muestra el trabajo existente en vez de duplicarlo.
+- **Lo mismo en la ficha del guion** para «Evaluar con el crítico» (que ahora pide confirmación si el crítico está activo) y «Revisar y corregir».
+- **Ficha del guion:** seguimiento de hallazgos, versiones con nota, «mejor evaluada» y «Recuperar», e historial de ciclos con las comprobaciones gratuitas, los intentos rechazados y las versiones recuperadas.
+- `act()` ignora un segundo toque mientras la primera petición sigue en curso.
+- **Límite:** WebKit no está instalado en el entorno de desarrollo. Se probó con Chromium emulando un iPhone 13 (`tests/panel-movil.test.ts`), con la red interceptada para que nada se ejecute ni cueste. La prueba real en Safari queda para el usuario.
+
+### Prueba integral después de desplegar
+`sudo cs prueba` (o `factory prueba-integral --panel http://127.0.0.1:4310 [--tests]`). No gasta nada: fuerza `FACTORY_OFFLINE=1` y comprueba que `data/ledger.jsonl` no cambió. Hace:
+- doctor;
+- valida todos los episodios;
+- Doña Tere a 0 créditos;
+- comprobaciones gratuitas, seguimiento, última evaluación (de la caché) y mejor versión de **cada guion del servidor**, incluido el ep02;
+- rutas del panel, y que `app.js` no use `window.confirm`;
+- con `--tests`, además `npm test`.
+
+El informe queda en `data/logs/prueba-integral-*.md`. Un «aviso» en un guion significa que tiene problemas narrativos que la fábrica frenará antes del audio, no que la instalación falle.
+
+### Riesgos al actualizar el servidor (V1.0)
+1. **La caché del crítico de 3:17 deja de servir:** el contexto ahora incluye la identidad de la serie y los hallazgos anteriores. Volver a evaluar el ep02 cuesta una llamada más (≈ lo mismo que la evaluación inicial). En otras series sin `identidad.json`, el contexto cambia por el reparto y el título, así que también se paga una vez.
+2. **El ep01 de 3:17 muestra ahora `decision_sin_consecuencias` (importante, no bloqueante).** Su audio está hecho, así que no se modifica. Las consecuencias de A y B son una decisión editorial: escríbelas en `decisionConsequences` del ep01 o, mejor, regístralas al decidir la continuación.
+3. **El ep02 puede quedar bloqueado antes de pagar al crítico** por `voto_inventado` (si habla de votos que no hubo), `consecuencia_ignorada` o un recurso inexistente. Es intencional. Lo sabrás con `cs prueba` o `cs factory issues <ep02>`.
+4. **Formato nuevo:** las revisiones antiguas sin `issues` se siguen leyendo; el seguimiento empieza con la siguiente revisión. Archivos nuevos: `historial/*.memoria.json` y `series/tres-diecisiete/identidad.json`. La base de datos no cambia.
+5. **Presupuestos y claves:** no se tocan `config/agents.json`, `writer.json` ni `schedule.json`. `cs actualizar` conserva la versión del servidor si hay conflicto.
+6. **Antes de actualizar:** `cs respaldo`. **Después:** `cs prueba`.

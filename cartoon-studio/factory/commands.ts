@@ -371,7 +371,7 @@ command('continuity', 'continuity <serie> [--json]  Memoria de la serie: episodi
   const m = buildContinuity(args[0]);
   if (args.includes('--json')) console.log(JSON.stringify(m, null, 2));
   else {
-    for (const e of m.episodes) console.log(`Ep ${e.number} «${e.title}»${e.decision ? ` · decisión ${e.decision.options.map((o) => `${o.key}=${o.label}`).join(' / ')}` : ''}${e.vote ? ` · ganó ${e.vote.winner}` : e.decision ? ' · sin voto' : ''}`);
+    for (const e of m.episodes) console.log(`Ep ${e.number} «${e.title}»${e.decision ? ` · decisión ${e.decision.options.map((o) => `${o.key}=${o.label}`).join(' / ')}` : ''}${e.vote ? (e.vote.source === 'editorial' ? ` · decisión editorial ${e.vote.winner} (sin votos del público)` : ` · votos del público: ganó ${e.vote.winner}`) : e.decision ? ' · sin votos registrados' : ''}`);
     console.log(`Próximo: episodio ${m.next.number}. ${m.next.mustContinue ?? ''}`);
   }
   return 0;
@@ -516,6 +516,35 @@ command('review', 'review <guion.script.json> [--production id] [--no-correct]  
   return run.outcome === 'aprobado' ? 0 : 1;
 });
 
+command('issues', 'issues <guion.script.json> [--production id] [--json]  Seguimiento de hallazgos: problema, escenas, corrección aplicada, evidencia y estado.', async (args) => {
+  const { loadReview, listVersions } = await import('./lib/review');
+  const r = loadReview(args[0], flag(args, 'production'));
+  const issues = r.issues ?? [];
+  if (args.includes('--json')) {
+    console.log(JSON.stringify({ issues, versions: listVersions(args[0]) }, null, 2));
+    return 0;
+  }
+  if (!issues.length) console.log('Sin hallazgos con seguimiento (se crean al ejecutar «review»).');
+  for (const i of issues)
+    console.log(`${i.status === 'resuelto' ? '✓' : '•'} ${i.id} [${i.severity} · ${i.source}] ${i.scenes.join(',') || 'general'} — ${i.problem.slice(0, 200)}\n    corrección: ${i.appliedFix ?? '—'}\n    evidencia: ${i.evidence ?? '—'}${i.reopened ? `\n    reapareció ${i.reopened} vez/veces` : ''}`);
+  const v = listVersions(args[0]);
+  if (v.length) console.log(`\nVersiones: ${v.map((x) => `v${x.n}${x.critique ? ` ${x.critique.total}/100${x.critique.blocking ? ' (bloq.)' : ''}` : ''}`).join(' · ')}`);
+  return 0;
+});
+
+command('restore-version', 'restore-version <guion.script.json> <vN | ruta del historial> --by nombre  Recupera una versión archivada (guion y memoria); su evaluación sale de la caché.', async (args) => {
+  const { restoreScriptVersion, listVersions } = await import('./lib/review');
+  const want = args[1] ?? '';
+  const v = /^v?\d+$/.test(want) ? listVersions(args[0]).find((x) => x.n === Number(want.replace('v', '')))?.file : want;
+  if (!v) throw new Error(`No existe la versión ${want}.`);
+  const { listProductions, restoreVersionInProduction } = await import('./lib/production');
+  const file = path.relative(ROOT, path.resolve(args[0] ?? '')).split(path.sep).join('/');
+  const prod = listProductions().find((p) => p.files.script === file && !p.rejected);
+  const r = prod ? await restoreVersionInProduction(prod.id, v, flag(args, 'by') ?? '') : await restoreScriptVersion(args[0], v, flag(args, 'by') ?? '');
+  console.log(`Recuperada ${r.restored}. La versión que había quedó archivada en ${r.archivedCurrent}.${prod ? ` Producción ${prod.id}: etapas reabiertas desde la revisión.` : ''}`);
+  return 0;
+});
+
 command('produce-script', 'produce-script <guion.script.json> [--by nombre] [--run]  «Producir video» con un guion existente: crea (o reutiliza) su producción sin volver a escribirlo ni cobrar por ello.', async (args) => {
   const { productionForScript, runProduction } = await import('./lib/production');
   const { st, created } = productionForScript(args[0], flag(args, 'by') ?? 'cli');
@@ -650,4 +679,11 @@ command('agents', 'agents [--json]  Agentes de pago (director, crítico, correcc
   console.log(`Revisión: mínimo ${cfg.review.minScore}/100, máx. ${cfg.review.maxCorrectionCycles} ciclos de corrección.`);
   for (const a of PAID_AGENTS) console.log(`  ${AGENT_LABELS[a]}: ${cfg.agents[a].enabled ? 'activo' : 'desactivado'} · ${cfg.agents[a].model} · tope ${cfg.agents[a].maxUsdPerCall} USD/llamada · ${canSpend(a, cfg) ?? 'puede gastar'}`);
   return 0;
+});
+
+command('prueba-integral', 'prueba-integral [--panel http://127.0.0.1:4310] [--tests]  Prueba posterior al despliegue, sin gasto: doctor, episodios, estimación sin red, comprobaciones gratuitas de cada guion, rutas del panel y (con --tests) npm test. Informe en data/logs/.', async (args) => {
+  const { pruebaIntegral } = await import('./lib/prueba-integral');
+  const r = await pruebaIntegral({ panel: flag(args, 'panel'), tests: args.includes('--tests'), log: (m) => console.log(m) });
+  console.log(`\n${r.ok ? 'TODO CORRECTO' : 'HAY FALLOS'} · informe: ${r.file}`);
+  return r.ok ? 0 : 1;
 });

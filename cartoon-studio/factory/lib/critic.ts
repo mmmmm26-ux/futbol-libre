@@ -26,9 +26,10 @@ import { genreForPrompt, genreOf, retentionCheck } from './genres';
 import { factualCheck, needsFactual } from './factual';
 import { episodeDirectives } from './director';
 import { buildMemory, checkScriptAgainstMemory, loadDelta, memoryForPrompt, placeOfFx, type MemoryFinding } from './memory';
-import { repetitionAgainst, repetitionSummary, type RepetitionReport } from './repetition';
-import type { ScriptDef } from './script';
-import { readJson } from './validate';
+import { repetitionAgainst, repetitionSummary, seriesIdentity, type RepetitionReport } from './repetition';
+import { avReview } from './av-director';
+import { compileScript, checkScriptEditorial, type ScriptDef } from './script';
+import { readJson, validateEpisode } from './validate';
 
 export const RUBRIC_VERSION = 1;
 export const RUBRIC = [
@@ -70,6 +71,8 @@ export interface Critique {
   corrections: { scene: string; problem: string; proposal: string }[];
   strengths: string[];
   summary: string;
+  /** Estado que el crítico da a cada hallazgo anterior de este guion (seguimiento individual). */
+  followUp?: { id: string; status: 'resuelto' | 'pendiente'; evidence: string }[];
   verdict: 'aprobado' | 'corregir' | 'bloqueado';
   reasons: string[];
   minScore: number;
@@ -129,9 +132,11 @@ Reglas:
 Responde SOLO con un objeto JSON:
 {"scores": {"<criterio>": {"score": n, "evidence": ["..."]}}, "findings": [{"severity": "blocking|major|minor", "type": "contradiccion|logica|continuidad|identidad|revelacion_sin_pistas|repeticion|decision|psicologia|dialogo|veracidad|otro", "scenes": ["s1"], "evidence": "...", "conflictsWith": "...", "fix": "..."}], "corrections": [{"scene": "s1", "problem": "...", "proposal": "..."}], "strengths": ["..."], "summary": "2–4 frases"}`;
 
-interface ReviewContext { user: string; deterministic: MemoryFinding[]; repetition: RepetitionReport[]; previousIncluded: string[] }
+/** Hallazgo anterior todavía abierto, para que el crítico diga si quedó resuelto. */
+export interface OpenIssue { id: string; severity: 'blocking' | 'major' | 'minor'; scenes: string[]; problem: string }
+interface ReviewContext { user: string; /** El mismo contexto sin el bloque de seguimiento: clave de la caché. */ userBase: string; deterministic: MemoryFinding[]; repetition: RepetitionReport[]; previousIncluded: string[]; openIssues: OpenIssue[] }
 
-export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number } = {}): ReviewContext {
+export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number; openIssues?: OpenIssue[] } = {}): ReviewContext {
   const dir = path.join(ROOT, 'series', s.series);
   const series = fs.existsSync(path.join(dir, 'series.json')) ? readJson<SeriesDef>(path.join(dir, 'series.json')) : null;
   const bible = fs.existsSync(path.join(dir, 'biblia.md')) ? fs.readFileSync(path.join(dir, 'biblia.md'), 'utf8') : '(sin biblia)';
@@ -163,8 +168,13 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number }
       blocks.unshift(`# ${sc.id} — «${sc.workingTitle}» (RESUMEN: no cupo completo)\n${Object.entries(sc.structure).map(([k, v]) => `${k}: ${v}`).join('\n')}`);
     }
   }
+  const identity = seriesIdentity(s.series, series);
+  const open = opts.openIssues ?? [];
   const user = [
     `## SERIE ${s.series}\n### Biblia\n${bible}`,
+    identity.sets.length || identity.words.length
+      ? `## IDENTIDAD DE LA SERIE (reutilización intencionada: no la penalices como repetición)\nPersonajes y voces recurrentes: ${identity.words.join(', ') || '—'}. Escenarios base: ${identity.sets.join(', ') || '—'}. Penaliza solo la repetición de situaciones, giros, objetos clave, lugares desde donde suenan las voces y el contenido de las opciones de la decisión.`
+      : '',
     genreForPrompt(s.series),
     episodeDirectives(s.series, s.number ?? 1).text,
     needsFactual(s) ? `## REVISIÓN FACTUAL\nEste contenido afirma hechos. Evalúa por separado la veracidad: ¿cada afirmación está en "claims" con el tipo correcto? ¿Se presentan leyendas o hipótesis como hechos? No verifiques fuentes externas (no puedes): señala lo que falte.` : '',
@@ -172,8 +182,13 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number }
     `## EPISODIOS ANTERIORES (${previous.length})\n${blocks.join('\n\n') || '(ninguno: es el primer episodio)'}`,
     `## COMPROBACIONES AUTOMÁTICAS (deterministas; confírmalas o descártalas con evidencia)\n${deterministic.map((d) => `- [${d.severity}] ${d.code}: ${d.text}`).join('\n') || '- ninguna'}\n${repetition.map((r) => '- ' + repetitionSummary(r)).join('\n')}`,
     `## GUION A EVALUAR\n${scriptForReview(s, series)}`,
-  ].join('\n\n');
-  return { user, deterministic, repetition, previousIncluded: included };
+    '@@SEGUIMIENTO@@',
+    open.length
+      ? `## HALLAZGOS ANTERIORES DE ESTE GUION (seguimiento)\nVersiones anteriores de este guion tenían estos problemas. Para CADA uno indica en "previous" si está resuelto en esta versión, con evidencia concreta (escena y texto). Si sigue pendiente, márcalo "pendiente" en "previous" y NO lo repitas en "findings" (findings es solo para problemas nuevos).\n${open.map((o) => `- ${o.id} [${o.severity}] ${o.scenes.join(',') || 'general'}: ${o.problem}`).join('\n')}\nAñade al objeto JSON: "previous": [{"id": "c1", "status": "resuelto|pendiente", "evidence": "..."}]`
+      : '',
+  ].filter(Boolean);
+  const userBase = user.filter((x) => x !== '@@SEGUIMIENTO@@' && !x.startsWith('## HALLAZGOS ANTERIORES')).join('\n\n');
+  return { user: user.filter((x) => x !== '@@SEGUIMIENTO@@').join('\n\n'), userBase, deterministic, repetition, previousIncluded: included, openIssues: open };
 }
 
 // ---------------------------------------------------------------------------
@@ -185,9 +200,10 @@ interface RawCritique {
   corrections?: { scene?: string; problem?: string; proposal?: string }[];
   strengths?: string[];
   summary?: string;
+  previous?: { id?: string; status?: string; evidence?: string }[];
 }
 
-export function scoreCritique(raw: RawCritique, ctx: Pick<ReviewContext, 'deterministic' | 'repetition'>, minScore: number) {
+export function scoreCritique(raw: RawCritique, ctx: Pick<ReviewContext, 'deterministic' | 'repetition'> & { openIssues?: OpenIssue[] }, minScore: number) {
   const scores = {} as Critique['scores'];
   for (const r of RUBRIC) {
     const v = raw.scores?.[r.key];
@@ -207,7 +223,16 @@ export function scoreCritique(raw: RawCritique, ctx: Pick<ReviewContext, 'determ
     }));
   const missing = RUBRIC.filter((r) => !raw.scores?.[r.key]).map((r) => r.key);
   const reasons: string[] = [];
-  const blocking = [...findings.filter((f) => f.severity === 'blocking').map((f) => f.evidence), ...ctx.deterministic.filter((d) => d.severity === 'blocking').map((d) => d.text)];
+  // Seguimiento: estado de cada hallazgo anterior. Un bloqueante anterior que el crítico no declare
+  // resuelto (con evidencia) sigue bloqueando: no se aprueba por omisión.
+  const open = ctx.openIssues ?? [];
+  const followUp = open.map((o) => {
+    const r = (raw.previous ?? []).find((x) => x && String(x.id) === o.id);
+    const ok = r?.status === 'resuelto' && typeof r.evidence === 'string' && r.evidence.trim().length > 0;
+    return { id: o.id, status: ok ? ('resuelto' as const) : ('pendiente' as const), evidence: r?.evidence ? String(r.evidence) : 'El crítico no informó su estado: queda pendiente (sin verificar).' };
+  });
+  const stillBlocking = open.filter((o) => o.severity === 'blocking' && followUp.find((f) => f.id === o.id)?.status === 'pendiente');
+  const blocking = [...findings.filter((f) => f.severity === 'blocking').map((f) => f.evidence), ...ctx.deterministic.filter((d) => d.severity === 'blocking').map((d) => d.text), ...stillBlocking.map((o) => `${o.id} sigue pendiente: ${o.problem}`)];
   if (missing.length) reasons.push(`El crítico no puntuó: ${missing.join(', ')} (cuentan 0).`);
   let verdict: Critique['verdict'];
   if (blocking.length) {
@@ -229,8 +254,34 @@ export function scoreCritique(raw: RawCritique, ctx: Pick<ReviewContext, 'determ
     corrections: (raw.corrections ?? []).filter((c) => c && c.problem).map((c) => ({ scene: String(c.scene ?? ''), problem: String(c.problem), proposal: String(c.proposal ?? '') })).slice(0, 20),
     strengths: (raw.strengths ?? []).filter((x) => typeof x === 'string').slice(0, 8),
     summary: typeof raw.summary === 'string' ? raw.summary : '',
+    ...(open.length ? { followUp } : {}),
   };
 }
+
+/**
+ * Todas las comprobaciones gratuitas de un guion: memoria y continuidad, retención por género,
+ * revisión factual, repetición, director audiovisual (recursos que faltan) y compilación/validación.
+ * Se ejecutan SIEMPRE antes de pagar una evaluación: si hay bloqueantes, el crítico no se llama.
+ */
+export function freeChecks(s: ScriptDef, opts: { openIssues?: OpenIssue[] } = {}): { findings: MemoryFinding[]; repetition: RepetitionReport[]; ctx: ReviewContext } {
+  const ctx = buildCriticContext(s, opts);
+  const findings: MemoryFinding[] = [...ctx.deterministic];
+  const previous = loadScripts(s.series).filter((p) => p.id !== s.id && (p.number ?? 0) < (s.number ?? 1e9));
+  findings.push(...avReview(s, { previous }).findings.filter((f) => f.severity !== 'minor'));
+  const dir = path.join(ROOT, 'series', s.series);
+  try {
+    const series = readJson<SeriesDef>(path.join(dir, 'series.json'));
+    for (const e of checkScriptEditorial(s)) findings.push({ severity: 'blocking', code: 'guion_invalido', text: e });
+    const { episode } = compileScript(s, series);
+    for (const i of validateEpisode(series, episode, null).issues.filter((x) => x.severity === 'error')) findings.push({ severity: 'blocking', code: 'validacion', text: `${i.where ? i.where + ': ' : ''}${i.message}` });
+  } catch (e) {
+    findings.push({ severity: 'blocking', code: 'compilacion', text: `El guion no compila: ${(e as Error).message}` });
+  }
+  return { findings, repetition: ctx.repetition, ctx };
+}
+
+/** Clave estable de un hallazgo automático (sin números de escena: el corrector puede renumerarlas). */
+export const findingKey = (f: Pick<MemoryFinding, 'code' | 'text'>) => `${f.code}|${f.text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bs\d+\b|\d+([.,]\d+)?/g, '#').replace(/[^a-z#]+/g, ' ').trim().slice(0, 70)}`;
 
 export function listCritiques(series: string, scriptId: string): Critique[] {
   const dir = critiqueDir(series, scriptId);
@@ -261,15 +312,16 @@ export interface CritiqueRun { critique: Critique | null; skipped?: string; file
  * Evalúa un guion. Si el crítico no puede gastar (desactivado o sin presupuesto), devuelve
  * `skipped` con el motivo y las comprobaciones deterministas (gratis) igualmente.
  */
-export async function critiqueScript(scriptFile: string, opts: { production?: string; force?: boolean; log?: (m: string) => void } = {}): Promise<CritiqueRun & { deterministic: MemoryFinding[]; repetition: RepetitionReport[] }> {
+export async function critiqueScript(scriptFile: string, opts: { production?: string; force?: boolean; log?: (m: string) => void; openIssues?: OpenIssue[] } = {}): Promise<CritiqueRun & { deterministic: MemoryFinding[]; repetition: RepetitionReport[] }> {
   const log = opts.log ?? (() => {});
   const s = readJson<ScriptDef>(path.resolve(ROOT, scriptFile));
   const cfg = loadAgentsConfig();
   const a = cfg.agents.critic;
-  const ctx = buildCriticContext(s);
+  const ctx = buildCriticContext(s, { openIssues: opts.openIssues });
   const fixture = !!process.env.FACTORY_CRITIC_FIXTURE;
   const model = fixture ? 'fixture' : a.model;
-  const hash = crypto.createHash('sha256').update(JSON.stringify({ v: RUBRIC_VERSION, model, min: cfg.review.minScore, system: SYSTEM, user: ctx.user })).digest('hex').slice(0, 16);
+  // La caché depende del guion y su contexto, no de la lista de seguimiento: el mismo guion no se vuelve a pagar.
+  const hash = crypto.createHash('sha256').update(JSON.stringify({ v: RUBRIC_VERSION, model, min: cfg.review.minScore, system: SYSTEM, user: ctx.userBase })).digest('hex').slice(0, 16);
   const dir = critiqueDir(s.series, s.id);
   const file = path.join(dir, `${hash}.json`);
   if (!opts.force && fs.existsSync(file)) {

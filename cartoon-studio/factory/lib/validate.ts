@@ -120,7 +120,7 @@ export function validateEpisode(
     if (!l.text?.trim()) err(where, 'Texto vacío.');
     const tts = l.ttsText ?? l.text;
     if ((tts.match(/\[/g) ?? []).length !== (tts.match(/\]/g) ?? []).length) err(where, 'Corchetes de etiquetas desbalanceados en ttsText.');
-    if (l.fx && !fxSet.has(l.fx)) err(where, `Efecto de voz "${l.fx}" no existe.`);
+    if (l.fx && !fxSet.has(l.fx)) err(where, `Efecto de voz "${l.fx}" no existe (${cat.voiceFx.join(', ')}).`);
     if (l.tempo !== undefined && (l.tempo < 0.7 || l.tempo > 1.5)) warn(where, `tempo ${l.tempo} fuera del rango recomendado 0.7–1.5 (suena artificial).`);
     if (l.ttsText && spokenText(l.ttsText).replace(/[.,…]/g, '') !== spokenText(l.text).replace(/[.,…]/g, '') && /\d/.test(l.text) !== /\d/.test(l.ttsText))
       info(where, 'ttsText difiere del texto: los subtítulos mostrarán el texto hablado (ttsText sin etiquetas).');
@@ -168,8 +168,8 @@ export function validateEpisode(
         const iw = `${aw}.track[${i}]`;
         checkTime(`${iw}.at`, it.at);
         checkTime(`${iw}.until`, it.until);
-        if (it.action && !actionSet.has(it.action)) err(iw, `Acción "${it.action}" no existe.`);
-        if (it.expression && !exprSet.has(it.expression)) err(iw, `Expresión "${it.expression}" no existe.`);
+        if (it.action && !actionSet.has(it.action)) err(iw, `Acción "${it.action}" no existe (${[...actionSet].join(', ')}).`);
+        if (it.expression && !exprSet.has(it.expression)) err(iw, `Expresión "${it.expression}" no existe (${[...exprSet].join(', ')}).`);
         if (it.hold) {
           const name = it.hold.split('@')[0];
           if (!propSet.has(name as (typeof cat.props)[number])) err(iw, `Objeto "${name}" no existe (${cat.props.join(', ')}).`);
@@ -214,10 +214,10 @@ export function validateEpisode(
             warn(`${hw}.camera[${ci}]`, `El encuadre (${c.x}, ${c.y}, zoom ${c.zoom}) sale del set ${mod.id} (${mod.width}×${mod.height}): se verá fondo vacío.`);
         }
       }
-      for (const tr of [sh.transitionIn, sh.transitionOut]) if (tr && !cat.transitions.includes(tr.type as never)) err(hw, `Transición "${tr.type}" no existe.`);
+      for (const tr of [sh.transitionIn, sh.transitionOut]) if (tr && !cat.transitions.includes(tr.type as never)) err(hw, `Transición "${tr.type}" no existe (${cat.transitions.join(', ')}).`);
       if (sh.grade && !cat.grades.includes(sh.grade as never)) err(hw, `Etalonaje "${sh.grade}" no existe (${cat.grades.join(', ')}).`);
       for (const o of sh.overlays ?? []) {
-        if (!overlaySet.has(o.type)) err(hw, `Overlay "${o.type}" no existe.`);
+        if (!overlaySet.has(o.type)) err(hw, `Overlay "${o.type}" no existe (${[...overlaySet].join(', ')}).`);
         if (o.type === 'choice') usesChoice = true;
         checkTime(`${hw}.overlay.${o.type}.at`, o.at, ['scene', 'shot']);
         checkTime(`${hw}.overlay.${o.type}.until`, o.until, ['scene', 'shot']);

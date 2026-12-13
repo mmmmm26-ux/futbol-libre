@@ -63,6 +63,10 @@ case "$orden" in
   verificar)
     compose exec -T panel npx --no-install tsx factory/cli.ts doctor --online --panel http://127.0.0.1:4310
     ;;
+  prueba)
+    # Prueba integral sin gasto (V1.0). «cs prueba --tests» añade las pruebas automáticas.
+    compose exec -T panel npx --no-install tsx factory/cli.ts prueba-integral --panel http://127.0.0.1:4310 "$@"
+    ;;
   factory) compose exec -T panel npx --no-install tsx factory/cli.ts "$@" ;;
   actualizar)
     cd "$REPO"
@@ -132,6 +136,7 @@ Uso: sudo cs <orden>
   iniciar | detener | reiniciar
   logs [N]      últimas N líneas del panel
   verificar     diagnóstico completo (factory doctor), incluye las claves de API
+  prueba        prueba integral sin gasto tras actualizar (informe en data/logs/); --tests añade npm test
   actualizar    guarda el estado local, baja la versión nueva de la rama y reinicia
   respaldo      copia episodios, configuración, base de datos y videos a /opt/cartoon-studio/respaldos
   factory ...   ejecuta un comando de la fábrica (p. ej. sudo cs factory status)

@@ -244,13 +244,22 @@ test('corrección automática: aprueba en cuanto el crítico da ≥ 85 sin bloqu
   const { reviewAndCorrect } = await import('../factory/lib/review');
   const s = ep(5, (x) => (x.workingTitle = 'Mejora'));
   const file = writeScript(s, 'ep05.script.json');
-  process.env.FACTORY_CRITIC_FIXTURE = fixture('critic-pass', [critique(70, [{ severity: 'blocking', type: 'identidad', scenes: ['s7'], evidence: 'dos presencias con un hablante', fix: 'separar' }]), critique(91)]);
-  process.env.FACTORY_CORRECTOR_FIXTURE = fixture('corrector-pass', [JSON.stringify({ script: { ...s, workingTitle: 'Mejora corregida' } })]);
+  process.env.FACTORY_CRITIC_FIXTURE = fixture('critic-pass', [critique(70, [{ severity: 'blocking', type: 'identidad', scenes: ['s7'], evidence: 'dos presencias con un hablante', fix: 'separar' }]), { ...critique(91), previous: [{ id: 'c1', status: 'resuelto', evidence: 's7: la otra Lucía ya no habla desde el cuarto' }] }]);
+  process.env.FACTORY_CORRECTOR_FIXTURE = fixture('corrector-pass', [JSON.stringify({ script: { ...s, workingTitle: 'Mejora corregida' }, fixes: [{ id: 'c1', change: 'La voz del cuarto pasa a ser otro hablante', scenes: ['s7'] }] })]);
   try {
     const run = await reviewAndCorrect(file);
     assert.equal(run.outcome, 'aprobado');
     assert.equal(run.cycles[0].critique!.verdict, 'bloqueado');
     assert.equal(run.cycles[1].critique!.verdict, 'aprobado');
+    // Seguimiento individual: problema, escenas, corrección aplicada, evidencia y estado.
+    const { loadReview } = await import('../factory/lib/review');
+    const h1 = loadReview(file).issues!.find((i) => i.id === 'c1')!;
+    assert.equal(h1.source, 'critico');
+    assert.deepEqual(h1.scenes, ['s7']);
+    assert.match(h1.appliedFix!, /otro hablante/);
+    assert.equal(h1.status, 'resuelto');
+    assert.match(h1.evidence!, /ya no habla/);
+    assert.ok(h1.appliedIn && h1.resolvedIn);
   } finally {
     delete process.env.FACTORY_CRITIC_FIXTURE;
     delete process.env.FACTORY_CORRECTOR_FIXTURE;

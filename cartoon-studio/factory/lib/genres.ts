@@ -8,7 +8,17 @@ import path from 'node:path';
 import { ROOT } from '../../pipeline/lib/project';
 import { SPANISH_CHARS_PER_SEC } from './validate';
 import type { ScriptDef } from './script';
-import type { MemoryFinding } from './memory';
+import { keyWords, type MemoryFinding } from './memory';
+
+/** Coincidencia de palabras clave entre dos textos (0–1, sobre el más corto). */
+const overlapWords = (a: string, b: string) => {
+  const x = keyWords(a);
+  const y = keyWords(b);
+  if (!x.size || !y.size) return 0;
+  let n = 0;
+  for (const w of x) if (y.has(w)) n++;
+  return n / Math.min(x.size, y.size);
+};
 
 export interface GenreProfile {
   label: string;
@@ -140,6 +150,15 @@ export function retentionCheck(s: ScriptDef, previous: ScriptDef[] = [], genre =
   if (s.decision && s.decision.options.length >= 2) {
     const labels = s.decision.options.map((o) => norm(o.label));
     if (new Set(labels).size < labels.length) out.push({ severity: 'major', code: 'decision_sin_dilema', text: 'Las opciones de la decisión son iguales.' });
+    else if (overlapWords(s.decision.options[0].label, s.decision.options[1].label) >= 0.6) out.push({ severity: 'major', code: 'opciones_equivalentes', text: 'Las opciones de la decisión dicen casi lo mismo: no hay dilema real.' });
+    const cons = new Map((s.decisionConsequences ?? []).map((c) => [c.key, String(c.consequence ?? '').trim()]));
+    const missing = s.decision.options.filter((o) => !cons.get(o.key) || keyWords(cons.get(o.key)!).size < 2);
+    if (missing.length)
+      out.push({ severity: 'major', code: 'decision_sin_consecuencias', text: `Falta declarar qué cambia en la historia con ${missing.map((o) => o.key).join(', ')} (decisionConsequences). Una decisión interactiva necesita consecuencias narrativas reales y distintas.` });
+    else {
+      const [a, b] = s.decision.options.map((o) => cons.get(o.key)!);
+      if (overlapWords(a, b) >= 0.6) out.push({ severity: 'major', code: 'consecuencias_equivalentes', text: 'Las dos opciones llevan casi a la misma consecuencia: el público no decide nada significativo.' });
+    }
   }
   if (s.contentType === 'ficcion_original') {
     const hits = [s.structure.hook, ...(s.hookVariants ?? []).map((h) => h.text), ...s.scenes.flatMap((x) => x.lines.map((l) => l.text))].filter((t) => t && FAKE_REAL_RE.test(t));

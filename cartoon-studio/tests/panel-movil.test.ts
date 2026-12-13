@@ -89,7 +89,7 @@ test('panel móvil: guiones, evaluación, memoria y agentes sin errores ni desbo
     await page.goto(base + '#/series/tres-diecisiete/temporada');
     await page.waitForSelector('text=Director creativo');
     await page.waitForSelector('text=Qué debe aportar el episodio');
-    assert.ok(await page.isDisabled('#f-draft button.btn:not(.ghost)'), 'con el director desactivado no se puede pedir borrador pagado');
+    assert.ok(await page.isDisabled('#b-draft'), 'con el director desactivado no se puede pedir borrador pagado');
     await noOverflow('temporada');
 
     await page.goto(base + '#/series');
@@ -122,6 +122,103 @@ test('panel móvil: guiones, evaluación, memoria y agentes sin errores ni desbo
     await page.waitForSelector('#toast:not([hidden])');
     assert.match((await page.textContent('#toast')) ?? '', /AUTORIZO GASTO/);
     await noOverflow('agentes');
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+/**
+ * Botón «Pedir borrador al director» (falló en Safari de iPhone): se prueba la lógica del cliente
+ * interceptando la red. El servidor real no recibe el POST, así que nada se ejecuta ni cuesta.
+ * WebKit no está instalado aquí: se emula el iPhone 13 con Chromium; el código ya no depende de
+ * window.confirm, de SubmitEvent.submitter ni del envío nativo del formulario.
+ */
+test('panel móvil: botón del director con confirmación propia, estados visibles y sin duplicados', { skip: pw ? false : 'Playwright no está instalado en este equipo' }, async () => {
+  const browser = await pw!.chromium.launch();
+  const ctx = await browser.newContext({ ...pw!.devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e: Error) => errors.push(e.message));
+  page.on('console', (m: any) => m.type() === 'error' && !/status of 40[01]|status of 409|favicon/.test(m.text()) && errors.push(m.text()));
+  // Si algo llamara a window.confirm, la prueba lo detecta.
+  await page.addInitScript(() => { (window as any).confirm = () => { throw new Error('window.confirm usado'); }; });
+  const base = `http://127.0.0.1:${port}/`;
+  let posts = 0;
+  let phase = 0; // 0 sin trabajo · 1 en cola con pausa · 2 ejecutándose · 3 falló
+  const job = (status: string, tail: string[]) => ({ id: 'j1', production: 'plan-tres-diecisiete', args: ['plan'], status, queuedAt: '2026-01-01T00:00:00Z', tail });
+  await page.route('**/api/series/tres-diecisiete/plans', async (r: any) => {
+    const res = await r.fetch();
+    const d = await res.json();
+    d.director.enabled = true; // solo en el navegador: config/agents.json no se toca
+    await r.fulfill({ response: res, json: d });
+  });
+  await page.route('**/api/series/tres-diecisiete/plans/draft', async (r: any) => {
+    posts++;
+    phase = 1;
+    await new Promise((x) => setTimeout(x, 300));
+    await r.fulfill({ json: job('queued', []) });
+  });
+  await page.route('**/api/control', async (r: any) => {
+    const jobs = phase === 0 ? [] : [job(['', 'queued', 'running', 'failed'][phase], phase >= 2 ? ['Director creativo: pidiendo borrador…', ...(phase === 3 ? ['✖ Presupuesto compartido agotado'] : [])] : [])];
+    await r.fulfill({ json: { paused: phase === 1, jobs } });
+  });
+  try {
+    await page.goto(base);
+    await page.fill('#tok', TOKEN);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#nav:not([hidden])');
+    await page.goto(base + '#/series/tres-diecisiete/temporada');
+    await page.waitForSelector('#b-draft:not([disabled])');
+
+    // Sin nombre: error visible junto al botón, sin petición.
+    await page.tap('#b-draft');
+    await page.waitForSelector('#draft-status .status.err');
+    assert.match((await page.textContent('#draft-status')) ?? '', /nombre/);
+    assert.equal(posts, 0);
+
+    // Cancelar en el diálogo propio: no se envía nada.
+    await page.fill('#f-draft input[name=by]', 'Prueba');
+    await page.tap('#b-draft');
+    await page.waitForSelector('.ask');
+    await page.tap('.ask [data-a="0"]');
+    await page.waitForSelector('.ask', { state: 'detached' });
+    assert.equal(posts, 0);
+    assert.ok(await page.isEnabled('#b-draft'));
+
+    // Aceptar: un solo POST aunque se toque dos veces; estado «en cola» con aviso de pausa.
+    await page.tap('#b-draft');
+    await page.waitForSelector('.ask');
+    await page.tap('.ask [data-a="1"]');
+    await page.tap('#b-draft', { force: true, noWaitAfter: true }).catch(() => {});
+    await page.waitForSelector('#draft-status .status.wait');
+    await page.waitForFunction(() => /en pausa/.test(document.querySelector('#draft-status')?.textContent ?? ''));
+    assert.equal(posts, 1, 'un doble toque no duplica la petición');
+    assert.ok(await page.isDisabled('#b-draft'), 'el botón queda bloqueado mientras el trabajo sigue');
+
+    phase = 2;
+    await page.waitForFunction(() => /Ejecutándose/.test(document.querySelector('#draft-status')?.textContent ?? ''), null, { timeout: 8000 });
+    phase = 3;
+    await page.waitForSelector('#draft-status .status.err', { timeout: 8000 });
+    assert.match((await page.textContent('#draft-status')) ?? '', /Presupuesto compartido agotado/);
+    assert.ok(await page.isEnabled('#b-draft'), 'tras el fallo se puede volver a intentar');
+
+    // Al recargar con un trabajo en marcha, se muestra su estado sin volver a pedirlo.
+    phase = 2;
+    await page.reload();
+    await page.waitForFunction(() => /Ejecutándose/.test(document.querySelector('#draft-status')?.textContent ?? ''), null, { timeout: 8000 });
+    assert.equal(posts, 1);
+
+    // Guion: seguimiento, versiones y botones de revisión con el diálogo propio (se cancela: nada se encola).
+    phase = 0;
+    await page.goto(base + '#/guion/tres-diecisiete/ep01-la-mirilla');
+    await page.waitForSelector('#b-rev');
+    await page.tap('#b-rev');
+    await page.waitForSelector('.ask');
+    await page.tap('.ask [data-a="0"]');
+    await page.waitForSelector('.ask', { state: 'detached' });
+    assert.ok(await page.isEnabled('#b-rev'));
 
     assert.deepEqual(errors, []);
   } finally {

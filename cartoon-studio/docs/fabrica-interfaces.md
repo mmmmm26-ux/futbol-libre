@@ -30,6 +30,9 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `repetition <guion.script.json>` | Repetición frente a los episodios anteriores (código 2 si es alta) | No |
 | `critique <guion.script.json> [--force] [--json]` | Crítico independiente (rúbrica 100, evidencias, contradicciones); sin crítico activo muestra solo las comprobaciones gratuitas | USD solo si `config/agents.json` lo autoriza |
 | `review <guion.script.json> [--production id] [--no-correct]` | Crítico + correcciones (máx. de ciclos configurado) → aprobado o intervención humana | USD del crítico y del corrector, dentro del presupuesto compartido |
+| `issues <guion> [--production id] [--json]` | Seguimiento de hallazgos: problema, escenas, corrección aplicada, evidencia, pendiente/resuelto | No |
+| `restore-version <guion> <vN\|ruta> --by nombre` | Recupera una versión archivada (guion y memoria); en una producción reabre desde la revisión | No |
+| `prueba-integral [--panel URL] [--tests]` | Prueba posterior al despliegue (en el servidor: `cs prueba`); informe en `data/logs/` | No (fuerza `FACTORY_OFFLINE=1`) |
 | `produce-script <guion.script.json> [--by nombre] [--run]` | «Producir video» con un guion existente, sin volver a escribirlo | No (el audio sigue pidiendo aprobación) |
 | `agents [--json]` | Agentes de pago, presupuesto compartido y gasto real por agente | No |
 | `plan <serie>` · `plan check <serie> <T>` · `plan import <serie> <archivo.json> --season N --by` · `plan approve <serie> <T> --by` | Director creativo: planes de temporada y sus comprobaciones; aprobación humana | No |
@@ -116,4 +119,4 @@ Todo se ejecuta desde `cartoon-studio/`.
 
 ## Pruebas
 
-`npm test` (12 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
+`npm test` (39 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
