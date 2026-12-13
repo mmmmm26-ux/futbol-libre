@@ -17,7 +17,12 @@ import { ROOT } from '../../pipeline/lib/project';
 import { readLedger } from '../../pipeline/lib/ledger';
 import { loadPricing } from '../../pipeline/lib/pricing';
 import { checkChannel, loadChannel, loadChannels, PLATFORMS, type ChannelDef } from '../../factory/lib/channels';
-import { approve, attach, checkBrief, createProduction, listProductions, loadState, readLog, STAGE_LABELS, STAGES, type Brief } from '../../factory/lib/production';
+import { approve, attach, checkBrief, createProduction, listProductions, loadState, readLog, reject, STAGE_LABELS, STAGES, type Brief } from '../../factory/lib/production';
+import { addIdea, checkSchedule, creditsToday, dueNow, loadIdeas, loadSchedule, planBatch, setIdeaStatus, type ScheduleConfig } from '../../factory/lib/batch';
+import { buildContinuity, recordVote } from '../../factory/lib/continuity';
+import { allDataCharacters } from '../../factory/lib/characters';
+import { loadWriterConfig, spentToday, type WriterConfig } from '../../factory/lib/writer';
+import { markPublished } from '../../factory/lib/publish';
 import { checkProposal } from '../../factory/lib/proposal';
 import { all, audit, importLedger } from '../../factory/lib/db';
 import { analyzeChannel, finance } from '../../factory/lib/analytics';
@@ -179,7 +184,8 @@ function overview() {
   if (pricing.verified !== true) alerts.push({ level: 'info', text: 'Las tarifas de ElevenLabs tienen verificación parcial: confírmalas en Configuración.', link: '#/configuracion' });
   if (!process.env.ELEVENLABS_API_KEY) alerts.push({ level: 'info', text: 'ELEVENLABS_API_KEY no está definida en este proceso: la generación de audio no funcionará desde el panel.' });
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const monthCredits = readLedger().filter((e) => e.action === 'generate' && e.at >= monthStart).reduce((a, e) => a + (e.estimatedCredits ?? 0), 0);
+  // Igual que finance(): el costo informado por la API cuando existe; si no, la estimación.
+  const monthCredits = Number(all<{ c: number | null }>(`SELECT SUM(COALESCE(reported_credits, estimated_credits)) AS c FROM costs WHERE provider = 'elevenlabs' AND action = 'generate' AND at >= ?`, monthStart)[0]?.c ?? 0);
   for (const ch of loadChannels().filter((c) => c.status === 'active'))
     if (ch.budget.monthlyCredits > 0 && monthCredits > ch.budget.monthlyCredits * 0.8) alerts.push({ level: 'warn', text: `Consumo del mes al ${Math.round((monthCredits / ch.budget.monthlyCredits) * 100)} % del presupuesto de ${ch.name}.` });
   return {
@@ -189,6 +195,9 @@ function overview() {
     metrics: { rows: metrics, hasData: metrics.length > 0 },
     finance: fin,
     monthCredits: Math.round(monthCredits),
+    writer: { spentToday: Math.round(spentToday() * 10000) / 10000, maxUsdPerDay: loadWriterConfig().maxUsdPerDay },
+    schedule: { enabled: loadSchedule().enabled, perDay: loadSchedule().perDay, runAt: loadSchedule().runAt, scheduler: process.env.FACTORY_SCHEDULER === '1' },
+    ideasPending: loadIdeas().filter((i) => i.status === 'pending').length,
     alerts,
     recent: prods.slice(0, 8).map((p) => ({ id: p.id, channel: p.brief.channel, status: p.status, currentStage: p.currentStage, stages: STAGES.map((s) => p.stages[s].status), updatedAt: p.updatedAt })),
   };
@@ -222,6 +231,7 @@ function settings() {
   return {
     integrations: [
       { id: 'elevenlabs', name: 'ElevenLabs (voces, efectos, música)', env: [envStatus('ELEVENLABS_API_KEY')], status: process.env.ELEVENLABS_API_KEY ? 'configurada' : 'sin clave', note: 'Para leer el saldo real, la clave necesita el permiso user_read.' },
+      { id: 'anthropic', name: 'Claude API (guionista automático)', env: [envStatus('ANTHROPIC_API_KEY')], status: process.env.ANTHROPIC_API_KEY ? 'configurada' : 'sin clave', note: `Modelo ${loadWriterConfig().model}; límite ${loadWriterConfig().maxUsdPerDay} USD/día (0 = no escribe). También sirve un perfil de \`ant auth login\`.` },
       ...PLATFORMS.map((p) => ({ id: p, name: { tiktok: 'TikTok Content Posting API', facebook: 'Meta Graph API (Páginas)', instagram: 'Instagram API (Content Publishing)', youtube: 'YouTube Data API v3 / Analytics' }[p], env: channels.filter((c) => c.status === 'active').map((c) => envStatus(c.accounts[p]?.tokenEnv ?? '')), status: 'publicación automática no habilitada', note: 'Exportación manual disponible. Procedimiento de alta y auditoría en docs/integraciones.md.' })),
       { id: 'github', name: 'GitHub', env: [], status: 'repositorio local', note: 'Las producciones se versionan con git; los medios pesados quedan fuera.' },
     ],
@@ -347,6 +357,124 @@ route('GET', '/api/finance', () => {
 });
 route('GET', '/api/settings', () => settings());
 route('GET', '/api/jobs', () => jobs.slice(-30).reverse());
+
+// ---- Fábrica autónoma: ideas, lotes, calendario, guionista, revisión, continuidad
+const requireConfirm = (got: unknown, want: string) => {
+  if (got !== want) throw new HttpError(400, `Para confirmar, escribe exactamente: ${want}`);
+};
+const seriesOk = (s: string) => /^[a-z0-9-]+$/.test(s) && exists(`series/${s}/series.json`);
+const writerView = (w: WriterConfig) => ({ model: w.model, effort: w.effort, maxUsdPerScript: w.maxUsdPerScript, maxUsdPerDay: w.maxUsdPerDay, spentToday: Math.round(spentToday() * 10000) / 10000, apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, prices: w.pricesUsdPerMTok[w.model] ?? null });
+
+route('GET', '/api/ideas', () => loadIdeas().slice().reverse());
+route('POST', '/api/ideas', async (req) => {
+  const b = await body<{ series: string; idea: string; notes?: string; priority?: number; durationTarget?: number }>(req);
+  const it = addIdea(String(b.series ?? ''), String(b.idea ?? ''), 'panel', { notes: b.notes ? String(b.notes).slice(0, 1000) : undefined, priority: b.priority ? Number(b.priority) : undefined, durationTarget: b.durationTarget ? Math.max(15, Math.min(180, Number(b.durationTarget))) : undefined });
+  audit('panel', 'idea_add', it.id, { series: it.series });
+  return it;
+});
+route('POST', '/api/ideas/:id/discard', (_r, m) => setIdeaStatus(m[1], 'discarded'));
+
+route('GET', '/api/schedule', () => {
+  const s = loadSchedule();
+  return { schedule: s, problems: checkSchedule(s), plan: planBatch(s.perDay, s).map((p) => ({ series: p.idea.series, idea: p.idea.idea, id: p.idea.id })), creditsToday: Math.round(creditsToday()), writer: writerView(loadWriterConfig()), schedulerRunning: SCHEDULER, series: seriesList().map((x) => x.id), channels: loadChannels().filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name, series: c.series })) };
+});
+route('PUT', '/api/schedule', async (req) => {
+  const b = await body<{ schedule: ScheduleConfig; confirm?: string; by?: string }>(req);
+  const cur = loadSchedule();
+  const n = b.schedule;
+  const next: ScheduleConfig = {
+    ...cur,
+    enabled: !!n.enabled,
+    perDay: ([3, 5, 10] as const).includes(Number(n.perDay) as 3) ? (Number(n.perDay) as 3 | 5 | 10) : cur.perDay,
+    runAt: String(n.runAt ?? cur.runAt),
+    rotation: Array.isArray(n.rotation) ? n.rotation.map((r) => ({ series: String(r.series), channel: String(r.channel), weight: Math.max(0, Number(r.weight) || 0) })).filter((r) => r.weight > 0) : cur.rotation,
+    platforms: Array.isArray(n.platforms) ? n.platforms.filter((p) => PLATFORMS.includes(p)) : cur.platforms,
+    durationTarget: Math.max(15, Math.min(180, Number(n.durationTarget) || cur.durationTarget)),
+    stopAfter: n.stopAfter === 'storyboard' ? 'storyboard' : 'packages',
+    budget: { maxCreditsPerEpisode: Math.max(0, Number(n.budget?.maxCreditsPerEpisode) || 0), maxCreditsPerDay: Math.max(0, Number(n.budget?.maxCreditsPerDay) || 0), setBy: cur.budget.setBy },
+  };
+  const budgetChanged = next.budget.maxCreditsPerEpisode !== cur.budget.maxCreditsPerEpisode || next.budget.maxCreditsPerDay !== cur.budget.maxCreditsPerDay;
+  if (budgetChanged) {
+    requireConfirm(b.confirm, 'AUTORIZO GASTO');
+    const by = String(b.by ?? '').trim();
+    if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre: queda registrado como quien autoriza el gasto automático.');
+    next.budget.setBy = next.budget.maxCreditsPerEpisode > 0 || next.budget.maxCreditsPerDay > 0 ? `${by} (panel, ${new Date().toISOString().slice(0, 10)})` : null;
+  }
+  const problems = checkSchedule(next);
+  if (problems.length) throw new HttpError(400, problems.join('; '));
+  fs.writeFileSync(path.join(ROOT, 'config', 'schedule.json'), JSON.stringify({ _doc: (cur as unknown as { _doc?: string })._doc, ...next }, null, 2) + '\n');
+  audit('panel', 'schedule_update', 'schedule', { enabled: next.enabled, perDay: next.perDay, budget: next.budget });
+  return next;
+});
+route('PUT', '/api/writer', async (req) => {
+  const b = await body<{ maxUsdPerDay: number; maxUsdPerScript: number; model?: string; confirm?: string; by?: string }>(req);
+  const cur = loadWriterConfig();
+  const next = { ...cur, maxUsdPerDay: Math.max(0, Math.min(100, Number(b.maxUsdPerDay) || 0)), maxUsdPerScript: Math.max(0.05, Math.min(5, Number(b.maxUsdPerScript) || cur.maxUsdPerScript)), model: b.model && cur.pricesUsdPerMTok[b.model] ? b.model : cur.model };
+  if (next.maxUsdPerDay !== cur.maxUsdPerDay || next.model !== cur.model || next.maxUsdPerScript !== cur.maxUsdPerScript) {
+    requireConfirm(b.confirm, 'AUTORIZO GASTO');
+    if (String(b.by ?? '').trim().length < 2) throw new HttpError(400, 'Escribe tu nombre para registrar la autorización.');
+  }
+  fs.writeFileSync(path.join(ROOT, 'config', 'writer.json'), JSON.stringify(next, null, 2) + '\n');
+  audit(String(b.by ?? 'panel'), 'writer_limits', 'writer', { maxUsdPerDay: next.maxUsdPerDay, maxUsdPerScript: next.maxUsdPerScript, model: next.model });
+  return writerView(next);
+});
+route('POST', '/api/batch', async (req) => {
+  const b = await body<{ count: number; dryRun?: boolean }>(req);
+  const count = [3, 5, 10].includes(Number(b.count)) ? Number(b.count) : loadSchedule().perDay;
+  if (b.dryRun) return { plan: planBatch(count).map((p) => ({ series: p.idea.series, idea: p.idea.idea })) };
+  audit('panel', 'batch_run', 'lote', { count });
+  return enqueue('lote', ['daily', '--count', String(count), '--by', 'panel']);
+});
+route('POST', '/api/write', async (req) => {
+  const b = await body<{ series: string; idea: string; notes?: string; durationTarget?: number }>(req);
+  if (!seriesOk(String(b.series))) throw new HttpError(400, 'Serie inexistente.');
+  if (String(b.idea ?? '').trim().length < 10) throw new HttpError(400, 'Describe la idea (mín. 10 caracteres).');
+  const args = ['write', b.series, '--idea', String(b.idea).slice(0, 2000)];
+  if (b.notes) args.push('--notes', String(b.notes).slice(0, 1000));
+  if (b.durationTarget) args.push('--duration', String(Math.max(15, Math.min(180, Number(b.durationTarget)))));
+  audit('panel', 'write', b.series, { idea: String(b.idea).slice(0, 200) });
+  return enqueue(`guion-${b.series}`, args);
+});
+route('POST', '/api/productions/:id/reject', async (req, m) => {
+  const b = await body<{ reason: string; confirm?: string }>(req);
+  requireConfirm(b.confirm, m[1]);
+  const st = reject(m[1], 'panel', String(b.reason ?? ''));
+  if (st.brief.ideaId) setIdeaStatus(st.brief.ideaId, 'discarded');
+  audit('panel', 'reject', m[1], { reason: b.reason });
+  return st;
+});
+route('POST', '/api/productions/:id/revise', async (req, m) => {
+  const b = await body<{ notes: string }>(req);
+  loadState(m[1]);
+  if (String(b.notes ?? '').trim().length < 5) throw new HttpError(400, 'Escribe las notas de corrección.');
+  audit('panel', 'revise', m[1], { notes: String(b.notes).slice(0, 500) });
+  return enqueue(m[1], ['revise', m[1], '--notes', String(b.notes).slice(0, 2000), '--by', 'panel']);
+});
+route('POST', '/api/productions/:id/published', async (req, m) => {
+  const b = await body<{ platform: string; url: string }>(req);
+  if (!PLATFORMS.includes(b.platform as never)) throw new HttpError(400, 'Plataforma inválida.');
+  await markPublished(m[1], b.platform as never, String(b.url ?? ''), 'panel');
+  return { ok: true };
+});
+route('GET', '/api/continuity/:id', (_r, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  return { memory: buildContinuity(m[1], { write: false }), characters: allDataCharacters().filter((c) => c.series === m[1]) };
+});
+route('POST', '/api/continuity/:id/vote', async (req, m) => {
+  const b = await body<{ episode: string; winner: string; tally?: string; note?: string }>(req);
+  return recordVote(m[1], { episode: String(b.episode), winner: String(b.winner), tally: b.tally ? String(b.tally).slice(0, 300) : undefined, note: b.note ? String(b.note).slice(0, 500) : undefined, by: 'panel' });
+});
+
+// Programador interno opcional: FACTORY_SCHEDULER=1 lanza el lote diario a la hora de config/schedule.json.
+const SCHEDULER = process.env.FACTORY_SCHEDULER === '1';
+if (SCHEDULER)
+  setInterval(() => {
+    try {
+      if (dueNow()) enqueue('lote', ['daily', '--by', 'programador']);
+    } catch (e) {
+      console.error('Programador:', (e as Error).message);
+    }
+  }, 60_000).unref();
 
 // ---------------------------------------------------------------------------
 const server = http.createServer(async (req, res) => {

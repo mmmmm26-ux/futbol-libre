@@ -95,7 +95,7 @@ export function importLedger(): number {
     const r = ins.run(
       `${e.at}|${e.episode}|${e.kind}|${e.item}|${e.action}`,
       e.at, e.provider, e.production ?? null, e.episode, e.kind, e.item, e.action, e.units, e.unitType,
-      e.model ?? null, e.estimatedCredits ?? null, Number.isFinite(reported) ? reported : null, null,
+      e.model ?? null, e.estimatedCredits ?? null, Number.isFinite(reported) ? reported : null, e.usd ?? null,
     );
     n += Number(r.changes);
   }

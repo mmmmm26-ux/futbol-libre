@@ -211,11 +211,14 @@ export function finance(channel?: string) {
   );
   const revenue = all<Row>(`SELECT platform, channel, production, SUM(amount) AS amount, currency, MIN(verified) AS verified FROM revenue ${channel ? 'WHERE channel = ?' : ''} GROUP BY platform, channel, production, currency`, ...(channel ? [channel] : []));
   const credits = costRows.reduce((a, r) => a + Number(r.credits ?? 0), 0);
+  const writerUsd = Number(all<Row>(`SELECT SUM(c.usd) AS usd FROM costs c LEFT JOIN productions pr ON pr.id = c.production WHERE c.provider = 'anthropic' ${channel ? 'AND pr.channel = ?' : ''}`, ...(channel ? [channel] : []))[0]?.usd ?? 0);
   const verifiedUsd = revenue.filter((r) => Number(r.verified) === 1 && r.currency === 'USD').reduce((a, r) => a + Number(r.amount), 0);
   return {
     credits: Math.round(credits),
     costUsd: usdPerCredit === null ? null : Math.round(credits * usdPerCredit * 100) / 100,
     usdPerCreditConfigured: usdPerCredit !== null,
+    /** USD del guionista automático (API de Claude), calculado con los tokens reales y las tarifas de config/writer.json. */
+    writerUsd: Math.round(writerUsd * 10000) / 10000,
     verifiedRevenueUsd: verifiedUsd,
     profitUsd: usdPerCredit === null ? null : Math.round((verifiedUsd - credits * usdPerCredit) * 100) / 100,
     byProduction: costRows,
