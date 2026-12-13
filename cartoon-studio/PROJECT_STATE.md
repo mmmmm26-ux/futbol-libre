@@ -1,7 +1,7 @@
 # PROJECT_STATE — Cartoon Studio
 
 > Memoria del proyecto: léela primero y actualízala al cerrar cada bloque.
-> Última actualización: 2026-12-13 (sesión 5: piloto 3:17 en Git LFS, subtítulos SRT/VTT, informe de costos). Rama: `claude/charming-dirac-itwr74`.
+> Última actualización: 2026-12-13 (sesión 6: piloto aprobado; fábrica autónoma: guionista automático, continuidad, lotes diarios, revisión y panel móvil). Rama: `claude/charming-dirac-itwr74`.
 
 ## 1. Objetivo
 
@@ -13,7 +13,7 @@ Producido hasta hoy (no se toca):
 |---|---|---|---|
 | Doña Tere y los pedidos de medianoche (`dona-tere`) | ep01 «Dos de queso», 67,7 s | `entregas/dona-tere-ep01-dos-de-queso.mp4` | Entregado; producción `dona-tere-ep01` en espera de **aprobación final** |
 | Historias prohibidas de Lovecraft (`voz-tumba`) | ep01 «La voz debajo de la tumba», 61,7 s | `entregas/voz-tumba-ep01-la-voz-debajo-de-la-tumba.mp4` | Entregado; producción `voz-tumba-ep01` en espera de **aprobación final** |
-| 3:17 — terror psicológico (`tres-diecisiete`, canal `el-publico-decide`) | ep01 «La mirilla» (piloto), 64,5 s | `entregas/tres-diecisiete-ep01-la-mirilla.mp4` (**Git LFS**, igual que sus 30 WAV) | **Piloto producido de punta a punta por la fábrica**; en espera de validación del usuario y aprobación final. No publicado |
+| 3:17 — terror psicológico (`tres-diecisiete`, canal `el-publico-decide`) | ep01 «La mirilla» (piloto), 64,5 s | `entregas/tres-diecisiete-ep01-la-mirilla.mp4` (**Git LFS**, igual que sus 30 WAV) | **Aprobado por el usuario** (2026-12-13). Kit de publicación manual en `productions/tres-diecisiete-ep01/publish/LISTO-PARA-PUBLICAR.md`. No publicado: falta que el usuario suba y registre las URL |
 
 ## 2. Arquitectura
 
@@ -31,9 +31,14 @@ cartoon-studio/
 ├─ factory/                fábrica (CLI: npm run -s factory -- <cmd>)
 │  ├─ cli.ts, commands.ts  comandos (ver docs/fabrica-interfaces.md)
 │  └─ lib/                 catalog, validate, script (guion→episodio), preview, proposal, channels,
-│                          production (máquina de 20 etapas), qc, publish, analytics, db (node:sqlite)
-├─ dashboard/server/       API del panel (http nativo, token, cola de trabajos, medios con Range)
-├─ config/                 pricing.json, channels/*.json (8 canales: 2 activos, 6 plantillas)
+│                          production (máquina de 20 etapas), qc, publish, analytics, db (node:sqlite),
+│                          writer (guionista automático), characters (personajes por datos),
+│                          continuity (memoria de la serie y votos), batch (ideas, lotes, calendario), subtitles
+├─ dashboard/server/       API del panel (http nativo, token, cola de trabajos, medios con Range, programador opcional)
+├─ dashboard/public/       interfaz móvil sin dependencias (index.html, styles.css, app.js)
+├─ config/                 pricing.json, channels/*.json (8 canales: 3 activos, 5 plantillas),
+│                          writer.json (guionista), schedule.json (lotes), voices.json (voces permitidas)
+├─ deploy/                 cómo abrir el panel desde el iPhone y cron del lote diario
 ├─ series/<serie>/         series.json (reparto, voces, estilo), episodes/*.json, scripts/*.script.json
 ├─ productions/<id>/       brief, state.json, log.jsonl, qc.md/json, publish/<plataforma>/, work/ (ignorado)
 ├─ data/                   ledger.jsonl (versionado), factory.db y backups (ignorados)
@@ -61,7 +66,7 @@ cartoon-studio/
 |---|---|---|
 | Catálogo | `factory catalog`: 5 personajes, 31 acciones, 15 expresiones, 7 objetos, 6 sets, 3 looks (cartoon, noir1920, cinematic), 10 efectos de voz, 6 íconos de decisión | Ejecutado |
 | Piloto 3:17 | Personaje paramétrico `makeModernPerson` (+ doble `uncanny`), sets `apartment_night` y `peephole_view` (lente ojo de pez), acciones peephole/handOverMouth/backAgainstDoor/leanIn/hugSelf, fx de voz intimate_narrator/through_door/whisper_close, look `cinematic`, íconos door/room, biblia `series/tres-diecisiete/biblia.md` | Producido por `factory run` completo: QC atrapó una pantalla negra de 0,7 s y un falso positivo de ortografía; ambos corregidos y re-render a 0 créditos |
-| Pruebas | `npm test` (node:test, sin red): compilador, referencias rotas, validador, `actor@marca`, 3 episodios válidos, caché a 0 créditos, propuestas, canales sin secretos, CSV | 9/9 pasan |
+| Pruebas | `npm test` (node:test, sin red): compilador, referencias rotas, validador, `actor@marca`, 3 episodios válidos, caché a 0 créditos, propuestas, canales sin secretos, CSV, subtítulos, guionista con respuestas grabadas, valores por defecto sin gasto | 12/12 pasan |
 | Validador | Referencias, anclas de palabra, tiempos, ritmo, solapes de voz y duración real | Los 2 episodios: OK, 0 errores |
 | Estimación | `factory estimate`: créditos por generar, en caché o reutilizables | voz-tumba: 37 en caché, 0 créditos; dona-tere: 29 en caché, 0 créditos (tras el arreglo 5.1) |
 | Presupuesto | `FACTORY_MAX_CREDITS` frena antes de pagar; `FACTORY_OFFLINE=1` bloquea toda llamada | Producción de prueba bloqueada correctamente |
@@ -69,7 +74,7 @@ cartoon-studio/
 | Compilador | `factory compile` (ScriptDef → EpisodeDef + validación + chequeo editorial). Encuadre `"subject": "actor@marca"` para planos tras un desplazamiento (avisa si falta); `freezeAt` en planos; `choice.like: false` oculta el botón de like | `tests/fixtures/mini.script.json` y el guion del piloto: 0 errores, 0 avisos |
 | Previsualización | `storyboard` (1 cuadro por plano, PNG y HTML) y `preview` (animatic 540×960 sin voces), 0 créditos | Storyboard de 5 cuadros en 11 s; animatic en 18 s |
 | Propuestas | `proposal check`: campos obligatorios, fuentes y derechos | Typecheck |
-| Canales | 8 en `config/channels/`. Activos: historias-prohibidas-lovecraft, dona-tere. Plantillas sin episodios: historias-desconocidas-el-salvador, leyendas-salvadorenas, el-publico-decide, misterios-historicos, curiosidades-cientificas, filosofia-psicologia-animada | `factory channels`. Producir en una plantilla da error |
+| Canales | 8 en `config/channels/`. Activos: historias-prohibidas-lovecraft, dona-tere, el-publico-decide (serie 3:17). Plantillas sin episodios: historias-desconocidas-el-salvador, leyendas-salvadorenas, misterios-historicos, curiosidades-cientificas, filosofia-psicologia-animada | `factory channels`. Producir en una plantilla da error |
 | Orquestador | `produce` (individual o por lote), `run --from/--until/--force`, `status`, `approve`, `attach` | Lote `produce` con los 2 briefs de `productions/briefs/`: ambos llegaron a `approval_publish` con 0 créditos (QC sin fallos bloqueantes; masters de 61,70 s y 67,70 s). Una aprobación menor que la estimación se rechaza |
 | QC | `qc.json` y `qc.md`: resolución, fps, códec, duración, LUFS, pico real, negros, congelados, validación, gancho, ritmo, subtítulos, costo, derechos y 6 puntos de revisión humana | Sobre el master de voz-tumba: sin fallos bloqueantes; −14,39 LUFS y −1,25 dBTP |
 | Portada | Composición `Cover`: fotograma real sin subtítulos + título; tipografía sobria (Oswald) en looks oscuros. **Arreglado:** la composición duraba 1 fotograma y siempre salía el inicio del episodio; ahora dura lo mismo que el episodio | Regeneradas las 3 portadas (voz-tumba, dona-tere, tres-diecisiete) y revisadas a ojo |
@@ -77,22 +82,24 @@ cartoon-studio/
 | Distribución | Solo con aprobación registrada. Sin adaptadores de API habilitados, queda en exportación manual. Hash del video contra duplicados. `factory published` registra el enlace | Código con typecheck; no ejecutado (falta aprobación) |
 | Analítica | `metrics import` (CSV a campos normalizados, la fila cruda se guarda), `analyze` (compara dentro de cada plataforma, muestra mínima de 5), `finance`, `revenue add` | Typecheck; sin datos reales todavía |
 | Base de datos | `data/factory.db`: productions, stage_runs, costs, publications, metrics, retention, revenue, experiments, audit_log; `db backup` | Se crea y sincroniza en cada etapa |
-| API del panel | `npm run dashboard`: overview, canales (editar), series, producciones (crear, ejecutar en cola, aprobar con confirmación, adjuntar), guion (guardar y compilar), biblioteca, distribución, analítica, finanzas, configuración, `/media` con Range | Typecheck; **sin interfaz todavía** |
+| Panel web | `npm run dashboard`. Interfaz móvil (iPhone) y de escritorio: Inicio, Revisar, Producción (video, QC, paquetes con «copiar», aprobar, reintentar, rehacer desde etapa, corregir, rechazar, registrar URL), Producir (ideas, guion inmediato, lotes 3/5/10, calendario, límites), Series (continuidad, votos, reparto, biblia), Biblioteca, Distribución, Analítica, Finanzas, Configuración. Lo inexistente se marca «NO DISPONIBLE TODAVÍA» | Playwright a 390×844 (iPhone 13) y 1280 px: las 12 vistas cargan sin errores de consola ni `undefined`/`NaN`; el video del piloto reproduce (readyState 4); cambiar límites sin «AUTORIZO GASTO» se rechaza |
+| Guionista automático | `factory write <serie> --idea "…"`: idea → `ScriptDef` validado. Contexto: reglas de retención y verdad, tipos reales, catálogo, voces permitidas, memoria de la serie, biblioteca de sonidos y el guion del piloto como ejemplo. Bucle de reparación (hasta 3) con los errores del compilador; puede crear personajes nuevos por datos. Límites `maxUsdPerScript` y `maxUsdPerDay` (por defecto **0 = no gasta**) | Prueba con respuestas grabadas (`FACTORY_WRITER_FIXTURE`): 2 intentos, personaje nuevo, guion compilado. **Nunca probado contra la API real** (falta clave y autorización de gasto) |
+| Personajes por datos | `series/<s>/characters.json` → `src/characters/custom.generated.ts` (`factory characters sync`) con `makeModernPerson` | Prueba automática |
+| Continuidad | `factory continuity <serie>`: episodios, decisiones, votos (`series/<s>/votos.json`, `factory vote`), personajes, sets y qué debe continuar el próximo | Las 3 series: próximo = ep 2 con decisión pendiente sin voto |
+| Lotes y calendario | Cola de ideas (`factory idea add`), `factory daily [--count 3|5|10] [--if-due]`, rotación por pesos entre series, `config/schedule.json` (desactivado, presupuesto 0). Programador interno (`FACTORY_SCHEDULER=1`) o cron (`deploy/README.md`) | Lote real sin red con guion grabado: creó `tres-diecisiete-ep02`, escribió, storyboard, se detuvo; luego se rechazó y se limpió |
+| Revisión | `factory reject` (archiva, no borra) y `factory revise --notes` (el guionista corrige y se reabren las etapas desde el guion) | Rechazo probado en el lote de prueba; `revise` solo con typecheck (necesita al guionista) |
 | Skills | 25 propias completas + 3 oficiales de Anthropic (versionadas) + 14 oficiales de Remotion (instaladas en local, no versionadas). Ver docs/skills-y-herramientas.md | Revisadas: sin URLs ajenas ni comandos peligrosos |
 
 ## 4. Pendiente (en orden de prioridad)
 
-1. **Validación del piloto por el usuario** (`tres-diecisiete-ep01`): verlo en el iPhone (enlace en §6), escuchar voces y mezcla (no se pudieron oír aquí), revisar los 7 puntos 👁️ de `productions/tres-diecisiete-ep01/qc.md` y decidir. **No aprobar ni publicar por iniciativa propia.** Si el usuario lo aprueba: `factory approve tres-diecisiete-ep01 publicacion` (la distribución sigue siendo exportación manual).
-2. **Capítulo 2 de 3:17** según el voto (A abrir la puerta / B entrar al cuarto). Reutiliza personaje, sets y ~40 % del audio (ambientes, golpes, latido): ~1000 créditos reales estimados.
-3. **Interfaz del panel** (`dashboard/public/index.html`, `app.js`, `styles.css`). La API ya existe. Diseño decidido: estilo «mesa de luz», Oswald para títulos y cifras, tira de 20 celdas por producción. Cada función no disponible se marca como tal.
-4. **Skills que faltan**: series-creator, episode-creator, sound-designer, video-editor, thumbnail-designer, monetization-manager, copyright-review, security-review, performance-optimizer (carpetas vacías; mismo formato que las demás).
-5. **Estimador con consumo observado:** `factory estimate` usa la cota superior; añadir el «costo esperado» con `config/pricing.json → elevenlabs.observed`.
-6. **Subagentes** en `.claude/agents/` y tabla de coordinación de etapas.
-7. **Biblias** de dona-tere y voz-tumba (la de tres-diecisiete ya existe).
-8. **docs/integraciones.md** (alta de apps y tokens de TikTok, Meta, Instagram y YouTube).
-9. **Portada automática:** `pickCoverTime` elige el plano al 40 % de la duración; mejor elegir un primer plano de personaje. Mientras tanto, `coverAt` en el brief (el piloto usa 27,5 s: la cara del doble en la mirilla).
-10. **Velocidad de render:** ~15 min por minuto de video en este contenedor (CPU). Probar `CONCURRENCY`, `scale` 0,5 para revisiones y Remotion Lambda si hace falta volumen.
-11. README con la fábrica.
+1. **Autorizar y probar el guionista contra la API real** (decisión del usuario): poner `ANTHROPIC_API_KEY` (o `ant auth login`) en la máquina que corre la fábrica, subir `maxUsdPerDay` en `config/writer.json` (o en Producir → Guionista, con «AUTORIZO GASTO») y escribir un guion de prueba. Elegir modelo: hoy `claude-opus-5-5`; `claude-sonnet-5-5` cuesta la mitad y `claude-haiku-5-5` mucho menos, con calidad a comparar en guiones reales.
+2. **Registrar el voto del piloto** (`factory vote tres-diecisiete tres-diecisiete-ep01 A|B`) cuando haya comentarios; luego el capítulo 2 sale con `factory write` o con una idea en la cola.
+3. **Desplegar el panel en una máquina del usuario** (`deploy/README.md`) para usarlo desde el iPhone; el contenedor en la nube no acepta conexiones entrantes.
+4. **Escenarios nuevos por código:** el guionista solo usa los 6 sets del catálogo. Una serie con lugares nuevos necesita la skill environment-designer (un set por código, reutilizable después).
+5. **Aprobaciones pendientes** de dona-tere-ep01 y voz-tumba-ep01 (textos de voz-tumba en borrador).
+6. **Skills que faltan**: series-creator, episode-creator, sound-designer, video-editor, thumbnail-designer, monetization-manager, copyright-review, security-review, performance-optimizer.
+7. **Estimador con consumo observado** (`config/pricing.json → elevenlabs.observed`): hoy `estimate` da la cota superior (2728 frente a ≈1400 reales en el piloto).
+8. Subagentes en `.claude/agents/`; biblias de dona-tere y voz-tumba; `docs/integraciones.md`; portada automática mejor (`pickCoverTime`); velocidad de render; README.
 
 ## 4 bis. Costo por video (medido en el piloto)
 
@@ -125,7 +132,10 @@ Render y QC: locales, sin costo de API. Un re-render, un cambio de encuadre o de
 12. **Resuelto (sesión 5):** el MP4 y los 30 WAV del piloto están en **Git LFS** por decisión del usuario (`cartoon-studio/.gitattributes`, solo rutas del piloto; excepciones en `.gitignore`). 51,8 MB de los 10 GB gratis de GitHub; cada descarga completa del MP4 gasta ~24 MB de los 10 GB/mes de ancho de banda del dueño. **El repositorio es público**: cualquiera con el enlace puede descargar esos archivos, y borrar objetos LFS de GitHub exige contactar a soporte o borrar el repositorio. Para un episodio nuevo: añadir sus rutas a `.gitattributes` y `.gitignore` solo si el usuario lo pide.
 13. **Permisos de la clave de ElevenLabs:** sin `user_read` ni `speech_history_read` (401). No se puede leer saldo ni historial; el costo de música queda estimado.
 14. **Caption de TikTok duplicaba los hashtags** cuando el texto ya los traía. Arreglado en `buildPackages` (`withTags`).
-11. **Voces del piloto elegidas por descripción** (Nicole y Amelia, voice library); nadie las ha escuchado todavía.
+11. **Voces del piloto elegidas por descripción** (Nicole y Amelia, voice library).
+15. **Estado «published» de una producción** significa «exportación manual preparada», no que esté en una red. El panel lo muestra como «kit de publicación listo»; lo publicado de verdad es lo que tiene URL registrada.
+16. **Créditos del mes** en el panel usan el costo informado por la API cuando existe (antes sumaba la estimación y daba 2728 en vez de ≈1400).
+17. **Guionista sin probar con la API real.** El formato de respuesta, el bucle de reparación y el registro de costos están probados con respuestas grabadas; la calidad de los guiones generados está por validar.
 
 ## 6. Cómo continuar sin repetir trabajo
 
@@ -134,7 +144,7 @@ cd cartoon-studio
 npm run -s factory -- status                 # producciones y su etapa
 npm run -s factory -- help                   # todos los comandos
 npm run -s factory -- run <id>               # reanudar
-DASHBOARD_TOKEN=<16+ caracteres> npm run dashboard   # API del panel (la interfaz está pendiente)
+DASHBOARD_TOKEN=<16+ caracteres> npm run dashboard   # panel: http://127.0.0.1:4310 (ver deploy/README.md para el iPhone)
 ```
 
 - **Producir sin gastar:** `FACTORY_OFFLINE=1 ELEVENLABS_API_KEY=x npm run -s factory -- produce <brief.json>`. Se detiene en `approval_budget` si hace falta generar algo.
@@ -143,4 +153,10 @@ DASHBOARD_TOKEN=<16+ caracteres> npm run dashboard   # API del panel (la interfa
 - **Medios en Git LFS:** tras clonar, `git lfs install && git lfs pull` (o `git lfs pull --include "cartoon-studio/entregas/*"` para solo el MP4). Sin eso, los WAV/MP4 del piloto son punteros de texto.
 - **Ver el piloto en el iPhone:** Safari → `https://github.com/mmmmm26-ux/futbol-libre/blob/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` → «View raw»/descargar, o directo: `https://media.githubusercontent.com/media/mmmmm26-ux/futbol-libre/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` (verificado: 31 objetos LFS en el servidor, MP4 de 24 302 817 bytes).
 - **Red del entorno en la nube:** se añadió `lfs.github.com` a los hosts permitidos (aprobado por el usuario) para poder subir LFS.
+- **Fábrica autónoma (sin gasto por defecto):**
+  - `factory idea add <serie> "idea"` → `factory daily --dry-run` (plan) → `factory daily --count 3` (lote).
+  - `factory write <serie> --idea "…"` escribe un guion suelto.
+  - `factory reject <id> --reason "…"`, `factory revise <id> --notes "…"`, `factory vote <serie> <ep> A`.
+  - Límites: `config/writer.json` (`maxUsdPerDay`, 0 = apagado) y `config/schedule.json` (`budget` + `setBy`). Solo una persona los sube.
+  - Pruebas sin red del guionista: `FACTORY_OFFLINE=1 FACTORY_WRITER_FIXTURE=<respuestas.json>`.
 - **Subtítulos:** `factory subtitles <episodio.json> [--out carpeta]` (también los escribe la etapa `packages` en `publish/subtitulos.srt|vtt`).

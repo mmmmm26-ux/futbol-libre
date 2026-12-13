@@ -398,8 +398,12 @@ command('idea', 'idea add <serie> "texto" [--notes "…"] [--priority N] | idea 
   return 0;
 });
 
-command('daily', 'daily [--count 3|5|10] [--dry-run]  Lote diario: toma ideas de la cola, escribe, produce y se detiene en cada aprobación.', async (args) => {
-  const { runBatch } = await import('./lib/batch');
+command('daily', 'daily [--count 3|5|10] [--dry-run] [--if-due]  Lote diario: toma ideas de la cola, escribe, produce y se detiene en cada aprobación. --if-due: solo si el calendario está activado, ya pasó la hora y hoy no se lanzó (para cron).', async (args) => {
+  const { runBatch, dueNow } = await import('./lib/batch');
+  if (args.includes('--if-due') && !dueNow()) {
+    console.log('Calendario desactivado, todavía no es la hora o el lote de hoy ya se lanzó.');
+    return 0;
+  }
   const r = await runBatch({ count: flag(args, 'count') ? Number(flag(args, 'count')) : undefined, dryRun: args.includes('--dry-run'), by: flag(args, 'by') ?? 'cli' });
   for (const s of r.skipped) console.log(`  ⚠ ${s}`);
   if (!args.includes('--dry-run')) console.log(`Lote: ${r.created.length} producción(es) creadas. ${r.results.filter((x) => x.status === 'ready').length} listas para revisión final, ${r.results.filter((x) => x.status === 'waiting').length} esperando aprobación o material, ${r.results.filter((x) => x.status === 'failed').length} con fallos, ${r.results.filter((x) => x.status === 'active').length} detenidas en el límite «stopAfter».`);

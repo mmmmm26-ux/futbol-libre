@@ -23,3 +23,6 @@ entregas/*.mp4
 # Excepciones guardadas con Git LFS (ver .gitattributes)
 !public/generated/tres-diecisiete-ep01/**/*.wav
 !entregas/tres-diecisiete-ep01-la-mirilla.mp4
+
+# Claves locales para el cron del lote diario
+deploy/env.sh

@@ -22,6 +22,16 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `qc <producción\|episodio.json>` | Control de calidad del MP4 → `qc.json` y `qc.md` | No |
 | `subtitles <episodio.json> [--out carpeta]` | `subtitulos.srt` y `.vtt` desde los tiempos reales por palabra (la etapa `packages` los deja en `publish/`) | No |
 | `package <producción>` | Paquetes de publicación (TikTok, Facebook, Instagram, YouTube) y portadas | No |
+| `write <serie> --idea "…" [--number N] [--duration 60] [--notes "…"]` | Guionista automático: idea → guion validado y compilado | USD de la API de Claude, con límite (`config/writer.json`; 0 = no escribe) |
+| `characters sync\|list` | Personajes definidos por datos (`series/<s>/characters.json`) | No |
+| `continuity <serie> [--json]` | Memoria de la serie y qué debe continuar el próximo episodio | No |
+| `vote <serie> <episodio> <A\|B> [--tally "…"]` | Registra el resultado de la votación del público | No |
+| `idea add <serie> "…"` · `idea list [--all]` · `idea discard <id>` | Cola de ideas de los lotes (`productions/ideas.json`) | No |
+| `daily [--count 3\|5\|10] [--dry-run] [--if-due]` | Lote: una producción por idea, se detiene en cada aprobación o en `stopAfter` | Solo dentro de los límites autorizados |
+| `schedule check` | Valida `config/schedule.json` y muestra el plan | No |
+| `reject <producción> --reason "…"` | Rechaza y archiva (no borra) | No |
+| `revise <producción> --notes "…"` | El guionista corrige y se reabren las etapas desde el guion | USD del guionista |
+| `published <producción> <plataforma> <url>` | Registra una publicación manual | No |
 | `metrics import <csv> --platform <p>` | Importa métricas exportadas de cada plataforma | No |
 | `analyze [--channel c]` | Informe de rendimiento y experimentos | No |
 | `db backup` | Copia de seguridad de la base de datos | No |
@@ -44,6 +54,14 @@ Todo se ejecuta desde `cartoon-studio/`.
 | Gastos reales de API | `data/ledger.jsonl` | Una línea por llamada |
 | Base de datos | `data/factory.db` (SQLite, no versionada) | `factory/lib/db.ts` |
 | Tarifas | `config/pricing.json` | Verificadas a mano, con fuentes |
+| Guionista | `config/writer.json` | Modelo, esfuerzo, límites USD, tarifas por MTok |
+| Voces permitidas | `config/voices.json` | Voces que el guionista puede asignar |
+| Calendario de lotes | `config/schedule.json` | `ScheduleConfig` (`factory/lib/batch.ts`) |
+| Cola de ideas | `productions/ideas.json` | `Idea[]` |
+| Informe de cada lote | `productions/batches/<fecha>.json` | Producciones creadas y su estado |
+| Personajes por datos | `series/<serie>/characters.json` | `CharacterDef[]` (`factory/lib/characters.ts`) |
+| Votos del público | `series/<serie>/votos.json` | Fuente de verdad de las decisiones A/B |
+| Memoria de la serie | `series/<serie>/continuidad.json` | Derivada; se regenera con `continuity` |
 | Investigación de plataformas | `docs/research/plataformas-y-apis.md` | Fuentes oficiales con URL |
 
 ## Etapas de una producción
@@ -69,4 +87,4 @@ Todo se ejecuta desde `cartoon-studio/`.
 
 ## Pruebas
 
-`npm test` (10 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
+`npm test` (12 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
