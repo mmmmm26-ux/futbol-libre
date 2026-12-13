@@ -4,10 +4,12 @@ import { bundle } from '@remotion/bundler';
 import { renderStill, selectComposition } from '@remotion/renderer';
 import { ROOT } from './lib/project';
 import { browserExecutable } from './lib/browser';
+import { syncDataRegistries } from './lib/registries';
 
 const args = process.argv.slice(2);
 const outDir = process.env.STILL_DIR ?? path.join(ROOT, 'out', 'stills');
 const episodeId = process.env.EPISODE_ID ?? 'dona-tere-ep01';
+await syncDataRegistries();
 const serveUrl = await bundle({ entryPoint: path.join(ROOT, 'src/index.ts') });
 const inputProps = { episodeId, timeline: null };
 const comp = await selectComposition({ serveUrl, id: process.env.COMPOSITION ?? 'Episode', inputProps, browserExecutable: browserExecutable() });

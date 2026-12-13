@@ -1,0 +1,45 @@
+[
+  {
+    "id": "telefono_pared",
+    "name": "Teléfono de disco",
+    "description": "Teléfono negro de disco, de mesa o de pared, con horquilla. Estados: colgado, descolgado (auricular fuera), sonando y auricular (solo el auricular, para sostenerlo: hold \"obj:telefono_pared@auricular\").",
+    "kind": "phone",
+    "size": {
+      "w": 170,
+      "h": 200
+    },
+    "anchor": "center",
+    "look": {
+      "color": "#24221F",
+      "accent": "#D9D2C2",
+      "receiver": "on"
+    },
+    "states": {
+      "colgado": {
+        "receiver": "on",
+        "ringing": false
+      },
+      "descolgado": {
+        "receiver": "off",
+        "ringing": false
+      },
+      "sonando": {
+        "receiver": "on",
+        "ringing": true
+      },
+      "auricular": {
+        "part": "receiver",
+        "grip": "center",
+        "holdRot": -60
+      }
+    },
+    "defaultState": "colgado",
+    "keywords": [
+      "teléfono",
+      "telefono",
+      "auricular",
+      "llamada"
+    ],
+    "holdable": true
+  }
+]

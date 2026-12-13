@@ -13,6 +13,8 @@
  *  4. Comprobaciones gratuitas de cada guion (memoria, decisiones, consecuencias, repetición,
  *     director audiovisual, validador) y estado de su revisión: hallazgos con seguimiento,
  *     última evaluación (de la caché, sin pagar) y mejor versión archivada.
+ *  4d. Objetos narrativos: catálogo válido, registro generado al día y guiones que aún usan rótulos
+ *     en lugar de objetos (se adaptan gratis con «factory adapt-objects»).
  *  5. Con --panel y DASHBOARD_TOKEN: las rutas del panel que usan esos botones responden.
  *  6. Con --tests: npm test (pruebas sin red; crean series temporales y las borran).
  */
@@ -130,6 +132,37 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
         add('Estructura', rel(f), b.length ? 'aviso' : 'ok', [b.length ? `${b.length} contradicción(es): ${b.slice(0, 2).map((x) => x.code).join(', ')}` : 'sin contradicciones', st.critique ? `crítico ${Math.round(st.critique.total)}/100` : '', st.approvedBy ? `aprobada por ${st.approvedBy}` : ''].filter(Boolean).join(' · '));
       } catch (e) {
         add('Estructura', rel(f), 'fallo', `no se pudo leer: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  // 4d. Objetos narrativos por datos (señales, comandas, pañuelos…) y guiones que aún usan rótulos en su lugar
+  {
+    const { allDataObjects, checkObject } = await import('./objects');
+    const { DATA_OBJECTS } = await import('../../src/objects/objects.generated');
+    const { captionSubstitutes, missingObjectResources } = await import('./object-checks');
+    const all = allDataObjects();
+    const seen = new Set<string>();
+    const bad = all.flatMap((o) => {
+      const e = checkObject(o, seen);
+      seen.add(o.id);
+      return e;
+    });
+    add('Objetos', `${all.length} objeto(s) por datos`, bad.length ? 'fallo' : 'ok', bad.slice(0, 3).join(' · '));
+    const stale = all.filter((o) => JSON.stringify(DATA_OBJECTS[o.id] ?? null) !== JSON.stringify(o)).map((o) => o.id);
+    // El render y la vista previa lo regeneran solos; aquí solo se avisa.
+    add('Objetos', 'registro generado al día', stale.length ? 'aviso' : 'ok', stale.length ? `desactualizado: ${stale.join(', ')} (se regenera antes de cada render; o «factory objects sync»)` : '');
+    for (const s of seriesDirs) {
+      for (const f of files(path.join(ROOT, 'series', s, 'scripts'), '.script.json')) {
+        try {
+          const sc = readJson<ScriptDef>(f);
+          const subs = captionSubstitutes(sc);
+          const miss = missingObjectResources(sc);
+          if (subs.length || miss.length)
+            add('Objetos', rel(f), 'aviso', `${subs.length} rótulo(s) en lugar de objetos, ${miss.length} recurso(s) inexistente(s) · gratis: factory adapt-objects ${rel(f)}`);
+        } catch {
+          /* ya informado en «Guiones» */
+        }
       }
     }
   }

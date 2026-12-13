@@ -24,6 +24,8 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `package <producción>` | Paquetes de publicación (TikTok, Facebook, Instagram, YouTube) y portadas | No |
 | `write <serie> --idea "…" [--number N] [--duration 60] [--notes "…"]` | Guionista automático: idea → guion validado y compilado | USD de la API de Claude, con límite (`config/writer.json`; 0 = no escribe) |
 | `characters sync\|list` | Personajes definidos por datos (`series/<s>/characters.json`) | No |
+| `objects sync\|list [serie]` | Objetos narrativos por datos (`config/objects.json` comunes, `series/<s>/objects.json`): regenera `src/objects/objects.generated.ts` o los lista | No |
+| `adapt-objects <guion.script.json> [--plan plan.json] [--write --by nombre [--aceptar-pendientes]] [--json]` | Adapta un guion EXISTENTE a los objetos sin llamar a la API: rótulos que describen objetos → insertos, «colgó» → colgar sincronizado, «ató el pañuelo» → atar al poste, objetos nombrados → recoger/observar y plano. Nunca cambia texto, estructura, personajes ni decisión; sin `--write` deja `<guion>.adaptado.json` | No |
 | `continuity <serie> [--json]` | Memoria de la serie y qué debe continuar el próximo episodio | No |
 | `vote <serie> <episodio> <A\|B> --tally "…"` · `--editorial --note "…"` | Votos reales del público (recuento obligatorio) o decisión editorial con motivo si no hubo votos | No |
 | `memory <serie> [--json]` · `memory add <serie> <tipo> '{json}' --by nombre` | Memoria narrativa (canon, borrador, hipótesis, descartado) o hecho manual | No |
@@ -128,6 +130,17 @@ Todo se ejecuta desde `cartoon-studio/`.
 - `"choice": { "ctaLine": "cta", "ctaWord": "Escribe", "like": false }` muestra la decisión sin el botón de like.
 - Una misma voz puede interpretar a dos personajes cambiando solo el `fx` por línea (`through_door`, `whisper_close`).
 
+## Objetos narrativos
+
+Objetos definidos por datos, como los personajes: señales, papeles (comandas, cartas, fotos), telas y teléfonos.
+- **Definición** (`series/<s>/objects.json`, o `config/objects.json` si sirven a todas las series): `id`, `kind` (sign|paper|cloth|photo|phone|generic), `name`, `keywords`, `look` (tamaño, colores, `texts` con fuentes typewriter|hand|block|title, firma, sello, envejecido, roto, `bleed` de pintura vieja), `states` (p. ej. doblado/colgando/atado, colgado/descolgado/auricular), `vars` por defecto, `sets` y `home`, `holdable`, `holdScale`, `focus` (zona del inserto). Validación: `checkObject` (`factory objects sync` falla sin escribir si algo es inválido).
+- **Textos variables**: `{nombre}`, `{fecha}`… en los textos; cada instancia los da en `vars`. El validador exige los que falten; nada se inventa.
+- **En el guion** (`ScriptDef.objects`): `{id, object, set, mark|x,y, state, visible, rot, scale, vars}`. Golpes: `pickUp: <obj>` (la mano lo toma a los 0,45 s y desaparece del suelo), `place: {object, mark|x,y, state, tie, height}` (suelta a los 0,5 s; con `tie` lo ata y cambia de estado en el tirón, 1,4 s), `observe: <obj>` (mirada y gesto de examinar), `hangUp: true|<obj>` (en 0,55 s: estado colgado, mano vacía y sonido «colgar» reutilizado de la biblioteca, todo en el mismo instante), `objects: [{id, state|visible|x,y}]`. Sostener: `hold: "obj:<id>@estado?clave=valor"`.
+- **Encuadres**: `framing: "object"` (el objeto dentro de su set, con `focus` para la zona legible) e `"insert"` (primer plano de documento, fecha, firma, foto o señal sobre fondo, con manos opcionales; puede mostrar un objeto de otro set).
+- **Antes del guion audiovisual** (gratis): la estructura declara `props` con el objeto que muestra cada uno; si no existe, `recurso_inexistente` bloquea. En el guion, un rótulo que describe un objeto (`rotulo_sustituye_objeto`) bloquea; los rótulos de lugar y hora se permiten.
+- **Revelación**: `scene.revealAt: "linea[palabra]"` marca el instante exacto; sin marca se deduce de la estructura (acontecimiento de la revelación → su línea) y solo en último caso del inicio de la escena.
+- Los módulos generados (`custom.generated.ts`, `objects.generated.ts`) se regeneran antes de cada render, vista previa, still y portada, y los personajes y objetos nuevos quedan registrados en el mismo proceso.
+
 ## Pruebas
 
-`npm test` (69 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
+`npm test` (81 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.

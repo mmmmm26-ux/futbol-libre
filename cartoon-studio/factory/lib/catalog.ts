@@ -11,6 +11,7 @@ import { LOOKS } from '../../src/engine/Episode';
 import { OVERLAYS } from '../../src/engine/overlays';
 import { CHARACTERS, CHARACTER_META, SETS } from '../../src/engine/registry';
 import { VOICE_FX } from '../../pipeline/lib/ffmpeg';
+import { OBJECTS } from '../../src/objects/registry';
 
 export const TRANSITIONS = ['cut', 'fade', 'flash', 'iris', 'whip', 'zoomBlur'] as const;
 export const GRADES = ['none', 'freeze', 'cold', 'eerie', 'blood', 'void'] as const;
@@ -24,6 +25,8 @@ export function catalog() {
     actions: Object.keys(ACTIONS),
     expressions: Object.keys(EXPRESSIONS),
     props: [...PROP_NAMES],
+    /** Objetos narrativos por datos (se sostienen con hold "obj:<id>[@estado]" y se colocan en sets). */
+    objects: Object.values(OBJECTS).map((o) => ({ id: o.id, name: o.name, kind: o.kind, series: o.series, description: o.description, states: Object.keys(o.states ?? {}), sets: o.sets ?? [], holdable: !!o.holdable, home: o.home ?? null })),
     sets: Object.values(SETS).map((s) => ({
       id: s.id,
       width: s.width,

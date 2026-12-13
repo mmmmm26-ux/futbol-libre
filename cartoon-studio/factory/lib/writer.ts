@@ -20,7 +20,9 @@ import { CHARACTER_META, CHARACTERS } from '../../src/engine/registry';
 import { makeModernPerson } from '../../src/characters/Modern';
 import type { SeriesDef } from '../../src/engine/types';
 import { catalog } from './catalog';
-import { addCharacters, checkCharacter, loadSeriesCharacters, type CharacterDef } from './characters';
+import { addCharacters, checkCharacter, loadCharactersFromDisk, loadSeriesCharacters, type CharacterDef } from './characters';
+import { loadObjectsFromDisk, objectsForPrompt } from './objects';
+import { captionSubstitutes, missingObjectResources } from './object-checks';
 import { buildContinuity } from './continuity';
 import { isInteractiveSeries, nextInteractiveNumber, audienceMemory, audienceGate, requireAudienceGate, interactiveChoiceProblems } from './interactive';
 import { isStandalone, modeForPrompt, narrativeModeOf } from './narrative-mode';
@@ -216,6 +218,9 @@ RECURSOS (usa SOLO lo que existe en el catálogo)
 - Cada "actor" del guion apunta a un "character" existente o a uno de "newCharacters". Personajes nuevos SOLO con el rig moderno (look completo según el ejemplo de CharacterDef); úsalos con moderación.
 - Cada "speaker" de las líneas existe en el reparto de la serie o en "newCast" (voz del repertorio por su clave; elige por género, edad y tono). Un mismo personaje conserva su voz entre episodios.
 - Tras mover a un actor con "moveTo", encuádralo con "subject": "actor@marca".
+- OBJETOS NARRATIVOS (señales, papeles, comandas, cartas, fotos, pañuelos, teléfonos…): decláralos en "objects" (instancia con id propio, "object" del catálogo, set y marca) y úsalos con golpes: "pickUp" (recoger), "place" (dejar; con "tie": true, atar), "observe" (mirar o examinar), "objects" (cambiar estado o visibilidad) y "hangUp" (colgar el teléfono: acción, estado y sonido sincronizados). Para que se lean fechas, nombres, firmas o iniciales usa un plano "insert" (subject = la instancia; "focus": true para el detalle). Para verlos dentro del lugar, "framing": "object".
+- PROHIBIDO sustituir un objeto por un rótulo ("caption") que lo describa o lo nombre («Se ve la señal…», «La comanda dice…»). Si la historia necesita un objeto que no está en el catálogo, NO lo escribas: la fábrica lo rechaza. Cambia la pista a algo que sí exista o deja constancia en "notes" de que falta ese recurso. Los rótulos solo sirven para lugar y hora («Morazán, 11:58 p. m.»).
+- REVELACIÓN: en la escena de la revelación marca el instante exacto con "revealAt": "<id de línea>[palabra]" (la palabra en que el espectador lo descubre); la ventana de retención se mide ahí y no al comienzo de la escena.
 - Efectos ("sfx") y música ("music"): prompts en inglés, concretos, instrumentales, sin nombres de artistas ni obras. Si un sonido de la biblioteca sirve, copia EXACTOS su prompt y duración (cuesta 0). Pocas piezas de música (1–3).
 - "tts": con voces eleven_v3 puedes usar etiquetas como [whispers], [sighs], [nervous], [shouting], [terrified] y pausas con «...». Con eleven_multilingual_v2 no uses etiquetas.
 
@@ -242,7 +247,8 @@ function stableContext(series?: string): string {
     RULES,
     '## FORMATO (tipos TypeScript reales del motor)\n```ts\n' + typeReference() + '\n```',
     '## CharacterDef (ejemplo de personaje nuevo con el rig moderno)\n' + JSON.stringify(lookExample),
-    '## CATÁLOGO\n' + JSON.stringify(cat),
+    '## CATÁLOGO\n' + JSON.stringify({ ...cat, objects: series ? cat.objects.filter((o) => o.series === series || o.series === '_comun') : cat.objects }),
+    series && objectsForPrompt(series) ? '## OBJETOS NARRATIVOS DE ESTA SERIE (los únicos que puedes mostrar)\n' + objectsForPrompt(series) : '',
     '## REPERTORIO DE VOCES (clave → voz)\n' + JSON.stringify(Object.fromEntries(Object.entries(pool).map(([k, v]) => [k, { label: v.label, gender: v.gender, age: v.age, accent: v.accent, tone: v.tone, model: v.model }]))),
     example ? exampleLabel + '\n' + example : '',
   ].join('\n\n');
@@ -367,6 +373,9 @@ export function checkDraft(d: Draft, req: WriteRequest, number: number, duration
   if (req.contentType) script.contentType = req.contentType;
 
   const pool = loadVoicePool();
+  // Personajes y objetos por datos tal como están en disco (el panel es un proceso de larga vida).
+  loadCharactersFromDisk();
+  loadObjectsFromDisk();
   const newCharacters = d.newCharacters ?? [];
   const known = new Set(Object.keys(CHARACTERS));
   for (const c of newCharacters) errors.push(...checkCharacter(c, known).map((e) => `newCharacters: ${e}`));
@@ -426,6 +435,8 @@ export function checkDraft(d: Draft, req: WriteRequest, number: number, duration
   }
   try {
     errors.push(...checkScriptEditorial(script).map((e) => `guion: ${e}`));
+    for (const f of captionSubstitutes(script)) errors.push(`${f.code}: ${f.text}`);
+    for (const m of missingObjectResources(script)) errors.push(`recurso_inexistente: ${m}`);
     const { episode, warnings: w } = compileScript(script, series);
     warnings.push(...w.map((x) => `compilador: ${x}`));
     const rep = validateEpisode(series, episode, null);
@@ -506,7 +517,8 @@ StoryOutline = {
   "knowledge": [{"id": "k1", "who": "<id>|espectador", "learns": "qué aprende", "at": "b3"}],
   "openMysteries"?: [{"id": "m1", "question": "qué queda abierto A PROPÓSITO", "why": "por qué"}],
   "decision"?: {"question": "…", "options": [{"key": "A", "label": "…", "consequence": "qué cambia de verdad"}, {"key": "B", …}]},
-  "resolution": {"text": "cómo termina el episodio", "causes": ["b5", "b6"]}
+  "resolution": {"text": "cómo termina el episodio", "causes": ["b5", "b6"]},
+  "props"?: [{"id": "o1", "what": "objeto físico que la historia necesita ver", "object": "<id del catálogo de objetos>", "beats": ["b2"]}]
 }
 
 Método (en este orden, ANTES de escribir el JSON; así la estructura llega sólida al crítico y no depende de correcciones):
@@ -528,6 +540,7 @@ Reglas de lógica:
 - Decisión del público (si la serie la usa): dos opciones con consecuencias reales y distintas. Si la decisión anterior no tiene votos registrados, no la des por resuelta ni menciones votos.
 - 6–10 acontecimientos para ~60 s. Compacto: nada de diálogos ni planos todavía.
 - Respeta la MODALIDAD NARRATIVA indicada en el contexto (interactiva, antología, video independiente).
+- Recursos: la historia ocurre en los lugares del catálogo y sus pistas físicas usan los OBJETOS DISPONIBLES. Declara en "props" cada objeto que el espectador debe ver (con su "object" del catálogo). Si una pista necesita un objeto que no existe, cámbiala por otra que sí se pueda mostrar: nunca se sustituirá por un rótulo que lo describa.
 
 Lista de revisión (todas deben cumplirse): ¿cada acontecimiento tiene una causa anterior? ¿cada revelación tiene una pista anterior visible? ¿nadie usa un dato antes de aprenderlo? ¿la resolución sale de la historia? ¿cada regla se usa? ¿cada personaje actúa por su motivación? ¿A y B cambian la historia de forma distinta?`;
 
@@ -544,6 +557,7 @@ function structureUserContext(req: WriteRequest, number: number, durationTarget:
     `## SERIE ${series.id}: «${series.title}»`,
     '### Reparto\n' + JSON.stringify(cast),
     '### Lugares disponibles (sets del catálogo: la historia debe ocurrir en ellos)\n' + JSON.stringify(cat.sets.map((x) => ({ id: x.id, description: x.description }))),
+    '### Objetos disponibles para esta serie (las pistas físicas deben usar estos)\n' + (objectsForPrompt(req.series) || '(ninguno: si la historia necesita un objeto físico visible, hay que crearlo antes)'),
     '### Biblia\n' + bible,
     modeForPrompt(req.series),
     isStandalone(req.series) ? '' : memoryForPrompt(mem),

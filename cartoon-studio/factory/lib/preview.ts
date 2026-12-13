@@ -87,6 +87,7 @@ export async function renderStills(timelineId: string, times: number[], outDir: 
   const { renderStill, selectComposition } = await import('@remotion/renderer');
   const { browserExecutable } = await import('../../pipeline/lib/browser');
   fs.mkdirSync(outDir, { recursive: true });
+  await (await import('../../pipeline/lib/registries')).syncDataRegistries();
   const serveUrl = await bundle({ entryPoint: path.join(ROOT, 'src/index.ts') });
   const inputProps = { episodeId: timelineId, timeline: null };
   const comp = await selectComposition({ serveUrl, id: 'Episode', inputProps, browserExecutable: browserExecutable() });

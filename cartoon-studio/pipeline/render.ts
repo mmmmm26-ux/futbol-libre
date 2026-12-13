@@ -12,6 +12,7 @@ import { renderMedia, selectComposition } from '@remotion/renderer';
 import { ffmpeg, ffprobeDuration } from './lib/ffmpeg';
 import { browserExecutable } from './lib/browser';
 import { ROOT, loadProject } from './lib/project';
+import { syncDataRegistries } from './lib/registries';
 
 export interface RenderOptions {
   /** Carpeta de public/generated con el timeline (por defecto el id del episodio; "<id>__preview" para animatics). */
@@ -35,6 +36,7 @@ export async function renderEpisode(episodeArg?: string, opts: RenderOptions = {
   const raw = final.replace(/\.mp4$/, '.raw.mp4');
 
   console.log('Empaquetando proyecto Remotion...');
+  await syncDataRegistries();
   const serveUrl = await bundle({ entryPoint: path.join(ROOT, 'src/index.ts') });
   const inputProps = { episodeId: tlId, timeline: null };
   const composition = await selectComposition({ serveUrl, id: 'Episode', inputProps, browserExecutable: browserExecutable() });

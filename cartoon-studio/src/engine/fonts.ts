@@ -4,6 +4,8 @@ export const TITLE_FONT = 'Luckiest Guy';
 export const BODY_FONT = 'Baloo';
 export const OSWALD = 'Oswald';
 export const TYPEWRITER = 'Special Elite';
+/** Letra manuscrita (Kalam, SIL Open Font License 1.1: public/fonts/Kalam-OFL.txt). */
+export const HANDWRITING = 'Kalam';
 
 /** Fuentes locales (public/fonts). Los nombres de familia nunca empiezan con dígito para que el CSS sin comillas sea válido. */
 const FONTS: [string, string, string?][] = [
@@ -11,6 +13,7 @@ const FONTS: [string, string, string?][] = [
   [BODY_FONT, 'fonts/Baloo2.woff2', '400 800'],
   [OSWALD, 'fonts/Oswald.woff2', '200 700'],
   [TYPEWRITER, 'fonts/SpecialElite.woff2'],
+  [HANDWRITING, 'fonts/Kalam.woff2'],
 ];
 
 /** Envuelve el nombre de familia entre comillas para usarlo en CSS/SVG. */

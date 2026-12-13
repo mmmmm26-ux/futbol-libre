@@ -39,6 +39,7 @@ export async function renderCover(st: ProductionState, episodeFile: string): Pro
   const { bundle } = await import('@remotion/bundler');
   const { renderStill, selectComposition } = await import('@remotion/renderer');
   const { browserExecutable } = await import('../../pipeline/lib/browser');
+  await (await import('../../pipeline/lib/registries')).syncDataRegistries();
   const serveUrl = await bundle({ entryPoint: path.join(ROOT, 'src/index.ts') });
   const inputProps = { episodeId: p.episode.id, timeline: null, frame: Math.round(at * tl.fps), text, kicker: tl.series.title };
   const comp = await selectComposition({ serveUrl, id: 'Cover', inputProps, browserExecutable: browserExecutable() });

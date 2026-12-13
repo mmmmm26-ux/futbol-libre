@@ -17,6 +17,7 @@ import { estimateTimes } from './genres';
 import type { MemoryFinding } from './memory';
 import type { ScriptDef, ScriptShot } from './script';
 import { readJson } from './validate';
+import { captionSubstitutes, missingObjectResources } from './object-checks';
 
 export interface AvReport {
   script: string;
@@ -74,13 +75,16 @@ export function avReview(s: ScriptDef, opts: { previous?: ScriptDef[]; file?: st
     for (const b of [...Object.values(sc.blocking ?? {}), ...(sc.beats ?? [])]) {
       if (b.action && !actions.has(b.action)) missing.add(`acción «${b.action}»`);
       if (b.expression && !exprs.has(b.expression)) missing.add(`expresión «${b.expression}»`);
-      if (b.hold && !props.has(b.hold)) missing.add(`objeto «${b.hold}»`);
+      if (b.hold && !b.hold.startsWith('obj:') && !props.has(b.hold.split('@')[0])) missing.add(`objeto «${b.hold}»`);
     }
     for (const h of sc.shots) {
       if (h.grade && !grades.has(h.grade)) missing.add(`etalonaje «${h.grade}»`);
       for (const t of [h.transitionIn, h.transitionOut]) if (t && !transitions.has(t)) missing.add(`transición «${t}»`);
     }
   }
+  for (const m of missingObjectResources(s)) missing.add(m);
+  // Rótulos que describen un objeto en vez de mostrarlo (bloqueante: el guionista no puede sustituir objetos por texto).
+  out.push(...captionSubstitutes(s));
   if (missing.size) out.push({ severity: 'blocking', code: 'recurso_inexistente', text: `Recursos que no existen en el catálogo (hay que crearlos por código o cambiar el guion): ${[...missing].join(', ')}.` });
 
   // --- Ritmo y variedad de encuadres

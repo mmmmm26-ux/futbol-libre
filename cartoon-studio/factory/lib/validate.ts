@@ -10,6 +10,9 @@ import fs from 'node:fs';
 import { EXPR, buildTimeline, normWord } from '../../pipeline/lib/build-timeline';
 import type { AudioManifest, EpisodeDef, SeriesDef, TimeExpr } from '../../src/engine/types';
 import { catalog, EASES, type Catalog } from './catalog';
+import { OBJECTS } from '../../src/objects/registry';
+import { objectVars } from '../../src/objects/NarrativeObject';
+import { parseHeldObject } from '../../src/objects/types';
 
 export type Severity = 'error' | 'warning' | 'info';
 export interface Issue {
@@ -53,6 +56,7 @@ export function validateEpisode(
   const actionSet = new Set(cat.actions);
   const exprSet = new Set(cat.expressions);
   const propSet = new Set(cat.props);
+  const objById = new Map(cat.objects.map((o) => [o.id, o]));
   const charSet = new Set(cat.characters.map((c) => c.id));
   const setTypes = new Map(cat.sets.map((s) => [s.id, s]));
   const overlaySet = new Set(cat.overlays);
@@ -160,6 +164,29 @@ export function validateEpisode(
         if (keys.size && !keys.has(name)) warn(`${where}.state[${i}]`, `Clave "${name}" no la usa el set ${inst.type} (${[...keys].join(', ')}).`);
       }
     });
+    const objIds = new Set<string>();
+    for (const ob of inst.objects ?? []) {
+      const ow = `${where}.objects.${ob.id}`;
+      if (objIds.has(ob.id)) err(ow, `Instancia de objeto "${ob.id}" repetida en el set.`);
+      objIds.add(ob.id);
+      const o = objById.get(ob.object);
+      if (!o) {
+        err(ow, `Objeto narrativo "${ob.object}" no existe (${[...objById.keys()].join(', ') || 'ninguno'}).`);
+        continue;
+      }
+      if (o.sets.length && !o.sets.includes(inst.type)) err(ow, `El objeto "${o.id}" no pertenece al set ${inst.type} (sets: ${o.sets.join(', ')}).`);
+      if (o.series !== '_comun' && o.series !== ep.series) err(ow, `El objeto "${o.id}" es de la serie ${o.series}; cópialo a series/${ep.series}/objects.json o usa uno común.`);
+      const def = OBJECTS[o.id];
+      const vars = { ...(def?.vars ?? {}), ...(ob.vars ?? {}) };
+      const missingVars = def ? objectVars(def).filter((v) => !(v in vars)) : [];
+      if (missingVars.length) err(ow, `Faltan valores para las variables de texto ${missingVars.map((v) => `{${v}}`).join(', ')} del objeto "${o.id}" (dalos en "vars").`);
+      if (ob.x < -200 || ob.x > mod.width + 200 || ob.y < -200 || ob.y > mod.height + 200) warn(ow, `Posición (${ob.x}, ${ob.y}) fuera del set ${mod.id}.`);
+      for (const st of [ob.state, ...(ob.track ?? []).map((k) => k.state)]) if (st && !o.states.includes(st)) err(ow, `Estado "${st}" no existe en ${o.id} (${o.states.join(', ') || 'sin estados'}).`);
+      (ob.track ?? []).forEach((k, i) => {
+        checkTime(`${ow}.track[${i}].at`, k.at);
+        if (k.ease && !(EASES as readonly string[]).includes(k.ease)) err(`${ow}.track[${i}]`, `ease "${k.ease}" inválido.`);
+      });
+    }
     for (const a of inst.actors ?? []) {
       const aw = `${where}.actors.${a.id}`;
       if (!charSet.has(a.character)) err(aw, `Personaje "${a.character}" no registrado (${[...charSet].join(', ')}).`);
@@ -171,8 +198,16 @@ export function validateEpisode(
         if (it.action && !actionSet.has(it.action)) err(iw, `Acción "${it.action}" no existe (${[...actionSet].join(', ')}).`);
         if (it.expression && !exprSet.has(it.expression)) err(iw, `Expresión "${it.expression}" no existe (${[...exprSet].join(', ')}).`);
         if (it.hold) {
-          const name = it.hold.split('@')[0];
-          if (!propSet.has(name as (typeof cat.props)[number])) err(iw, `Objeto "${name}" no existe (${cat.props.join(', ')}).`);
+          const held = parseHeldObject(it.hold);
+          const [name, st] = held ? [`obj:${held.id}`, held.state ?? undefined] : it.hold.split('@');
+          if (held) {
+            const o = objById.get(held.id);
+            if (!o) err(iw, `Objeto narrativo "${held.id}" no existe (objects.json; ${[...objById.keys()].join(', ') || 'ninguno'}).`);
+            else {
+              if (!o.holdable) err(iw, `El objeto "${o.id}" no se puede sostener (holdable).`);
+              if (st && !o.states.includes(st)) err(iw, `Estado "${st}" no existe en ${o.id} (${o.states.join(', ') || 'sin estados'}).`);
+            }
+          } else if (!propSet.has(name as (typeof cat.props)[number])) err(iw, `Objeto "${name}" no existe (${cat.props.join(', ')}; objetos narrativos: obj:<id>).`);
         }
         if (it.moveTo && (it.duration ?? 0) < 0) err(iw, 'Duración de moveTo negativa.');
         if (it.ease && !(EASES as readonly string[]).includes(it.ease)) err(iw, `ease "${it.ease}" inválido.`);
@@ -219,6 +254,11 @@ export function validateEpisode(
       for (const o of sh.overlays ?? []) {
         if (!overlaySet.has(o.type)) err(hw, `Overlay "${o.type}" no existe (${[...overlaySet].join(', ')}).`);
         if (o.type === 'choice') usesChoice = true;
+        if (o.type === 'objectInsert') {
+          const ob = objById.get(String(o.props?.object ?? ''));
+          if (!ob) err(hw, `Inserto: el objeto "${o.props?.object}" no existe (${[...objById.keys()].join(', ') || 'ninguno'}).`);
+          else if (o.props?.state && !ob.states.includes(String(o.props.state))) err(hw, `Inserto: estado "${o.props.state}" no existe en ${ob.id}.`);
+        }
         checkTime(`${hw}.overlay.${o.type}.at`, o.at, ['scene', 'shot']);
         checkTime(`${hw}.overlay.${o.type}.until`, o.until, ['scene', 'shot']);
         for (const [k, v] of Object.entries(o.props ?? {})) if (k.endsWith('Time')) checkTime(`${hw}.overlay.${o.type}.${k}`, v as TimeExpr, ['scene', 'shot']);

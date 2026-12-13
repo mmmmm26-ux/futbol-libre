@@ -1,6 +1,9 @@
 /** Objetos que los personajes pueden sostener. Coordenadas locales de la mano (muñeca en 0,0, mano hacia +y). */
 import React from 'react';
 import { INK } from './parts';
+import { OBJECTS } from '../objects/registry';
+import { NarrativeObject, lookFor, objectBox } from '../objects/NarrativeObject';
+import { parseHeldObject } from '../objects/types';
 
 export const PHONE_RED = '#C7323D';
 export const PHONE_RED_DARK = '#8E1F2A';
@@ -24,6 +27,19 @@ export const Receiver: React.FC<{ glow?: number; color?: string; dark?: string }
 );
 
 export const PropInHand: React.FC<{ prop: string; side: 1 | -1; handRot?: number }> = ({ prop: raw, handRot = 0 }) => {
+  // Objeto narrativo por datos: "obj:<id>[@estado][?vars]". Se sostiene por su borde superior.
+  const held = parseHeldObject(raw);
+  if (held) {
+    const def = OBJECTS[held.id];
+    if (!def) return null;
+    const box = objectBox(def, lookFor(def, held.state, held.vars));
+    const k = def.holdScale ?? 150 / Math.max(box.x1 - box.x0, box.y1 - box.y0);
+    return (
+      <g transform={`rotate(${-handRot * 0.6 + (lookFor(def, held.state).holdRot ?? 0)}) translate(0,${lookFor(def, held.state).grip === 'center' ? -((box.y0 + box.y1) / 2) * k : -box.y0 * k + 6}) scale(${k})`}>
+        <NarrativeObject def={def} state={held.state} t={0} uid={`hand-${def.id}`} vars={held.vars} />
+      </g>
+    );
+  }
   const [prop, arg] = raw.split('@');
   switch (prop) {
     case 'rag':

@@ -230,11 +230,43 @@ export interface ActorDef {
   track: TrackItem[];
 }
 
+/** Cambio de un objeto narrativo en un instante: moverlo, girarlo, cambiar su estado o mostrarlo/ocultarlo. */
+export interface ObjectKey {
+  at: TimeExpr;
+  x?: number;
+  y?: number;
+  rot?: number;
+  scale?: number;
+  z?: number;
+  state?: string;
+  visible?: boolean;
+  /** Segundos para llegar a la nueva posición/escala/giro (0 = salto). */
+  duration?: number;
+  ease?: Ease;
+}
+
+/** Objeto narrativo colocado en un set (definido en objects.json; ver src/objects). */
+export interface ObjectInstanceDef {
+  id: string;
+  object: string;
+  x: number;
+  y: number;
+  scale?: number;
+  rot?: number;
+  z?: number;
+  state?: string;
+  visible?: boolean;
+  /** Valores de las variables de texto del objeto ({nombre}, {fecha}…). */
+  vars?: Record<string, string>;
+  track?: ObjectKey[];
+}
+
 export interface SetInstanceDef {
   id: string;
   type: string;
   state?: StateKey[];
   actors?: ActorDef[];
+  objects?: ObjectInstanceDef[];
 }
 
 export interface DecisionOption {
@@ -385,11 +417,31 @@ export interface ResolvedActor extends Omit<ActorDef, 'track'> {
   track: ResolvedTrackItem[];
 }
 
+export interface ResolvedObjectKey extends Omit<ObjectKey, 'at'> {
+  t: number;
+}
+
+export interface ResolvedObject {
+  id: string;
+  object: string;
+  x: number;
+  y: number;
+  scale: number;
+  rot: number;
+  z: number;
+  state: string | null;
+  visible: boolean;
+  vars?: Record<string, string>;
+  track: ResolvedObjectKey[];
+}
+
 export interface ResolvedSet {
   id: string;
   type: string;
   state: ResolvedStateKey[];
   actors: ResolvedActor[];
+  /** Objetos narrativos (ausente en timelines antiguos). */
+  objects?: ResolvedObject[];
 }
 
 export interface Timeline {
