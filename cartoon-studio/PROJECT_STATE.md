@@ -1,7 +1,7 @@
 # PROJECT_STATE — Cartoon Studio
 
 > Memoria del proyecto: léela primero y actualízala al cerrar cada bloque.
-> Última actualización: 2026-12-13 (sesión 6: piloto aprobado; fábrica autónoma: guionista automático, continuidad, lotes diarios, revisión y panel móvil). Rama: `claude/charming-dirac-itwr74`.
+> Última actualización: 2026-12-13 (sesión 7: instalación en Windows, guionista con Sonnet 5.5, límites mensuales, iniciar/pausar/detener, diagnóstico). Rama: `claude/charming-dirac-itwr74`.
 
 ## 1. Objetivo
 
@@ -33,12 +33,14 @@ cartoon-studio/
 │  └─ lib/                 catalog, validate, script (guion→episodio), preview, proposal, channels,
 │                          production (máquina de 20 etapas), qc, publish, analytics, db (node:sqlite),
 │                          writer (guionista automático), characters (personajes por datos),
-│                          continuity (memoria de la serie y votos), batch (ideas, lotes, calendario), subtitles
+│                          continuity (memoria de la serie y votos), batch (ideas, lotes, calendario), subtitles,
+│                          control (pausa global), doctor (diagnóstico de la instalación)
 ├─ dashboard/server/       API del panel (http nativo, token, cola de trabajos, medios con Range, programador opcional)
 ├─ dashboard/public/       interfaz móvil sin dependencias (index.html, styles.css, app.js)
 ├─ config/                 pricing.json, channels/*.json (8 canales: 3 activos, 5 plantillas),
 │                          writer.json (guionista), schedule.json (lotes), voices.json (voces permitidas)
-├─ deploy/                 cómo abrir el panel desde el iPhone y cron del lote diario
+├─ deploy/                 Linux/macOS: panel desde el iPhone y cron del lote diario
+├─ windows/                asistente INSTALAR.cmd + scripts PowerShell (servicio, claves DPAPI, respaldo, actualizar, verificar)
 ├─ series/<serie>/         series.json (reparto, voces, estilo), episodes/*.json, scripts/*.script.json
 ├─ productions/<id>/       brief, state.json, log.jsonl, qc.md/json, publish/<plataforma>/, work/ (ignorado)
 ├─ data/                   ledger.jsonl (versionado), factory.db y backups (ignorados)
@@ -82,24 +84,27 @@ cartoon-studio/
 | Distribución | Solo con aprobación registrada. Sin adaptadores de API habilitados, queda en exportación manual. Hash del video contra duplicados. `factory published` registra el enlace | Código con typecheck; no ejecutado (falta aprobación) |
 | Analítica | `metrics import` (CSV a campos normalizados, la fila cruda se guarda), `analyze` (compara dentro de cada plataforma, muestra mínima de 5), `finance`, `revenue add` | Typecheck; sin datos reales todavía |
 | Base de datos | `data/factory.db`: productions, stage_runs, costs, publications, metrics, retention, revenue, experiments, audit_log; `db backup` | Se crea y sincroniza en cada etapa |
-| Panel web | `npm run dashboard`. Interfaz móvil (iPhone) y de escritorio: Inicio, Revisar, Producción (video, QC, paquetes con «copiar», aprobar, reintentar, rehacer desde etapa, corregir, rechazar, registrar URL), Producir (ideas, guion inmediato, lotes 3/5/10, calendario, límites), Series (continuidad, votos, reparto, biblia), Biblioteca, Distribución, Analítica, Finanzas, Configuración. Lo inexistente se marca «NO DISPONIBLE TODAVÍA» | Playwright a 390×844 (iPhone 13) y 1280 px: las 12 vistas cargan sin errores de consola ni `undefined`/`NaN`; el video del piloto reproduce (readyState 4); cambiar límites sin «AUTORIZO GASTO» se rechaza |
-| Guionista automático | `factory write <serie> --idea "…"`: idea → `ScriptDef` validado. Contexto: reglas de retención y verdad, tipos reales, catálogo, voces permitidas, memoria de la serie, biblioteca de sonidos y el guion del piloto como ejemplo. Bucle de reparación (hasta 3) con los errores del compilador; puede crear personajes nuevos por datos. Límites `maxUsdPerScript` y `maxUsdPerDay` (por defecto **0 = no gasta**) | Prueba con respuestas grabadas (`FACTORY_WRITER_FIXTURE`): 2 intentos, personaje nuevo, guion compilado. **Nunca probado contra la API real** (falta clave y autorización de gasto) |
+| Panel web | `npm run dashboard`. Interfaz móvil (iPhone) y de escritorio: Inicio, Revisar, Producción (video, QC, paquetes con «copiar», aprobar, reintentar, rehacer desde etapa, corregir, rechazar, registrar URL), Producir (ideas, guion inmediato, lotes 3/5/10, calendario, límites), Series (continuidad, votos, reparto, biblia), Biblioteca, Distribución, Analítica, Finanzas, Configuración. Lo inexistente se marca «NO DISPONIBLE TODAVÍA» | Playwright a 390×844 (iPhone 13) y 1280 px: las 12 vistas cargan sin errores de consola ni `undefined`/`NaN`; el video del piloto reproduce (readyState 4); cambiar límites sin «AUTORIZO GASTO» se rechaza; 10 logins fallidos → HTTP 429 durante 15 min; copiar funciona también en http:// (método clásico); icono para la pantalla de inicio del iPhone |
+| Guionista automático | Modelo predeterminado **claude-sonnet-5-5** (Opus 5.5 y Haiku 5.5 seleccionables en el panel). `factory write <serie> --idea "…"`: idea → `ScriptDef` validado. Contexto: reglas de retención y verdad, tipos reales, catálogo, voces permitidas, memoria de la serie, biblioteca de sonidos y el guion del piloto como ejemplo. Bucle de reparación (hasta 3) con los errores del compilador; puede crear personajes nuevos por datos. Límites `maxUsdPerScript`, `maxUsdPerDay` y `maxUsdPerMonth` (por defecto **0 = no gasta**) | Prueba con respuestas grabadas (`FACTORY_WRITER_FIXTURE`): 2 intentos, personaje nuevo, guion compilado. **Nunca probado contra la API real** (falta clave y autorización de gasto) |
 | Personajes por datos | `series/<s>/characters.json` → `src/characters/custom.generated.ts` (`factory characters sync`) con `makeModernPerson` | Prueba automática |
 | Continuidad | `factory continuity <serie>`: episodios, decisiones, votos (`series/<s>/votos.json`, `factory vote`), personajes, sets y qué debe continuar el próximo | Las 3 series: próximo = ep 2 con decisión pendiente sin voto |
-| Lotes y calendario | Cola de ideas (`factory idea add`), `factory daily [--count 3|5|10] [--if-due]`, rotación por pesos entre series, `config/schedule.json` (desactivado, presupuesto 0). Programador interno (`FACTORY_SCHEDULER=1`) o cron (`deploy/README.md`) | Lote real sin red con guion grabado: creó `tres-diecisiete-ep02`, escribió, storyboard, se detuvo; luego se rechazó y se limpió |
+| Lotes y calendario | Cola de ideas (`factory idea add`), `factory daily [--count 3|5|10] [--if-due]`, rotación por pesos entre series, `config/schedule.json` (desactivado, presupuesto 0 por episodio, día y mes). Programador interno (`FACTORY_SCHEDULER=1`) o cron (`deploy/README.md`) | Lote real sin red con guion grabado: creó `tres-diecisiete-ep02`, escribió, storyboard, se detuvo; luego se rechazó y se limpió |
+| Windows | `windows\INSTALAR.cmd`: winget (Node LTS, FFmpeg, Git), `git lfs pull`, `npm ci`, navegador de Remotion, claves cifradas con DPAPI en `%LOCALAPPDATA%\CartoonStudio\secretos.xml`, token legible (6×4), firewall solo red privada + subred, tarea programada al iniciar sesión (o carpeta Inicio), respaldo diario aditivo con robocopy, accesos directos, `verificar.ps1`. Guía: `docs/instalacion-windows.md` | Sintaxis de los 10 scripts verificada con el analizador de PowerShell 7; funciones de token/ajustes/claves ejecutadas en pwsh Linux. **No ejecutado en un Windows real** |
+| Control de la fábrica | Pausa global (`data/control.json`, `factory pause/resume`, botones del panel): la producción termina la etapa y se detiene, el lote no empieza otra, la cola y el programador esperan. «Iniciar» encola las producciones detenidas. «Detener» mata el árbol de procesos del trabajo (taskkill /T en Windows) | Pausa probada con `factory run` y `daily --if-due`; Detener probado con un storyboard real: estado `stopped`, 0 procesos de Chrome restantes; botones probados con Playwright |
+| Diagnóstico | `factory doctor [--online] [--panel URL]`: Node ≥22.13, FFmpeg, Git/LFS, dependencias, navegador, video del piloto, caché de audio, claves (solo presencia), límites, pausa, base de datos, disco; `--online` prueba las claves con endpoints gratuitos | Ejecutado aquí: ElevenLabs HTTP 200 (listar modelos), sin problemas bloqueantes |
 | Revisión | `factory reject` (archiva, no borra) y `factory revise --notes` (el guionista corrige y se reabren las etapas desde el guion) | Rechazo probado en el lote de prueba; `revise` solo con typecheck (necesita al guionista) |
 | Skills | 25 propias completas + 3 oficiales de Anthropic (versionadas) + 14 oficiales de Remotion (instaladas en local, no versionadas). Ver docs/skills-y-herramientas.md | Revisadas: sin URLs ajenas ni comandos peligrosos |
 
 ## 4. Pendiente (en orden de prioridad)
 
-1. **Autorizar y probar el guionista contra la API real** (decisión del usuario): poner `ANTHROPIC_API_KEY` (o `ant auth login`) en la máquina que corre la fábrica, subir `maxUsdPerDay` en `config/writer.json` (o en Producir → Guionista, con «AUTORIZO GASTO») y escribir un guion de prueba. Elegir modelo: hoy `claude-opus-5-5`; `claude-sonnet-5-5` cuesta la mitad y `claude-haiku-5-5` mucho menos, con calidad a comparar en guiones reales.
-2. **Registrar el voto del piloto** (`factory vote tres-diecisiete tres-diecisiete-ep01 A|B`) cuando haya comentarios; luego el capítulo 2 sale con `factory write` o con una idea en la cola.
-3. **Desplegar el panel en una máquina del usuario** (`deploy/README.md`) para usarlo desde el iPhone; el contenedor en la nube no acepta conexiones entrantes.
-4. **Escenarios nuevos por código:** el guionista solo usa los 6 sets del catálogo. Una serie con lugares nuevos necesita la skill environment-designer (un set por código, reutilizable después).
+1. **Instalar en el Windows del usuario** con `docs/instalacion-windows.md` y que `Verificar` diga TODO CORRECTO. Es la primera ejecución real de los scripts: corregir lo que falle con el informe `data\logs\verificacion-*.txt`.
+2. **Primera prueba real del guionista** (decisión del usuario): clave de Anthropic + límites pequeños (p. ej. 1 USD/día, 5 USD/mes) con Sonnet 5.5. El audio automático sigue en 0 por orden del usuario: aprobar el audio de cada episodio a mano hasta comprobar el funcionamiento real.
+3. **Registrar el voto del piloto** (`factory vote tres-diecisiete tres-diecisiete-ep01 A|B`) y producir el capítulo 2.
+4. **Escenarios nuevos por código** (skill environment-designer): el guionista solo usa los 6 sets del catálogo.
 5. **Aprobaciones pendientes** de dona-tere-ep01 y voz-tumba-ep01 (textos de voz-tumba en borrador).
 6. **Skills que faltan**: series-creator, episode-creator, sound-designer, video-editor, thumbnail-designer, monetization-manager, copyright-review, security-review, performance-optimizer.
-7. **Estimador con consumo observado** (`config/pricing.json → elevenlabs.observed`): hoy `estimate` da la cota superior (2728 frente a ≈1400 reales en el piloto).
-8. Subagentes en `.claude/agents/`; biblias de dona-tere y voz-tumba; `docs/integraciones.md`; portada automática mejor (`pickCoverTime`); velocidad de render; README.
+7. **Estimador con consumo observado** (`config/pricing.json → elevenlabs.observed`).
+8. Subagentes en `.claude/agents/`; biblias de dona-tere y voz-tumba; `docs/integraciones.md`; portada automática mejor; velocidad de render; README.
 
 ## 4 bis. Costo por video (medido en el piloto)
 
@@ -136,6 +141,9 @@ Render y QC: locales, sin costo de API. Un re-render, un cambio de encuadre o de
 15. **Estado «published» de una producción** significa «exportación manual preparada», no que esté en una red. El panel lo muestra como «kit de publicación listo»; lo publicado de verdad es lo que tiene URL registrada.
 16. **Créditos del mes** en el panel usan el costo informado por la API cuando existe (antes sumaba la estimación y daba 2728 en vez de ≈1400).
 17. **Guionista sin probar con la API real.** El formato de respuesta, el bucle de reparación y el registro de costos están probados con respuestas grabadas; la calidad de los guiones generados está por validar.
+18. **Arreglado para Windows:** la CLI y los scripts del pipeline comparaban `import.meta.url` con `file://${argv[1]}`, que en Windows nunca coincide (no se habría ejecutado ningún comando). Ahora usan `pathToFileURL`. Las rutas guardadas en `state.json` y en el ledger usan siempre `/`.
+19. **Panel en HTTP:** en la wifi de casa el panel va sin cifrar (el token viaja en claro por la red local). Aceptable en una red privada de confianza; fuera de casa usar una VPN (Tailscale) y nunca abrir el puerto en el router.
+20. **Servicio de Windows ligado a la sesión:** arranca al iniciar sesión (no al encender) porque las claves están cifradas con DPAPI para el usuario. Si el equipo se suspende, el render se corta: el asistente ofrece desactivar la suspensión con el equipo enchufado.
 
 ## 6. Cómo continuar sin repetir trabajo
 
@@ -153,6 +161,8 @@ DASHBOARD_TOKEN=<16+ caracteres> npm run dashboard   # panel: http://127.0.0.1:4
 - **Medios en Git LFS:** tras clonar, `git lfs install && git lfs pull` (o `git lfs pull --include "cartoon-studio/entregas/*"` para solo el MP4). Sin eso, los WAV/MP4 del piloto son punteros de texto.
 - **Ver el piloto en el iPhone:** Safari → `https://github.com/mmmmm26-ux/futbol-libre/blob/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` → «View raw»/descargar, o directo: `https://media.githubusercontent.com/media/mmmmm26-ux/futbol-libre/claude/charming-dirac-itwr74/cartoon-studio/entregas/tres-diecisiete-ep01-la-mirilla.mp4` (verificado: 31 objetos LFS en el servidor, MP4 de 24 302 817 bytes).
 - **Red del entorno en la nube:** se añadió `lfs.github.com` a los hosts permitidos (aprobado por el usuario) para poder subir LFS.
+- **Windows:** `docs/instalacion-windows.md` (clonar en `C:\CartoonStudio`, `windows\INSTALAR.cmd`). Diagnóstico en cualquier sistema: `npm run -s factory -- doctor --online`.
+- **Pausa:** `factory pause` / `factory resume` (o botones del panel).
 - **Fábrica autónoma (sin gasto por defecto):**
   - `factory idea add <serie> "idea"` → `factory daily --dry-run` (plan) → `factory daily --count 3` (lote).
   - `factory write <serie> --idea "…"` escribe un guion suelto.

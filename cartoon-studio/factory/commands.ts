@@ -415,6 +415,14 @@ command('daily', 'daily [--count 3|5|10] [--dry-run] [--if-due]  Lote diario: to
   return 0;
 });
 
+command('doctor', 'doctor [--online] [--panel http://127.0.0.1:4310]  Diagnóstico de la instalación (herramientas, dependencias, claves sin mostrarlas, límites, datos). --online prueba las claves con endpoints gratuitos.', async (args) => {
+  const { doctor, formatDoctor } = await import('./lib/doctor');
+  const c = await doctor({ online: args.includes('--online'), panelUrl: flag(args, 'panel') });
+  if (args.includes('--json')) console.log(JSON.stringify(c, null, 2));
+  else console.log(formatDoctor(c));
+  return c.some((x) => x.level === 'fail') ? 1 : 0;
+});
+
 command('pause', 'pause [--reason "…"]  Pausa la fábrica: las producciones terminan la etapa actual y se detienen; los lotes no empiezan nuevas.', async (args) => {
   const { setPaused } = await import('./lib/control');
   setPaused(true, flag(args, 'by') ?? 'cli', flag(args, 'reason'));

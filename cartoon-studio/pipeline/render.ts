@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
 import { ffmpeg, ffprobeDuration } from './lib/ffmpeg';
@@ -83,7 +84,7 @@ export async function renderEpisode(episodeArg?: string, opts: RenderOptions = {
   return final;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   renderEpisode(process.argv[2]).catch((e) => {
     console.error(e);
     process.exit(1);

@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { music, soundEffect, textToSpeech } from './lib/elevenlabs';
 import { ffprobeDuration, processAudio } from './lib/ffmpeg';
 import { loadManifest, loadProject, saveManifest, type Project } from './lib/project';
@@ -181,7 +182,7 @@ export async function generateAudio(episodeArg?: string, only?: string[]) {
   return p;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
   const ep = args.find((a) => a.endsWith('.json'));
   const only = args.filter((a) => !a.endsWith('.json'));

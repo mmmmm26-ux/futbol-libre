@@ -1,5 +1,7 @@
 # Despliegue del panel y del lote diario
 
+> **Windows:** usa el asistente `windows\INSTALAR.cmd` y la guía [docs/instalacion-windows.md](../docs/instalacion-windows.md). Este documento cubre Linux y macOS.
+
 La fábrica corre en **una máquina tuya** (computadora o servidor con Node 22+, FFmpeg y Chromium para Remotion).
 El contenedor de Claude Code en la nube no acepta conexiones entrantes: desde ahí el panel no se puede abrir en el iPhone.
 

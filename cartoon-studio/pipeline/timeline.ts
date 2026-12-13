@@ -1,6 +1,7 @@
 /** Resuelve episodio + audios reales -> public/generated/<ep>/timeline.json */
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { buildTimeline } from './lib/build-timeline';
 import { loadManifest, loadProject } from './lib/project';
 
@@ -23,6 +24,6 @@ export function writeTimeline(episodeArg?: string) {
   return { p, tl };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   writeTimeline(process.argv[2]);
 }

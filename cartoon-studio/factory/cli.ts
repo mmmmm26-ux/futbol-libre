@@ -2,6 +2,8 @@
  * CLI de la fábrica: npm run factory -- <comando> [args]
  * Cada comando es una etapa independiente; ver "help".
  */
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadManifest, loadProject } from '../pipeline/lib/project';
 import { formatReport, validateEpisode } from './lib/validate';
 
@@ -30,7 +32,7 @@ export async function main(argv: string[]) {
   return commands[name].run(rest);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((e) => {

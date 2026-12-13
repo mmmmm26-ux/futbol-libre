@@ -2,3 +2,7 @@
 # Se limita a rutas concretas para no convertir los MP4/WAV ya versionados en Git normal.
 public/generated/tres-diecisiete-ep01/**/*.wav filter=lfs diff=lfs merge=lfs -text
 entregas/tres-diecisiete-ep01-la-mirilla.mp4 filter=lfs diff=lfs merge=lfs -text
+
+# Scripts de Windows: finales de línea CRLF al clonar (PowerShell 5.1 y cmd.exe los necesitan).
+windows/*.ps1 text eol=crlf
+windows/*.cmd text eol=crlf

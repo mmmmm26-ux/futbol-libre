@@ -153,9 +153,9 @@ function renderLogin() {
   view.innerHTML = `
   <form class="login card" id="f-login" autocomplete="on">
     <h1>Cartoon<span>Studio</span></h1>
-    <p class="sub">Panel de la fábrica. Escribe el token definido en <code>DASHBOARD_TOKEN</code> del servidor.</p>
+    <p class="sub">Panel de la fábrica. Escribe el token del panel (en Windows: menú Inicio › Cartoon Studio › Claves y token). Tras 10 intentos fallidos se bloquea 15 minutos.</p>
     <label for="tok">Token</label>
-    <input id="tok" name="password" type="password" autocomplete="current-password" required minlength="16" />
+    <input id="tok" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="16" />
     <div class="row" style="margin-top:14px"><button class="btn" type="submit">Entrar</button></div>
   </form>`;
   $('#f-login').onsubmit = async (e) => {
@@ -377,15 +377,38 @@ function bindControl() {
   on('#c-start', () => post('/api/control/start'), (r) => (r.started.length ? `En cola: ${r.started.join(', ')}` : 'No hay producciones detenidas que continuar.'));
 }
 
+/** Copia texto. En http:// (panel en la wifi de casa) el portapapeles moderno no existe: se usa el método clásico. */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* sigue con el método clásico */
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  return ok;
+}
+
 function bindCopy(root) {
   $$('[data-copy]', root).forEach((b) => (b.onclick = async (e) => {
     e.preventDefault();
-    try {
-      await navigator.clipboard.writeText(b.dataset.copy);
-      toast('Copiado.');
-    } catch {
-      toast('No se pudo copiar: mantén pulsado el texto para copiarlo.', true);
-    }
+    if (await copyText(b.dataset.copy)) toast('Copiado.');
+    else toast('No se pudo copiar: mantén pulsado el texto para copiarlo.', true);
   }));
 }
 

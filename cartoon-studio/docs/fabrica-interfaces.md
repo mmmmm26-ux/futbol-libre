@@ -27,11 +27,13 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `continuity <serie> [--json]` | Memoria de la serie y qué debe continuar el próximo episodio | No |
 | `vote <serie> <episodio> <A\|B> [--tally "…"]` | Registra el resultado de la votación del público | No |
 | `idea add <serie> "…"` · `idea list [--all]` · `idea discard <id>` | Cola de ideas de los lotes (`productions/ideas.json`) | No |
-| `daily [--count 3\|5\|10] [--dry-run] [--if-due]` | Lote: una producción por idea, se detiene en cada aprobación o en `stopAfter` | Solo dentro de los límites autorizados |
+| `daily [--count 3\|5\|10] [--dry-run] [--if-due]` | Lote: una producción por idea, se detiene en cada aprobación, en `stopAfter` o si la fábrica está en pausa | Solo dentro de los límites autorizados |
 | `schedule check` | Valida `config/schedule.json` y muestra el plan | No |
 | `reject <producción> --reason "…"` | Rechaza y archiva (no borra) | No |
 | `revise <producción> --notes "…"` | El guionista corrige y se reabren las etapas desde el guion | USD del guionista |
 | `published <producción> <plataforma> <url>` | Registra una publicación manual | No |
+| `doctor [--online] [--panel URL] [--json]` | Diagnóstico de la instalación (claves solo por presencia; `--online` usa endpoints gratuitos) | No |
+| `pause [--reason "…"]` · `resume` | Pausa global: termina la etapa en curso y no empieza nada más | No |
 | `metrics import <csv> --platform <p>` | Importa métricas exportadas de cada plataforma | No |
 | `analyze [--channel c]` | Informe de rendimiento y experimentos | No |
 | `db backup` | Copia de seguridad de la base de datos | No |
@@ -54,7 +56,8 @@ Todo se ejecuta desde `cartoon-studio/`.
 | Gastos reales de API | `data/ledger.jsonl` | Una línea por llamada |
 | Base de datos | `data/factory.db` (SQLite, no versionada) | `factory/lib/db.ts` |
 | Tarifas | `config/pricing.json` | Verificadas a mano, con fuentes |
-| Guionista | `config/writer.json` | Modelo, esfuerzo, límites USD, tarifas por MTok |
+| Guionista | `config/writer.json` | Modelo (Sonnet 5.5 por defecto), esfuerzo, límites USD por guion/día/mes, tarifas por MTok |
+| Pausa de la fábrica | `data/control.json` (no versionado) | `ControlState` (`factory/lib/control.ts`) |
 | Voces permitidas | `config/voices.json` | Voces que el guionista puede asignar |
 | Calendario de lotes | `config/schedule.json` | `ScheduleConfig` (`factory/lib/batch.ts`) |
 | Cola de ideas | `productions/ideas.json` | `Idea[]` |
