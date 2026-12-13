@@ -668,7 +668,17 @@ async function viewFinance() {
 async function viewSettings() {
   const s = await api('/api/settings');
   view.innerHTML = `<p class="small"><a href="#/mas">← Más</a></p><h1>Configuración</h1>
-  <p class="sub">Las claves viven solo en variables de entorno del servidor. Aquí solo se ve si están definidas.</p>
+  <p class="sub">Las claves nunca se muestran: aquí solo se ve si están definidas y de dónde vienen.</p>
+  <h2>Claves de API</h2>
+  <div class="card">
+    ${location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname) ? '<p class="small alert warn">Esta conexión no es HTTPS: escribe claves solo desde tu red de casa.</p>' : ''}
+    ${Object.entries(s.secrets).map(([n, src]) => `<div class="row between"><code>${esc(n)}</code><span class="chip ${src !== 'sin clave' ? 'done' : ''}">${esc({ panel: 'guardada desde el panel', entorno: 'variable de entorno', 'sin clave': 'sin clave' }[src])}</span></div>`).join('')}
+    <label>Clave<select id="sk-name">${Object.keys(s.secrets).map((n) => `<option>${esc(n)}</option>`).join('')}</select></label>
+    <label>Valor (vacío = borrar la guardada desde el panel)<input id="sk-value" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Escribe GUARDAR CLAVE<input id="sk-confirm" autocomplete="off" autocapitalize="characters"></label>
+    <button class="btn" id="sk-save">Guardar</button>
+    <p class="small muted">Se guarda en el servidor (data/secrets/claves.env, fuera de Git) y se aplica sin reiniciar. Tiene prioridad sobre la variable de entorno.</p>
+  </div>
   <h2>Integraciones</h2>
   ${s.integrations.map((i) => `<div class="card"><div class="row between"><h3>${esc(i.name)}</h3><span class="chip ${i.status === 'configurada' ? 'done' : ''}">${esc(i.status)}</span></div>
     ${i.env.filter((e) => e.name).map((e) => `<span class="chip ${e.set ? 'done' : ''}">${esc(e.name)}: ${e.set ? 'definida' : 'no definida'}</span>`).join(' ')}
@@ -681,7 +691,11 @@ async function viewSettings() {
   <div class="card scroll"><table><tr><th>Canal</th><th>Estado</th><th>Idioma</th><th>Zona</th></tr>${s.channels.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.status)}</td><td>${esc(c.language)}</td><td>${esc(c.timezone)}</td></tr>`).join('')}</table></div>
   <h2>Seguridad y permisos</h2>
   <div class="card small"><p>Servidor en ${esc(s.security.host)}:${esc(s.security.port)} · token ${s.security.tokenFromEnv ? 'definido en DASHBOARD_TOKEN' : 'temporal de la sesión'}.</p><p>${esc(s.security.roles)}</p></div>
-  ${na('Perfiles con permisos distintos (editor, revisor) y edición de credenciales desde el panel.')}`;
+  ${na('Perfiles con permisos distintos (editor, revisor).')}`;
+  $('#sk-save').onclick = (e) => act(e.target, async () => {
+    await put('/api/secrets', { name: $('#sk-name').value, value: $('#sk-value').value, confirm: $('#sk-confirm').value });
+    viewSettings();
+  }, 'Clave actualizada.');
 }
 
 // ---------------------------------------------------------------------------

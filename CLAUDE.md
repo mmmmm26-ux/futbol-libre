@@ -37,6 +37,8 @@ FACTORY_OFFLINE=1 npm run -s factory -- estimate series/dona-tere/episodes/ep01-
 npm run -s factory -- doctor               # sin problemas bloqueantes
 ```
 
+El usuario hoy solo tiene un iPhone: el despliegue previsto es un servidor Linux con Docker (`cartoon-studio/deploy/nube/`, guía `docs/despliegue-nube.md`); los scripts de `deploy/nube/` van con LF.
+
 El código debe funcionar también en **Windows** (el usuario lo instala con `cartoon-studio/windows/INSTALAR.cmd`): rutas con `path.join` y guardadas con `/`, nada de comandos de shell de Unix, y los `.ps1` en UTF-8 con BOM.
 
 Commits descriptivos en español. Actualiza `PROJECT_STATE.md` al cerrar cada bloque de trabajo.

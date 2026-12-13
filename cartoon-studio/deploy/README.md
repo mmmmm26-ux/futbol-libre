@@ -1,5 +1,7 @@
 # Despliegue del panel y del lote diario
 
+> **Servidor en la nube (sin computadora, solo iPhone):** usa `deploy/nube/` y la guía [docs/despliegue-nube.md](../docs/despliegue-nube.md) (Docker + Tailscale o Caddy, instalación con cloud-init).
+>
 > **Windows:** usa el asistente `windows\INSTALAR.cmd` y la guía [docs/instalacion-windows.md](../docs/instalacion-windows.md). Este documento cubre Linux y macOS.
 
 La fábrica corre en **una máquina tuya** (computadora o servidor con Node 22+, FFmpeg y Chromium para Remotion).

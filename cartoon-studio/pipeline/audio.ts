@@ -15,6 +15,7 @@ import { musicCueSpans } from './lib/build-timeline';
 import type { AudioManifest } from '../src/engine/types';
 
 import { appendLedger } from './lib/ledger';
+import { loadLocalSecrets } from './lib/secrets';
 import { estimateCredits, loadPricing } from './lib/pricing';
 import { lineJob, MIN_MUSIC_MS, musicHash, planAudio, sfxHash, type PlanItem } from './lib/audio-plan';
 import { onUsage, type UsageMeta } from './lib/elevenlabs';
@@ -183,6 +184,7 @@ export async function generateAudio(episodeArg?: string, only?: string[]) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  loadLocalSecrets();
   const args = process.argv.slice(2);
   const ep = args.find((a) => a.endsWith('.json'));
   const only = args.filter((a) => !a.endsWith('.json'));

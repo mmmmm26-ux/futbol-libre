@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# cs — administración de Cartoon Studio en el servidor (se ejecuta como root: sudo cs <orden>).
+# Pensado para escribirse desde la consola web del proveedor o una app SSH del iPhone.
+set -euo pipefail
+
+BASE=/opt/cartoon-studio
+CONF=$BASE/cs.conf
+[ -f "$CONF" ] && . "$CONF"
+REPO=${CS_REPO_DIR:-$BASE/repo}
+RAMA=${CS_RAMA:-claude/charming-dirac-itwr74}
+export CS_ENV_FILE=${CS_ENV_FILE:-$BASE/panel.env}
+export CS_CONCURRENCY=${CS_CONCURRENCY:-2}
+export CS_TZ=${CS_TZ:-America/El_Salvador}
+export CS_DOMINIO=${CS_DOMINIO:-}
+MODO=${CS_MODO:-tailscale}
+COMPOSE_DIR=$REPO/cartoon-studio/deploy/nube
+RESPALDOS=${CS_RESPALDOS:-$BASE/respaldos}
+GUARDAR=${CS_RESPALDOS_GUARDAR:-3}
+
+compose() {
+  local perfil=()
+  [ "$MODO" = publico ] && perfil=(--profile publico)
+  (cd "$COMPOSE_DIR" && docker compose "${perfil[@]}" "$@")
+}
+token() { sed -n 's/^DASHBOARD_TOKEN=//p' "$CS_ENV_FILE"; }
+nuevo_token() { tr -dc 'abcdefghjkmnpqrstuvwxyz23456789' </dev/urandom | head -c 24 | sed 's/.\{4\}/&-/g; s/-$//'; }
+salud() { docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' cartoon-studio-panel-1 2>/dev/null || echo "no existe"; }
+url() {
+  case "$MODO" in
+    tailscale)
+      local dns
+      dns=$(tailscale status --json 2>/dev/null | sed -n 's/.*"DNSName": *"\([^"]*\)\.".*/\1/p' | head -1)
+      if [ -n "$dns" ]; then echo "https://$dns"; else echo "(Tailscale sin conectar: sudo tailscale up)"; fi ;;
+    publico) echo "https://$CS_DOMINIO" ;;
+    *) echo "http://127.0.0.1:4310 (solo desde el propio servidor)" ;;
+  esac
+}
+
+orden=${1:-ayuda}; shift || true
+case "$orden" in
+  estado)
+    echo "Panel:       $(salud)"
+    echo "Dirección:   $(url)"
+    echo "Modo:        $MODO"
+    echo "Rama:        $(git -C "$REPO" rev-parse --abbrev-ref HEAD) @ $(git -C "$REPO" log -1 --format='%h %cs %s')"
+    echo "Disco:       $(df -h "$BASE" | awk 'NR==2{print $4" libres de "$2" ("$5" usado)"}')"
+    echo "Memoria:     $(free -m | awk '/^Mem:/{print $7" MB libres de "$2" MB"}') · swap $(free -m | awk '/^Swap:/{print $3"/"$2" MB"}')"
+    echo "Respaldos:   $(ls -1 "$RESPALDOS" 2>/dev/null | wc -l) en $RESPALDOS"
+    ;;
+  url) url ;;
+  token) token ;;
+  nuevo-token)
+    t=$(nuevo_token)
+    sed -i "s/^DASHBOARD_TOKEN=.*/DASHBOARD_TOKEN=$t/" "$CS_ENV_FILE"
+    compose up -d --force-recreate panel >/dev/null
+    echo "Token nuevo del panel: $t"
+    echo "Vuelve a entrar en el panel con él."
+    ;;
+  iniciar) compose up -d ;;
+  detener) compose stop ;;
+  reiniciar) compose restart panel ;;
+  logs) compose logs --tail "${1:-80}" panel ;;
+  verificar)
+    compose exec -T panel npx --no-install tsx factory/cli.ts doctor --online --panel http://127.0.0.1:4310
+    ;;
+  factory) compose exec -T panel npx --no-install tsx factory/cli.ts "$@" ;;
+  actualizar)
+    cd "$REPO"
+    git config user.email >/dev/null || git config user.email "servidor@cartoon-studio.local"
+    git config user.name >/dev/null || git config user.name "Servidor Cartoon Studio"
+    if [ -n "$(git status --porcelain)" ]; then
+      git add -A
+      git commit -q -m "Estado local del servidor $(date +%F_%H%M)"
+      echo "Guardé el estado local (episodios, configuración) en un commit local."
+    fi
+    antes=$(git rev-parse HEAD)
+    if ! git pull --no-rebase --no-edit -q origin "$RAMA"; then
+      git merge --abort 2>/dev/null || true
+      git reset -q --hard "$antes"
+      echo "No se pudo combinar la actualización con tus cambios locales. No cambié nada." >&2
+      exit 1
+    fi
+    git lfs pull
+    compose build -q
+    compose up -d
+    echo "Actualizado a $(git log -1 --format='%h %s'). El panel se reinicia (si cambiaron dependencias, tarda unos minutos)."
+    ;;
+  respaldo)
+    mkdir -p "$RESPALDOS"; chmod 700 "$RESPALDOS"
+    compose exec -T panel npx --no-install tsx factory/cli.ts db backup >/dev/null 2>&1 || echo "Aviso: no se pudo copiar la base de datos (¿panel detenido?)."
+    f="$RESPALDOS/cartoon-studio-$(date +%F_%H%M).tar.gz"
+    tar -C "$REPO/cartoon-studio" -czf "$f" --ignore-failed-read \
+      --exclude='data/secrets' --exclude='data/factory.db' --exclude='data/factory.db-wal' --exclude='data/factory.db-shm' \
+      data productions series config entregas public/generated 2>/dev/null || true
+    chmod 600 "$f"
+    ls -1t "$RESPALDOS"/cartoon-studio-*.tar.gz 2>/dev/null | tail -n +$((GUARDAR + 1)) | xargs -r rm -f
+    echo "Respaldo: $f ($(du -h "$f" | cut -f1)). Se guardan los últimos $GUARDAR."
+    echo "Ojo: está en el mismo disco. Activa también las copias del proveedor (ver docs/despliegue-nube.md)."
+    ;;
+  vigilar)
+    # Lo llama cron cada 5 minutos: reinicia el panel si quedó «unhealthy» o parado.
+    s=$(salud)
+    case "$s" in
+      healthy|starting) ;;
+      *) logger -t cartoon-studio "panel en estado '$s': reinicio"; compose up -d >/dev/null 2>&1 || true
+         [ "$s" = unhealthy ] && compose restart panel >/dev/null 2>&1 || true ;;
+    esac
+    ;;
+  ayuda|*)
+    cat <<'TXT'
+Uso: sudo cs <orden>
+  estado        salud del panel, dirección, disco, memoria y respaldos
+  url           dirección del panel
+  token         muestra el token del panel
+  nuevo-token   genera otro token y reinicia el panel
+  iniciar | detener | reiniciar
+  logs [N]      últimas N líneas del panel
+  verificar     diagnóstico completo (factory doctor), incluye las claves de API
+  actualizar    guarda el estado local, baja la versión nueva de la rama y reinicia
+  respaldo      copia episodios, configuración, base de datos y videos a /opt/cartoon-studio/respaldos
+  factory ...   ejecuta un comando de la fábrica (p. ej. sudo cs factory status)
+TXT
+    ;;
+esac

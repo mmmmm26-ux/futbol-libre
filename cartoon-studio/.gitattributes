@@ -6,3 +6,10 @@ entregas/tres-diecisiete-ep01-la-mirilla.mp4 filter=lfs diff=lfs merge=lfs -text
 # Scripts de Windows: finales de línea CRLF al clonar (PowerShell 5.1 y cmd.exe los necesitan).
 windows/*.ps1 text eol=crlf
 windows/*.cmd text eol=crlf
+
+# Servidor Linux: siempre LF (bash y Docker fallan con CRLF).
+deploy/nube/*.sh text eol=lf
+deploy/nube/cs text eol=lf
+deploy/nube/Dockerfile text eol=lf
+deploy/nube/*.yml text eol=lf
+deploy/nube/*.yaml text eol=lf

@@ -58,6 +58,9 @@ Todo se ejecuta desde `cartoon-studio/`.
 | Tarifas | `config/pricing.json` | Verificadas a mano, con fuentes |
 | Guionista | `config/writer.json` | Modelo (Sonnet 5.5 por defecto), esfuerzo, límites USD por guion/día/mes, tarifas por MTok |
 | Pausa de la fábrica | `data/control.json` (no versionado) | `ControlState` (`factory/lib/control.ts`) |
+| Claves guardadas desde el panel | `data/secrets/claves.env` (no versionado, permisos 600) | `KEY=valor` solo para `SECRET_NAMES` (`pipeline/lib/secrets.ts`); `loadLocalSecrets()` en la CLI, el panel y `pipeline/audio.ts`; tienen prioridad sobre el entorno. API: `PUT /api/secrets {name, value, confirm:"GUARDAR CLAVE"}` (value vacío = borrar) |
+| Variables del panel | entorno | `DASHBOARD_TOKEN`, `DASHBOARD_HOST`, `DASHBOARD_PORT`, `DASHBOARD_TRUST_PROXY=1` (usa la última IP de X-Forwarded-For; solo detrás de Caddy o `tailscale serve`), `FACTORY_SCHEDULER=1`, `CONCURRENCY`, `REMOTION_BROWSER` |
+| Servidor en la nube | `deploy/nube/` | Docker + `cs`; ver `docs/despliegue-nube.md` |
 | Voces permitidas | `config/voices.json` | Voces que el guionista puede asignar |
 | Calendario de lotes | `config/schedule.json` | `ScheduleConfig` (`factory/lib/batch.ts`) |
 | Cola de ideas | `productions/ideas.json` | `Idea[]` |

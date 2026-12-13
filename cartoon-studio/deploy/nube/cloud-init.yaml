@@ -1,0 +1,26 @@
+#cloud-config
+# Cartoon Studio — instalación automática al crear el servidor (Ubuntu 24.04).
+#
+# Cómo se usa (todo desde Safari en el iPhone):
+#   1. Al crear el servidor, busca el campo «Cloud config», «User data» o «Cloud-init».
+#   2. Pega este archivo completo y cambia SOLO las líneas marcadas con  <-- CAMBIA.
+#   3. Crea el servidor. La instalación tarda unos 10–15 minutos.
+#
+# No pongas aquí las claves de Anthropic ni de ElevenLabs: se guardan después desde
+# el panel (Más → Configuración), cifradas en tránsito por HTTPS.
+# La clave de Tailscale debe ser de un solo uso y con caducidad corta; el instalador
+# borra este archivo de ajustes al terminar.
+
+write_files:
+  - path: /root/cartoon-studio-ajustes.env
+    permissions: "0600"
+    content: |
+      CS_MODO=tailscale
+      TS_AUTHKEY=tskey-auth-PEGA-AQUI-TU-CLAVE                 # <-- CAMBIA (consola de Tailscale → Settings → Keys)
+      CS_TOKEN=elige-una-contrasena-larga-de-20-letras         # <-- CAMBIA (contraseña del panel, mín. 16, sin espacios)
+      CS_RAMA=claude/charming-dirac-itwr74
+      CS_TZ=America/El_Salvador
+
+runcmd:
+  - [bash, -c, "git clone --branch claude/charming-dirac-itwr74 --single-branch https://github.com/mmmmm26-ux/futbol-libre.git /opt/cartoon-studio/repo > /var/log/cartoon-studio-instalacion.log 2>&1 || true"]
+  - [bash, -c, "bash /opt/cartoon-studio/repo/cartoon-studio/deploy/nube/instalar.sh /root/cartoon-studio-ajustes.env >> /var/log/cartoon-studio-instalacion.log 2>&1"]

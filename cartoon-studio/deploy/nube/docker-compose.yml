@@ -1,0 +1,62 @@
+# Cartoon Studio en un servidor Linux. Lo usa deploy/nube/cs (no hace falta llamarlo a mano).
+#
+#   Panel:   solo en 127.0.0.1:4310 del servidor. Se llega con HTTPS mediante
+#            `tailscale serve` (recomendado, privado) o con Caddy (perfil «publico»).
+#   Datos:   la carpeta del repositorio del servidor se monta en /app. Episodios,
+#            videos, base de datos y configuración quedan en el disco del servidor.
+#   Secretos: CS_ENV_FILE (por defecto /opt/cartoon-studio/panel.env, permisos 600).
+name: cartoon-studio
+
+services:
+  panel:
+    build: .
+    image: cartoon-studio:local
+    restart: unless-stopped
+    env_file:
+      - ${CS_ENV_FILE:-/opt/cartoon-studio/panel.env}
+    environment:
+      DASHBOARD_HOST: 0.0.0.0          # dentro del contenedor; fuera solo se publica en 127.0.0.1
+      DASHBOARD_PORT: "4310"
+      DASHBOARD_TRUST_PROXY: "1"       # detrás de tailscale serve o Caddy
+      FACTORY_SCHEDULER: "1"           # el lote diario solo corre si lo activas en el panel
+      CONCURRENCY: ${CS_CONCURRENCY:-2}
+      TZ: ${CS_TZ:-America/El_Salvador}
+    volumes:
+      - ../../..:/app
+    ports:
+      - "127.0.0.1:4310:4310"
+    shm_size: 1gb                      # memoria compartida para Chrome durante el render
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:4310/"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 10m                # el primer arranque instala dependencias
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Alternativa a Tailscale: HTTPS público con certificado automático (Let's Encrypt).
+  # Requiere un dominio que apunte a la IP del servidor y los puertos 80 y 443 abiertos.
+  caddy:
+    image: caddy:2
+    profiles: ["publico"]
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${CS_DOMINIO:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on: [panel]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy_data:
+  caddy_config:

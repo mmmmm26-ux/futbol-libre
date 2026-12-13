@@ -29,6 +29,9 @@ import { analyzeChannel, finance } from '../../factory/lib/analytics';
 import { catalog } from '../../factory/lib/catalog';
 import { readJson } from '../../factory/lib/validate';
 import { loadControl, isPaused, setPaused } from '../../factory/lib/control';
+import { loadLocalSecrets, secretSources, setLocalSecret, SECRET_NAMES, type SecretName } from '../../pipeline/lib/secrets';
+
+loadLocalSecrets();
 
 const PORT = Number(process.env.DASHBOARD_PORT ?? 4310);
 const HOST = process.env.DASHBOARD_HOST ?? '127.0.0.1';
@@ -123,6 +126,18 @@ async function body<T>(req: http.IncomingMessage): Promise<T> {
 const failures = new Map<string, number[]>();
 const WINDOW = 15 * 60_000;
 const noteFailure = (ip: string) => failures.set(ip, [...(failures.get(ip) ?? []).filter((t) => Date.now() - t < WINDOW), Date.now()]);
+/**
+ * Detrás de un proxy HTTPS propio (Caddy, `tailscale serve`) todas las conexiones llegan desde el proxy.
+ * Con DASHBOARD_TRUST_PROXY=1 se usa la última IP de X-Forwarded-For (la que añadió ese proxy),
+ * para que los intentos fallidos de un tercero no bloqueen a todos. Sin proxy delante, no lo actives.
+ */
+const TRUST_PROXY = process.env.DASHBOARD_TRUST_PROXY === '1';
+function clientIp(req: http.IncomingMessage): string {
+  const direct = req.socket.remoteAddress ?? '?';
+  if (!TRUST_PROXY) return direct;
+  const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  return xff.at(-1) ?? direct;
+}
 const tooManyFailures = (ip: string) => (failures.get(ip) ?? []).filter((t) => Date.now() - t < WINDOW).length >= 10;
 const safeEq = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const cookieToken = (req: http.IncomingMessage) => /(?:^|;\s*)cs_media=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
@@ -253,6 +268,7 @@ function settings() {
   const envStatus = (name: string) => ({ name, set: !!process.env[name] });
   const channels = loadChannels();
   return {
+    secrets: secretSources(),
     integrations: [
       { id: 'elevenlabs', name: 'ElevenLabs (voces, efectos, música)', env: [envStatus('ELEVENLABS_API_KEY')], status: process.env.ELEVENLABS_API_KEY ? 'configurada' : 'sin clave', note: 'Para leer el saldo real, la clave necesita el permiso user_read.' },
       { id: 'anthropic', name: 'Claude API (guionista automático)', env: [envStatus('ANTHROPIC_API_KEY')], status: process.env.ANTHROPIC_API_KEY ? 'configurada' : 'sin clave', note: `Modelo ${loadWriterConfig().model}; límite ${loadWriterConfig().maxUsdPerDay} USD/día (0 = no escribe). También sirve un perfil de \`ant auth login\`.` },
@@ -442,6 +458,15 @@ route('PUT', '/api/writer', async (req) => {
   audit(String(b.by ?? 'panel'), 'writer_limits', 'writer', { maxUsdPerDay: next.maxUsdPerDay, maxUsdPerMonth: next.maxUsdPerMonth, maxUsdPerScript: next.maxUsdPerScript, model: next.model });
   return writerView(next);
 });
+route('PUT', '/api/secrets', async (req) => {
+  const b = await body<{ name: string; value?: string; confirm?: string }>(req);
+  if (!(SECRET_NAMES as readonly string[]).includes(String(b.name))) throw new HttpError(400, 'Clave no admitida.');
+  requireConfirm(b.confirm, 'GUARDAR CLAVE');
+  const value = String(b.value ?? '').trim();
+  try { setLocalSecret(b.name as SecretName, value); } catch (e) { throw new HttpError(400, (e as Error).message); }
+  audit('panel', value ? 'secret_set' : 'secret_delete', b.name, {}); // nunca el valor
+  return { secrets: secretSources() };
+});
 route('POST', '/api/batch', async (req) => {
   const b = await body<{ count: number; dryRun?: boolean }>(req);
   const count = [3, 5, 10].includes(Number(b.count)) ? Number(b.count) : loadSchedule().perDay;
@@ -555,7 +580,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
-    const ip = req.socket.remoteAddress ?? '?';
+    const ip = clientIp(req);
     if (req.method === 'POST' && url.pathname === '/api/login') {
       if (tooManyFailures(ip)) throw new HttpError(429, 'Demasiados intentos fallidos. Espera 15 minutos.');
       const b = await body<{ token: string }>(req);
@@ -564,7 +589,8 @@ const server = http.createServer(async (req, res) => {
         throw new HttpError(401, 'Token incorrecto.');
       }
       failures.delete(ip);
-      res.setHeader('Set-Cookie', `cs_media=${MEDIA_SECRET}; HttpOnly; SameSite=Strict; Path=/media`);
+      const secure = TRUST_PROXY && req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+      res.setHeader('Set-Cookie', `cs_media=${MEDIA_SECRET}; HttpOnly; SameSite=Strict; Path=/media${secure}`);
       return send(res, 200, { ok: true });
     }
     if (url.pathname.startsWith('/api/')) {

@@ -6,6 +6,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, loadProject } from '../pipeline/lib/project';
 import { formatReport, validateEpisode } from './lib/validate';
+import { loadLocalSecrets } from '../pipeline/lib/secrets';
+
+loadLocalSecrets();
 
 type Cmd = (args: string[]) => Promise<number> | number;
 const commands: Record<string, { help: string; run: Cmd }> = {};
