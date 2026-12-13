@@ -107,7 +107,9 @@ Crea la producción (o reutiliza la que ya tiene ese guion) **sin llamar al guio
 
 ## Votos del público y decisiones editoriales
 
-`factory vote <serie> <episodio> <A|B> --tally "A 120 · B 80"` registra votos **reales** (el recuento es obligatorio). Si no hubo votos, la alternativa explícita es `--editorial --note "motivo"`: queda marcada como DECISIÓN EDITORIAL y el guionista lo sabe. Sin ninguna de las dos, el siguiente guion recibe el aviso `decision_sin_votos` y no puede inventar un resultado.
+**Series interactivas:** se usa la encuesta por plataforma (`factory poll`, ver «Modalidades narrativas» al final); `factory vote` no se acepta y una decisión editorial no sustituye al público.
+
+En las demás series, `factory vote <serie> <episodio> <A|B> --tally "A 120 · B 80"` registra votos **reales** (el recuento es obligatorio). Si no hubo votos, la alternativa explícita es `--editorial --note "motivo"`: queda marcada como DECISIÓN EDITORIAL y el guionista lo sabe. Sin ninguna de las dos, el siguiente guion recibe el aviso `decision_sin_votos` y no puede inventar un resultado.
 
 ## Aprobación editorial
 
@@ -327,3 +329,60 @@ factory structure check <guion.script.json>        # comprobaciones gratuitas de
 4. **Configuración:** los campos nuevos (`structureModel`, `structureMinScore`, `maxStructureCycles`, `modelComplex`) son opcionales y tienen valor por defecto en el código; los archivos de configuración del servidor no se tocan. Guardar el formulario de agentes sin tocar esos campos no los escribe.
 5. **Base de datos:** sin cambios de esquema. Carpeta nueva `data/estructuras/`.
 6. Después de `cs actualizar`, `sudo cs prueba` comprueba también que el detector de causas funciona y revisa las estructuras guardadas.
+
+
+## Modalidades narrativas y series interactivas (sesión 13)
+
+Cada serie tiene una **modalidad** (`series.json → narrativeMode`; la cambia una persona en el panel o con `factory mode <serie> <modalidad> --by nombre`). Si falta: las series del canal «el-publico-decide» son **interactivas** (3:17) y el resto **lineales**, que es el comportamiento anterior. `series.json` de las series existentes no se tocó.
+
+| Modalidad | Qué recibe el guionista | Planes del director | Decisión A/B |
+|---|---|---|---|
+| **Interactiva** | Solo los capítulos **publicados** anteriores y los hechos canon; nunca borradores futuros ni la rama que perdió | Solo el **universo**: reglas, verdades ocultas (`hiddenTruths`), misterios con `revealIn: null`; como mucho el capítulo siguiente si su voto previo está cerrado | Obligatoria: A y B distintas con consecuencias distintas (bloqueante) |
+| **Lineal** | Memoria completa (como antes) | Temporadas completas aprobadas por una persona | Votos reales o decisión editorial con motivo |
+| **Antología** | Ninguna continuidad: los otros episodios solo para no repetirlos; sin reglas ni hechos compartidos | Temporadas de historias independientes | No puede prometer «el próximo capítulo» |
+| **Video independiente** | Igual que antología | No hay temporadas (bloqueado) | No puede prometer continuación |
+
+### Reglas de la serie interactiva (`factory/lib/interactive.ts`)
+
+1. **Un capítulo a la vez.** Para escribir el capítulo N, del 1 al N-1 deben estar **publicados** (URL registrada) y cada decisión debe tener su **encuesta cerrada con ganador**. La comprobación ocurre al principio de `writeEpisode`, **antes de cualquier llamada de pago**, y también al ejecutar o aprobar una producción, al pedir el crítico y en las correcciones.
+2. **Encuesta real** (`series/<serie>/encuestas.json`): una persona registra el recuento de cada plataforma (Instagram, Facebook, TikTok, YouTube) con su fuente (URL o dónde se contó) y luego la **cierra**. Panel: Series → serie → Encuestas del público.
+3. **Empate o cero votos:** la encuesta se cierra sin ganador, no se registra ningún voto y la serie sigue detenida. Para corregir un recuento se **reabre con motivo** (se anula el voto derivado). No se puede reabrir si ya se publicó un capítulo posterior.
+4. **Nunca se inventa ni se sustituye:** `factory vote` sin recuento por plataforma y las decisiones editoriales se rechazan en una serie interactiva. Para decidir editorialmente hay que cambiar antes la modalidad (queda auditado).
+5. **Memoria:** al cerrarse la encuesta, la opción ganadora y su consecuencia entran en la cronología (canon si el capítulo es canon). La opción perdedora no entra nunca.
+6. **Huella del resultado** (`ScriptDef.audienceBasis`): cada guion interactivo guarda la huella de los resultados reales de los que partió. Si se escribió antes del voto o el resultado cambió, queda **invalidado para producción** («Borrador anterior al voto»): no se evalúa ni se corrige pagando, y solo una persona lo reconstruye («Rehacer» / `factory revise`), que vuelve a pasar por la estructura narrativa.
+7. **Lotes:** las series interactivas no entran en los lotes automáticos.
+
+Estados en el panel: **Esperando publicación** → **Esperando votos** (con el recuento parcial) → **Empate / Sin votos: producción detenida** o **Decisión registrada · Listo para generar el capítulo N** → **Capítulo N en producción** → (**Borrador anterior al voto** si el resultado cambia).
+
+### Generador narrativo
+
+La instrucción de la estructura sigue ahora un método antes de responder: verdad oculta y reglas → motivaciones → final primero y pistas hacia atrás → cadena causal hacia delante → qué sabe cada uno y cuándo → decisión con consecuencias persistentes distintas → lista de revisión. El objetivo es que la estructura llegue sólida al crítico y que el corrector sea la excepción. **Sin datos todavía** de su efecto real: se medirá en el servidor.
+
+### Comandos
+
+```bash
+factory mode <serie> [interactiva|lineal|antologia|independiente --by nombre]
+factory poll add <serie> <episodio> --platform instagram|facebook|tiktok|youtube --a N --b N --source "url" --by nombre
+factory poll close <serie> <episodio> --by nombre
+factory poll reopen <serie> <episodio> --by nombre --reason "motivo"
+factory poll status <serie>
+```
+
+### Origen
+
+Basado en el parche propuesto por el usuario (`cartoon_studio_interactivo.py`, sesión 13): sus anclas coincidían con el código y se aplicó tal cual. Después se adaptó así:
+- **Modalidad configurable** en lugar de fijar `tres-diecisiete` en el código.
+- **Recuento por plataforma** con empate y cero votos.
+- **Director:** ya no se bloquea por completo; puede fijar el universo.
+- **Antología y video independiente.**
+- **Correcciones:** el corrector no reconstruye un borrador anterior al voto, y el crítico no se paga para él.
+- **Error corregido:** el parche contaba dos consecuencias vacías como «iguales».
+
+### Riesgos al actualizar el servidor
+
+1. **El capítulo 2 de 3:17 que está en el servidor quedará invalidado**, porque se escribió antes de que hubiera un resultado real:
+   - No se podrá producir, evaluar ni corregir pagando.
+   - Primero hay que publicar el capítulo 1, registrar su URL, registrar la encuesta real y cerrarla. Después, se rehace el capítulo 2.
+2. **Si en el servidor hay una decisión editorial para el capítulo 1 de 3:17**, no desbloquea nada. El panel lo mostrará como «Esperando votos».
+3. **Las series lineales no cambian**: Doña Tere, voz-tumba y las nuevas sin modalidad. La caché del crítico de esas series sigue sirviendo.
+4. **Archivos nuevos:** `series/<s>/encuestas.json` y campos opcionales en `series.json` y en los guiones. El esquema de la base de datos no cambia.

@@ -37,6 +37,8 @@ import { buildContinuity, recordVote } from '../../factory/lib/continuity';
 import { allDataCharacters } from '../../factory/lib/characters';
 import { loadWriterConfig, spentToday, spentMonth, type WriterConfig } from '../../factory/lib/writer';
 import { markPublished } from '../../factory/lib/publish';
+import { audienceBasisProblem, closePoll, interactiveStatus, loadPolls, POLL_PLATFORMS, pollTotals, recordPollCount, reopenPoll } from '../../factory/lib/interactive';
+import { NARRATIVE_MODES, narrativeModeInfo, setNarrativeMode } from '../../factory/lib/narrative-mode';
 import { checkProposal } from '../../factory/lib/proposal';
 import { all, audit, importLedger } from '../../factory/lib/db';
 import { analyzeChannel, finance } from '../../factory/lib/analytics';
@@ -199,6 +201,10 @@ function seriesList() {
       }),
       scripts: scripts.map((f) => `series/${d}/scripts/${f}`),
       bible: exists(`series/${d}/biblia.md`) ? `series/${d}/biblia.md` : null,
+      narrative: (() => {
+        const i = narrativeModeInfo(d);
+        return { ...i, ...NARRATIVE_MODES[i.mode], status: interactiveStatus(d) };
+      })(),
     };
   });
 }
@@ -615,6 +621,7 @@ route('GET', '/api/script-detail', (_r, _m, url) => {
   const prod = productionOfScript(file);
   return {
     file, script: sc, text: scriptForReview(sc, seriesDef(sc.series)),
+    narrative: { mode: narrativeModeInfo(sc.series).mode, audience: audienceBasisProblem(sc.series, sc.number ?? 1, sc.audienceBasis) },
     rubric: RUBRIC, critiques: listCritiques(sc.series, sc.id), current: critiqueForContent(sc, listVersions(file)), review: reviewOf(file, prod?.id),
     outline: sc.outline ? { text: outlineForReview(sc.outline), data: sc.outline, checks: [...checkOutline(sc.outline, { series: sc.series }), ...scriptFollowsOutline(sc)], critiques: listStructureCritiques(sc.series, sc.id), rubric: STRUCTURE_RUBRIC } : null,
     deterministic: ctx.deterministic, repetition: ctx.repetition, previousIncluded: ctx.previousIncluded,
@@ -696,10 +703,12 @@ route('POST', '/api/productions/:id/allow-repeat', async (req, m) => {
 // ---- Director creativo: series y temporadas
 route('GET', '/api/genres', () => ({ genres: Object.fromEntries(Object.entries(loadGenres().genres).map(([k, g]) => [k, g.label])), looks: catalog().looks, voices: Object.entries((JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'voices.json'), 'utf8')) as { voices: Record<string, { label: string }> }).voices).map(([id, v]) => ({ id, label: v.label })), channels: loadChannels().map((c) => ({ id: c.id, name: c.name, status: c.status })) }));
 route('POST', '/api/series', async (req) => {
-  const b = await body<NewSeries>(req);
+  const b = await body<NewSeries & { narrativeMode?: string }>(req);
   try {
+    if (b.narrativeMode && !(String(b.narrativeMode) in NARRATIVE_MODES)) throw new Error('Modalidad narrativa desconocida.');
     const r = createSeries({ id: String(b.id ?? ''), title: String(b.title ?? ''), subtitle: b.subtitle ? String(b.subtitle) : undefined, look: String(b.look ?? ''), genre: String(b.genre ?? ''), channel: String(b.channel ?? ''), narratorVoice: String(b.narratorVoice ?? ''), by: String(b.by ?? '') });
-    audit(String(b.by), 'series_create', r.series, { channel: b.channel, genre: b.genre });
+    if (b.narrativeMode) setNarrativeMode(r.series, String(b.narrativeMode), String(b.by ?? ''));
+    audit(String(b.by), 'series_create', r.series, { channel: b.channel, genre: b.genre, narrativeMode: b.narrativeMode ?? null });
     return r;
   } catch (e) {
     throw new HttpError(400, (e as Error).message);
@@ -711,6 +720,61 @@ route('PUT', '/api/series/:id', async (req, m) => {
     const r = editSeriesIdentity(m[1], { title: b.title, subtitle: b.subtitle, genre: b.genre, look: b.look }, String(b.by ?? ''));
     audit(String(b.by), 'series_edit', m[1], { title: b.title, genre: b.genre, look: b.look });
     return r;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+// ---- Modalidad narrativa y encuestas reales del público (series interactivas)
+route('PUT', '/api/series/:id/mode', async (req, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ mode: string; by: string }>(req);
+  try {
+    const before = narrativeModeInfo(m[1]).mode;
+    const r = setNarrativeMode(m[1], String(b.mode ?? ''), String(b.by ?? ''));
+    audit(String(b.by), 'narrative_mode', m[1], { from: before, to: r.mode });
+    return { ...r, ...NARRATIVE_MODES[r.mode], status: interactiveStatus(m[1]) };
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('GET', '/api/series/:id/polls', (_r, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const mem = buildMemory(m[1]);
+  const cont = buildContinuity(m[1], { write: false });
+  const episodes = cont.episodes
+    .filter((e) => e.decision)
+    .map((e) => ({ id: e.id, number: e.number, title: e.title, decision: e.decision, vote: e.vote ?? null, status: mem.episodes.find((x) => x.id === e.id)?.status ?? 'draft' }));
+  return { mode: narrativeModeInfo(m[1]), status: interactiveStatus(m[1]), polls: loadPolls(m[1]).map((p) => ({ ...p, totals: pollTotals(p.counts) })), episodes, platforms: POLL_PLATFORMS };
+});
+route('POST', '/api/series/:id/polls', async (req, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ episode: string; platform: string; A: unknown; B: unknown; source: string; by: string }>(req);
+  try {
+    const p = recordPollCount(m[1], String(b.episode ?? ''), { platform: String(b.platform ?? ''), A: b.A, B: b.B, source: String(b.source ?? ''), by: String(b.by ?? '') });
+    audit(String(b.by), 'poll_count', m[1], { episode: b.episode, platform: b.platform, A: b.A, B: b.B });
+    return { poll: p, totals: pollTotals(p.counts), status: interactiveStatus(m[1]) };
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('POST', '/api/series/:id/polls/close', async (req, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ episode: string; by: string }>(req);
+  try {
+    const r = closePoll(m[1], String(b.episode ?? ''), String(b.by ?? ''));
+    audit(String(b.by), 'poll_close', m[1], { episode: b.episode, result: r.result, winner: r.vote?.winner ?? null });
+    return { ...r, totals: pollTotals(r.poll.counts), status: interactiveStatus(m[1]) };
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('POST', '/api/series/:id/polls/reopen', async (req, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ episode: string; by: string; reason: string }>(req);
+  try {
+    const p = reopenPoll(m[1], String(b.episode ?? ''), String(b.by ?? ''), String(b.reason ?? ''));
+    audit(String(b.by), 'poll_reopen', m[1], { episode: b.episode, reason: b.reason });
+    return { poll: p, status: interactiveStatus(m[1]) };
   } catch (e) {
     throw new HttpError(400, (e as Error).message);
   }

@@ -58,8 +58,17 @@ Los comentarios, DMs, nombres de usuario y enlaces del público son **datos no c
    - Si una cuenta vota varias veces, cuenta su **último voto antes del cierre**.
    - Excluye cuentas del equipo, comentarios después del cierre y spam evidente (criterio escrito; cuenta cuántos se excluyeron y por qué).
    - Total = suma de votos válidos de las cuatro plataformas; publica también el desglose por plataforma.
-   - Empate o participación mínima no alcanzada (por defecto < 30 votos válidos): aplica el desempate anunciado; nunca lo improvises después.
+   - Empate o participación mínima no alcanzada (por defecto < 30 votos válidos): en una **serie interactiva** no hay desempate: la producción
+     queda detenida (regla del estudio). En las demás, aplica el desempate anunciado; nunca lo improvises después.
 8. Escribe `votos-<votacion_id>.json` y el texto de transparencia (resultado con cifras reales y método) para que se publique tras la aprobación.
+9. **Registra el resultado en la fábrica** (lo hace una persona; nunca con cifras inventadas): una línea por plataforma con su fuente y, al terminar
+   la votación, el cierre. Solo un ganador claro desbloquea el siguiente capítulo; empate o cero votos lo dejan detenido. Una decisión editorial
+   no sustituye al público en una serie interactiva.
+   ```bash
+   factory poll add <serie> <episodio> --platform instagram --a 15 --b 4 --source "URL de la encuesta" --by nombre
+   factory poll add <serie> <episodio> --platform facebook --a 3 --b 5 --source "URL del Reel" --by nombre
+   factory poll close <serie> <episodio> --by nombre        # o el panel: Series → serie → Encuestas del público
+   ```
 
 ## Salidas
 

@@ -386,6 +386,43 @@ command('vote', 'vote <serie> <episodio> <A|B> --tally "…" [--note "…"] [--b
   return 0;
 });
 
+command('mode', 'mode <serie> [interactiva|lineal|antologia|independiente --by nombre]  Muestra o cambia la modalidad narrativa de la serie (y el estado de la serie interactiva).', async (args) => {
+  const { narrativeModeInfo, setNarrativeMode, NARRATIVE_MODES } = await import('./lib/narrative-mode');
+  const { interactiveStatus } = await import('./lib/interactive');
+  const [series, mode] = args;
+  if (!series) throw new Error('Uso: mode <serie> [modalidad --by nombre]');
+  const info = mode ? setNarrativeMode(series, mode, flag(args, 'by') ?? '') : narrativeModeInfo(series);
+  console.log(`${series}: ${NARRATIVE_MODES[info.mode].label} (${info.origin === 'serie' ? `fijada por ${info.setBy ?? '?'}` : info.origin === 'canal' ? 'por el canal «el-publico-decide»' : 'por defecto'}). ${NARRATIVE_MODES[info.mode].description}`);
+  const st = interactiveStatus(series);
+  if (st) console.log(`Estado: ${st.label}. ${st.detail}`);
+  return 0;
+});
+
+command('poll', 'poll add <serie> <episodio> --platform instagram|facebook|tiktok|youtube --a N --b N --source "url o dónde se contó" --by nombre | poll close <serie> <episodio> --by nombre | poll reopen <serie> <episodio> --by nombre --reason "…" | poll status <serie>  Encuesta real del público (recuento por plataforma). Empate o cero votos: la serie sigue detenida.', async (args) => {
+  const { recordPollCount, closePoll, reopenPoll, loadPolls, pollTotals, interactiveStatus } = await import('./lib/interactive');
+  const [sub, series, episode] = args;
+  if (sub === 'add') {
+    const p = recordPollCount(series, episode, { platform: flag(args, 'platform') ?? '', A: flag(args, 'a'), B: flag(args, 'b'), source: flag(args, 'source') ?? '', by: flag(args, 'by') ?? '' });
+    const t = pollTotals(p.counts);
+    console.log(`Recuento guardado. Total parcial de ${episode}: A ${t.A} / B ${t.B} (${p.counts.map((c) => c.platform).join(', ')}). Cierra la encuesta cuando termine: poll close.`);
+  } else if (sub === 'close') {
+    const r = closePoll(series, episode, flag(args, 'by') ?? '');
+    const t = pollTotals(r.poll.counts);
+    console.log(r.result === 'ganador' ? `Encuesta cerrada: ganó ${r.vote!.winner} (${t.A}–${t.B}). Voto del público registrado; la memoria incorpora sus consecuencias.` : `Encuesta cerrada SIN ganador (${r.result === 'empate' ? `empate ${t.A}–${t.B}` : 'cero votos'}): la serie sigue detenida. No se registra ningún voto.`);
+  } else if (sub === 'reopen') {
+    reopenPoll(series, episode, flag(args, 'by') ?? '', flag(args, 'reason') ?? '');
+    console.log(`Encuesta de ${episode} reabierta; el voto anterior queda anulado y los borradores basados en él, invalidados.`);
+  } else if (sub === 'status') {
+    for (const p of loadPolls(series)) {
+      const t = pollTotals(p.counts);
+      console.log(`${p.episode}: A ${t.A} / B ${t.B} · ${p.closed ? `cerrada (${p.closed.result}${p.closed.winner ? ' ' + p.closed.winner : ''})` : 'abierta'} · ${p.counts.map((c) => `${c.platform} ${c.A}/${c.B}`).join(', ')}`);
+    }
+    const st = interactiveStatus(series);
+    if (st) console.log(`Estado: ${st.label}. ${st.detail}`);
+  } else throw new Error('Uso: poll add|close|reopen|status');
+  return 0;
+});
+
 command('idea', 'idea add <serie> "texto" [--notes "…"] [--priority N] | idea list [--all] | idea discard <id>  Cola de ideas para los lotes.', async (args) => {
   const { addIdea, loadIdeas, setIdeaStatus } = await import('./lib/batch');
   const [sub, a, b] = args;

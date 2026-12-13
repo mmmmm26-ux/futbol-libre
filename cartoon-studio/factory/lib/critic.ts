@@ -31,6 +31,8 @@ import { avReview } from './av-director';
 import { compileScript, checkScriptEditorial, type ScriptDef } from './script';
 import { readJson, validateEpisode } from './validate';
 import { checkOutline, classifyFindings, outlineForReview, scriptFollowsOutline } from './outline';
+import { audienceBasisProblem, memoryForEpisode } from './interactive';
+import { modeForPrompt, narrativeModeOf } from './narrative-mode';
 
 export const RUBRIC_VERSION = 1;
 export const RUBRIC = [
@@ -158,9 +160,13 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number; 
   const dir = path.join(ROOT, 'series', s.series);
   const series = fs.existsSync(path.join(dir, 'series.json')) ? readJson<SeriesDef>(path.join(dir, 'series.json')) : null;
   const bible = fs.existsSync(path.join(dir, 'biblia.md')) ? fs.readFileSync(path.join(dir, 'biblia.md'), 'utf8') : '(sin biblia)';
-  const mem = buildMemory(s.series);
-  const rejected = new Set(mem.episodes.filter((e) => e.status === 'rejected').map((e) => e.id));
-  const previous = loadScripts(s.series).filter((p) => p.id !== s.id && (p.number ?? 0) < (s.number ?? 1e9) && !rejected.has(p.id));
+  const full0 = buildMemory(s.series);
+  // Memoria según la modalidad: interactiva = solo lo publicado y canon; antología/independiente = nada de otros episodios.
+  const mem = memoryForEpisode(s.series, s.number ?? 1);
+  const mode = narrativeModeOf(s.series);
+  const rejected = new Set(full0.episodes.filter((e) => e.status === 'rejected').map((e) => e.id));
+  const allowed = new Set(mem.episodes.map((e) => e.id));
+  const previous = loadScripts(s.series).filter((p) => p.id !== s.id && (p.number ?? 0) < (s.number ?? 1e9) && !rejected.has(p.id) && (mode !== 'interactiva' || allowed.has(p.id)));
   const deterministic = checkScriptAgainstMemory(s, mem, series);
   // Retención según el género y revisión factual (separada de la de ficción): ambas gratis.
   const genre = genreOf(s.series);
@@ -172,7 +178,7 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number; 
     const lastDec = mem.decisions.filter((d) => d.episode !== s.id && previous.some((p) => p.id === d.episode)).slice(-1)[0];
     deterministic.push(...checkOutline(s.outline, { series: s.series, previousDecisionHasVotes: lastDec ? !!lastDec.outcome && lastDec.outcome.source === 'publico' : null }), ...scriptFollowsOutline(s));
   }
-  const repetition = repetitionAgainst(s, previous, { series, signature: mem.signatureMotifs });
+  const repetition = repetitionAgainst(s, previous, { series, signature: full0.signatureMotifs });
   for (const r of repetition.filter((x) => x.level === 'alta'))
     deterministic.push({ severity: 'major', code: 'repeticion_alta', text: `Repetición alta con ${r.against}: ${repetitionSummary(r)}` });
 
@@ -196,14 +202,15 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number; 
   const open = opts.openIssues ?? [];
   const user = [
     `## SERIE ${s.series}\n### Biblia\n${bible}`,
+    modeForPrompt(s.series),
     identity.sets.length || identity.words.length
       ? `## IDENTIDAD DE LA SERIE (reutilización intencionada: no la penalices como repetición)\nPersonajes y voces recurrentes: ${identity.words.join(', ') || '—'}. Escenarios base: ${identity.sets.join(', ') || '—'}. Penaliza solo la repetición de situaciones, giros, objetos clave, lugares desde donde suenan las voces y el contenido de las opciones de la decisión.`
       : '',
     genreForPrompt(s.series),
     episodeDirectives(s.series, s.number ?? 1).text,
     needsFactual(s) ? `## REVISIÓN FACTUAL\nEste contenido afirma hechos. Evalúa por separado la veracidad: ¿cada afirmación está en "claims" con el tipo correcto? ¿Se presentan leyendas o hipótesis como hechos? No verifiques fuentes externas (no puedes): señala lo que falte.` : '',
-    memoryForPrompt(mem, { includeDraft: true }),
-    `## EPISODIOS ANTERIORES (${previous.length})\n${blocks.join('\n\n') || '(ninguno: es el primer episodio)'}`,
+    mode === 'antologia' || mode === 'independiente' ? '' : memoryForPrompt(mem, { includeDraft: mode !== 'interactiva' }),
+    `## ${mode === 'antologia' || mode === 'independiente' ? 'OTROS EPISODIOS (historias independientes: compáralos SOLO para detectar repetición; no exijas continuidad)' : 'EPISODIOS ANTERIORES'} (${previous.length})\n${blocks.join('\n\n') || '(ninguno: es el primer episodio)'}`,
     `## COMPROBACIONES AUTOMÁTICAS (deterministas; confírmalas o descártalas con evidencia)\n${deterministic.map((d) => `- [${d.severity}] ${d.code}: ${d.text}`).join('\n') || '- ninguna'}\n${repetition.map((r) => '- ' + repetitionSummary(r)).join('\n')}`,
     s.outline ? `## ESTRUCTURA APROBADA (la lógica que el guion debe contar; sus misterios abiertos y pistas son intencionales)\n${outlineForReview(s.outline)}` : '',
     `## GUION A EVALUAR\n${scriptForReview(s, series)}`,
@@ -365,6 +372,9 @@ export interface CritiqueRun { critique: Critique | null; skipped?: string; file
 export async function critiqueScript(scriptFile: string, opts: { production?: string; force?: boolean; log?: (m: string) => void; openIssues?: OpenIssue[] } = {}): Promise<CritiqueRun & { deterministic: MemoryFinding[]; repetition: RepetitionReport[] }> {
   const log = opts.log ?? (() => {});
   const s = readJson<ScriptDef>(path.resolve(ROOT, scriptFile));
+  // Serie interactiva: no se paga la evaluación de un borrador anterior al voto real (ni sin resultado registrado).
+  const audience = audienceBasisProblem(s.series, s.number ?? 1, s.audienceBasis);
+  if (audience) throw new Error(audience);
   const cfg = loadAgentsConfig();
   const a = cfg.agents.critic;
   const ctx = buildCriticContext(s, { openIssues: opts.openIssues });

@@ -18,6 +18,7 @@ import { checkScriptEditorial, type ScriptDef } from './script';
 import { formatReport, readJson, validateEpisode } from './validate';
 import { loadChannel, loadChannels, PLATFORMS, type Platform } from './channels';
 import { isPaused } from './control';
+import { isInteractiveSeries, nextInteractiveNumber, requireAudienceGate, requireAudienceBasis } from './interactive';
 
 export const PRODUCTIONS = path.join(ROOT, 'productions');
 
@@ -479,9 +480,26 @@ export interface RunOptions {
   force?: boolean;
 }
 
+/**
+ * Serie interactiva: antes de ejecutar o aprobar, la producción debe partir del resultado REAL vigente
+ * (capítulos anteriores publicados, encuesta cerrada con ganador y guion con esa huella). Si no, se detiene
+ * sin gastar: también cubre guiones creados por otro camino (a mano, «Producir video», borradores antiguos).
+ */
+function checkAudienceProduction(st: ProductionState): void {
+  const series = st.brief.series;
+  if (!isInteractiveSeries(series)) return;
+  const file = st.files.script;
+  const script = file && fs.existsSync(absOf(file)) ? readJson<ScriptDef>(absOf(file)) : undefined;
+  const episode = !script && st.files.episode && fs.existsSync(absOf(st.files.episode)) ? loadProject(st.files.episode).episode : undefined;
+  const number = script?.number ?? episode?.number ?? Number(st.id.match(/-ep(\d+)(?:-p\d+)?$/)?.[1] ?? nextInteractiveNumber(series));
+  requireAudienceGate(series, number);
+  if (number > 1 && (script || episode)) requireAudienceBasis(series, number, script?.audienceBasis);
+}
+
 export async function runProduction(id: string, opts: RunOptions = {}): Promise<ProductionState> {
   const pre = loadState(id);
   if (pre.rejected) throw new Error(`La producción ${id} fue rechazada por ${pre.rejected.by}: ${pre.rejected.reason}. Usa "factory revise" para corregirla.`);
+  if (pre.stages.distribution.status !== 'done' || opts.force) checkAudienceProduction(pre);
   acquire(id);
   const st = loadState(id);
   const dir = prodDir(id);
@@ -567,6 +585,7 @@ function captureConsole(sink: (msg: string, level: 'info' | 'warn' | 'error') =>
 
 export function approve(id: string, what: 'presupuesto' | 'publicacion' | 'editorial', by: string, credits?: number, note?: string): ProductionState {
   const st = loadState(id);
+  checkAudienceProduction(st);
   const at = new Date().toISOString();
   if (what === 'editorial') {
     if (!st.files.script) throw new Error('Esta producción no tiene guion estructurado.');
