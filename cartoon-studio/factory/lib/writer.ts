@@ -34,6 +34,7 @@ import { loadScripts } from './continuity';
 import { readJson, validateEpisode, SPANISH_CHARS_PER_SEC } from './validate';
 import crypto from 'node:crypto';
 import { checkOutline, critiqueOutline, newRules, normalizeOutline, outlineForReview, scriptFollowsOutline, structureNotes, type StoryOutline, type StructureCritique } from './outline';
+import { requireActiveSeries } from '../../pipeline/lib/series-archive';
 
 // ---------------------------------------------------------------------------
 // Configuración
@@ -687,6 +688,7 @@ function parseJsonObjectLoose(text: string): unknown {
 // Orquestación
 
 export async function writeEpisode(req: WriteRequest, log: (m: string) => void = console.log): Promise<WriteResult> {
+  requireActiveSeries(req.series, 'escribir guiones');
   const cfg = loadWriterConfig();
   const agent = req.agent ?? 'writer';
   const acfg = agent === 'corrector' ? loadAgentsConfig().agents.corrector : null;

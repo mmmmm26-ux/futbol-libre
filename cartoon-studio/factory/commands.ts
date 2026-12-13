@@ -398,6 +398,34 @@ command('mode', 'mode <serie> [interactiva|lineal|antologia|independiente --by n
   return 0;
 });
 
+command('archive', 'archive <serie> --by nombre [--reason "…"] | archive --all --by nombre [--reason "…"] | archive --list  Archiva series: dejan de aparecer en producción, revisión, lotes y selección, y no pueden gastar. No borra nada.', async (args) => {
+  const { archiveSeries, archiveAllSeries, archivedSeriesView, activeSeriesIds } = await import('./lib/series-admin');
+  if (args.includes('--list') || args.length === 0) {
+    const v = archivedSeriesView();
+    console.log(`Activas: ${activeSeriesIds().join(', ') || '(ninguna)'}`);
+    if (!v.series.length) console.log('No hay series archivadas.');
+    for (const a of v.series) console.log(`🗄 ${a.series} — ${a.title}: archivada por ${a.by} (${a.at.slice(0, 10)})${a.reason ? ` — ${a.reason}` : ''}. Conserva ${a.episodes} episodio(s), ${a.scripts} guion(es), ${a.productions} producción(es), ${a.ideasPending} idea(s) pendiente(s).`);
+    return 0;
+  }
+  const by = flag(args, 'by') ?? '';
+  const reason = flag(args, 'reason');
+  if (args.includes('--all')) {
+    const r = archiveAllSeries(by, reason);
+    console.log(r.length ? `Archivadas: ${r.map((e) => e.series).join(', ')}. No se borró nada; se restauran con "factory restore <serie> --by nombre".` : 'No había series activas.');
+    return 0;
+  }
+  const e = archiveSeries(args[0], by, reason);
+  console.log(`Archivada ${e.series} (${e.title}). No se borró nada; se restaura con "factory restore ${e.series} --by nombre".`);
+  return 0;
+});
+
+command('restore', 'restore <serie> --by nombre  Restaura una serie archivada con sus episodios, guiones, producciones e ideas tal como estaban.', async (args) => {
+  const { restoreSeries } = await import('./lib/series-admin');
+  const r = restoreSeries(args[0] ?? '', flag(args, 'by') ?? '');
+  console.log(`Restaurada ${r.series}.`);
+  return 0;
+});
+
 command('poll', 'poll add <serie> <episodio> --platform instagram|facebook|tiktok|youtube --a N --b N --source "url o dónde se contó" --by nombre | poll close <serie> <episodio> --by nombre | poll reopen <serie> <episodio> --by nombre --reason "…" | poll status <serie>  Encuesta real del público (recuento por plataforma). Empate o cero votos: la serie sigue detenida.', async (args) => {
   const { recordPollCount, closePoll, reopenPoll, loadPolls, pollTotals, interactiveStatus } = await import('./lib/interactive');
   const [sub, series, episode] = args;

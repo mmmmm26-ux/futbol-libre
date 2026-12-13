@@ -24,6 +24,7 @@ import { genreForPrompt } from './genres';
 import { buildMemory, memoryForPrompt } from './memory';
 import { contentWords } from './repetition';
 import type { ScriptDef } from './script';
+import { requireActiveSeries } from '../../pipeline/lib/series-archive';
 
 export interface PlannedEpisode {
   number: number;
@@ -373,6 +374,7 @@ Devuelve SOLO un objeto JSON:
  "channelFit":"cómo se adapta al público y tono del canal"}`;
 
 export async function draftSeasonPlan(series: string, opts: { season: number; episodes: number; idea?: string; by: string; log?: (m: string) => void }): Promise<{ plan: SeasonPlan; findings: PlanFinding[]; file: string; usd: number }> {
+  requireActiveSeries(series, 'planificar temporadas');
   const mode = narrativeModeOf(series);
   if (mode === 'independiente') throw new Error('Video independiente: no hay temporadas que planificar. Cambia la modalidad de la serie si quieres continuidad.');
   const interactive = mode === 'interactiva';

@@ -6,6 +6,7 @@ El progreso detallado se lleva en un solo lugar para no duplicarlo: **[PROJECT_S
 
 | Fecha | Trabajo |
 |---|---|
+| 2026-12-13 (sesión 14) | Archivo de series: archivar/restaurar desde el panel y la CLI (`data/series-archivadas.json`), sin borrar nada; las series archivadas salen de producción, revisión, lotes y selección y no pueden gastar. 5 pruebas nuevas; 69/69 |
 | 2026-12 (sesión 1) | Motor y episodio 1 de Doña Tere |
 | 2026-12 (sesión 1) | Episodio 1 de La voz debajo de la tumba |
 | 2026-12-13 | Fábrica (fases 1–6 parciales): CLI, validador, compilador de guiones, previsualización sin costo, presupuesto, orquestador por etapas, base de datos, canales, QC, portadas, paquetes, analítica, API del panel y 25 skills propias. Memoria persistente: CLAUDE.md y PROJECT_STATE.md |

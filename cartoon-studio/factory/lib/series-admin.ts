@@ -11,6 +11,9 @@ import { CHANNELS_DIR, loadChannel } from './channels';
 import { loadGenres } from './genres';
 import { loadVoicePool } from './writer';
 import type { SeriesDef } from '../../src/engine/types';
+import { archivedEntry, loadArchive, saveArchive, type ArchiveEntry } from '../../pipeline/lib/series-archive';
+import { listProductions } from './production';
+import { loadIdeas } from './batch';
 
 export interface NewSeries { id: string; title: string; subtitle?: string; look: string; genre: string; channel: string; narratorVoice: string; by: string }
 
@@ -98,3 +101,88 @@ export function editSeriesIdentity(id: string, patch: { title?: string; subtitle
   writeAtomic(f, s);
   return s;
 }
+
+// ---------------------------------------------------------------------------
+// Archivo de series: ocultar y restaurar sin borrar nada
+// ---------------------------------------------------------------------------
+
+const seriesExists = (id: string) => /^[a-z0-9][a-z0-9-]*$/.test(id) && fs.existsSync(path.join(ROOT, 'series', id, 'series.json'));
+const seriesTitle = (id: string) => {
+  try {
+    return String((JSON.parse(fs.readFileSync(path.join(ROOT, 'series', id, 'series.json'), 'utf8')) as { title?: string }).title ?? id);
+  } catch {
+    return id;
+  }
+};
+/** Series con series.json en el repositorio, archivadas o no. */
+export const allSeriesIds = () => fs.readdirSync(path.join(ROOT, 'series')).filter(seriesExists).sort();
+export const activeSeriesIds = () => {
+  const a = loadArchive().archived;
+  return allSeriesIds().filter((s) => !a[s]);
+};
+
+const checkBy = (by: string) => {
+  if (!by || by.trim().length < 2) throw new Error('Indica quién hace el cambio (nombre).');
+  return by.trim().slice(0, 60);
+};
+
+/** Archiva una serie: deja de aparecer como activa y no puede gastar. Sus archivos no se tocan. */
+export function archiveSeries(id: string, by: string, reason?: string): ArchiveEntry {
+  const who = checkBy(by);
+  if (!seriesExists(id)) throw new Error(`No existe la serie ${id}.`);
+  const r = loadArchive();
+  if (r.archived[id]) throw new Error(`La serie ${id} ya está archivada.`);
+  const at = new Date().toISOString();
+  const why = reason?.trim().slice(0, 300) || undefined;
+  const e: ArchiveEntry = { series: id, title: seriesTitle(id), by: who, at, ...(why ? { reason: why } : {}) };
+  r.archived[id] = e;
+  r.history.push({ action: 'archivar', series: id, by: who, at, ...(why ? { reason: why } : {}) });
+  saveArchive(r);
+  return e;
+}
+
+/** Archiva todas las series activas. Devuelve las que archivó. */
+export function archiveAllSeries(by: string, reason?: string): ArchiveEntry[] {
+  checkBy(by);
+  return activeSeriesIds().map((s) => archiveSeries(s, by, reason));
+}
+
+/** Restaura una serie archivada: vuelve con sus producciones, ideas y guiones tal como estaban. */
+export function restoreSeries(id: string, by: string): { series: string; restoredAt: string } {
+  const who = checkBy(by);
+  const r = loadArchive();
+  if (!r.archived[id]) throw new Error(`La serie ${id} no está archivada.`);
+  if (!seriesExists(id)) throw new Error(`La carpeta de la serie ${id} ya no existe: no se puede restaurar.`);
+  delete r.archived[id];
+  const at = new Date().toISOString();
+  r.history.push({ action: 'restaurar', series: id, by: who, at });
+  saveArchive(r);
+  return { series: id, restoredAt: at };
+}
+
+/** Vista de las series archivadas con lo que conservan (producciones, ideas pendientes, guiones, episodios). */
+export function archivedSeriesView() {
+  const r = loadArchive();
+  const prods = listProductions();
+  const ideas = loadIdeas();
+  const count = (id: string, sub: string) => {
+    const d = path.join(ROOT, 'series', id, sub);
+    return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.json')).length : 0;
+  };
+  return {
+    series: Object.values(r.archived)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map((e) => ({
+        ...e,
+        title: seriesExists(e.series) ? seriesTitle(e.series) : e.title ?? e.series,
+        exists: seriesExists(e.series),
+        productions: prods.filter((p) => p.brief.series === e.series).length,
+        ideasPending: ideas.filter((i) => i.series === e.series && i.status === 'pending').length,
+        scripts: count(e.series, 'scripts'),
+        episodes: count(e.series, 'episodes'),
+      })),
+    history: r.history.slice(-50).reverse(),
+  };
+}
+
+export { archivedEntry };

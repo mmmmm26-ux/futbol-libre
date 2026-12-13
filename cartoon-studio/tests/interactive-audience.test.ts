@@ -1,3 +1,4 @@
+import './helpers/archivo-aislado';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Modalidades narrativas y series interactivas, sin red ni créditos.

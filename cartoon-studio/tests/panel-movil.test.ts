@@ -1,3 +1,4 @@
+import './helpers/archivo-aislado';
 /**
  * Prueba de interfaz móvil del panel (tamaño iPhone 13), sin red ni gasto.
  * Usa el Playwright instalado en el sistema si existe; si no, la prueba se omite (no añadimos dependencias).
@@ -324,5 +325,66 @@ test('panel móvil: encuesta real de una serie interactiva (recuento, empate y e
     run('DELETE FROM publications WHERE production = ?', prod);
     fs.rmSync(sdir, { recursive: true, force: true });
     fs.rmSync(pdir, { recursive: true, force: true });
+  }
+});
+
+test('panel móvil: archivar todas las series deja el panel limpio y se restauran desde «Series archivadas»', { skip: pw ? false : 'Playwright no está instalado en este equipo' }, async () => {
+  const { activeSeriesIds, restoreSeries } = await import('../factory/lib/series-admin');
+  const { loadArchive } = await import('../pipeline/lib/series-archive');
+  const active = activeSeriesIds();
+  const browser = await pw!.chromium.launch();
+  const ctx = await browser.newContext({ ...pw!.devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e: Error) => errors.push(e.message));
+  page.on('console', (m: any) => m.type() === 'error' && !/status of 40[01]|status of 409|favicon/.test(m.text()) && errors.push(m.text()));
+  const base = `http://127.0.0.1:${port}/`;
+  const api = (p: string, init: RequestInit = {}) => fetch(base.replace(/\/$/, '') + p, { ...init, headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' } });
+  try {
+    await page.goto(base);
+    await page.fill('#tok', TOKEN);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#nav:not([hidden])');
+    await page.goto(base + '#/series');
+    await page.waitForSelector('#f-archive-all', { state: 'attached' });
+    await page.tap('#archive-all summary');
+    await page.locator('#f-archive-all input[name=confirm]').fill('ARCHIVAR TODAS');
+    await page.locator('#f-archive-all input[name=by]').fill('Prueba');
+    await page.locator('#f-archive-all button').tap();
+    await page.waitForSelector('.ask');
+    await page.tap('.ask [data-a="1"]');
+    await page.waitForSelector('#no-series', { timeout: 8000 });
+    assert.equal(await page.locator('#archived .card.archived').count(), active.length);
+    assert.deepEqual(Object.keys(loadArchive().archived).sort(), active.slice().sort());
+
+    // Fuera de producción, revisión y selección; sin gasto posible desde el panel.
+    const list = (await (await api('/api/series')).json()) as unknown[];
+    assert.equal(list.length, 0);
+    const prods = (await (await api('/api/productions')).json()) as { series: string }[];
+    assert.ok(!prods.some((p) => active.includes(p.series)));
+    const sched = (await (await api('/api/schedule')).json()) as { series: string[]; plan: { series: string }[] };
+    assert.deepEqual(sched.series, []);
+    assert.ok(!sched.plan.some((p) => active.includes(p.series)));
+    const w = await api('/api/write', { method: 'POST', body: JSON.stringify({ series: active[0], idea: 'Una idea cualquiera de prueba para la serie' }) });
+    assert.equal(w.status, 409);
+    assert.match(((await w.json()) as { error: string }).error, /SERIE_ARCHIVADA/);
+    const m = await api(`/api/series/${active[0]}/mode`, { method: 'PUT', body: JSON.stringify({ mode: 'lineal', by: 'Prueba' }) });
+    assert.equal(m.status, 409);
+
+    // Restaurar una desde el panel
+    const one = page.locator('.f-restore').first();
+    const sid = await one.getAttribute('data-series');
+    await one.locator('input[name=by]').fill('Prueba');
+    await one.locator('button').tap();
+    await page.waitForSelector('.ask');
+    await page.tap('.ask [data-a="1"]');
+    await page.waitForFunction((s: string | null) => !document.querySelector(`#archived [data-series="${s}"]`) && !document.querySelector('#no-series'), sid, { timeout: 8000 });
+    assert.ok(await page.isVisible(`a[href="#/series/${sid}"]`));
+    const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    assert.ok(sw <= iw + 1, `desborde horizontal (${sw} > ${iw})`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    for (const s of Object.keys(loadArchive().archived)) restoreSeries(s, 'Prueba');
   }
 });

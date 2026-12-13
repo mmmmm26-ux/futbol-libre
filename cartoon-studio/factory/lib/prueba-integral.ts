@@ -137,8 +137,13 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
   // 4c. Modalidad narrativa y compuerta del público (series interactivas)
   const { narrativeModeInfo, NARRATIVE_MODES } = await import('./narrative-mode');
   const { audienceGate, interactiveStatus, nextInteractiveNumber, audienceBasisProblem } = await import('./interactive');
+  const { isSeriesArchived, requireActiveSeries, loadArchive } = await import('../../pipeline/lib/series-archive');
   for (const s of seriesDirs) {
     const m = narrativeModeInfo(s);
+    if (isSeriesArchived(s)) {
+      add('Modalidad', s, 'ok', `${NARRATIVE_MODES[m.mode].label} · serie archivada (sin producción ni gasto)`);
+      continue;
+    }
     if (m.mode !== 'interactiva') {
       add('Modalidad', s, 'ok', `${NARRATIVE_MODES[m.mode].label} (${m.origin})`);
       continue;
@@ -156,6 +161,24 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
     }
   }
 
+  // 4d. Series archivadas: no aparecen como activas y no pueden gastar
+  const archivedIds = Object.keys(loadArchive().archived);
+  add('Archivo', 'series', 'ok', `${seriesDirs.length - archivedIds.filter((a) => seriesDirs.includes(a)).length} activa(s), ${archivedIds.length} archivada(s)${archivedIds.length ? ': ' + archivedIds.join(', ') : ''}`);
+  if (archivedIds.length) {
+    const { planBatch } = await import('./batch');
+    for (const a of archivedIds) {
+      let blocked = false;
+      try {
+        requireActiveSeries(a, 'probar');
+      } catch {
+        blocked = true;
+      }
+      add('Archivo', `${a}: sin gasto`, blocked ? 'ok' : 'fallo', blocked ? 'guionista, crítico, director, audio y producciones bloqueados' : 'la serie archivada no está bloqueada');
+    }
+    const leaked = planBatch(10).filter((p) => archivedIds.includes(p.idea.series));
+    add('Archivo', 'lotes sin series archivadas', leaked.length ? 'fallo' : 'ok', leaked.length ? `el lote incluiría ideas de ${[...new Set(leaked.map((p) => p.idea.series))].join(', ')}` : 'las ideas de series archivadas no entran en los lotes');
+  }
+
   // 5. Panel
   if (opts.panel) {
     const tok = process.env.DASHBOARD_TOKEN ?? '';
@@ -170,7 +193,7 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
           return (e as Error).message;
         }
       };
-      const paths = ['/api/overview', '/api/control', '/api/agents'];
+      const paths = ['/api/overview', '/api/control', '/api/agents', '/api/series-archive'];
       for (const s of seriesDirs) {
         paths.push(`/api/series/${s}/plans`);
         for (const f of files(path.join(ROOT, 'series', s, 'scripts'), '.script.json')) paths.push('/api/script-detail?path=' + encodeURIComponent(rel(f)));
@@ -179,6 +202,13 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
       for (const p of paths) {
         const st = await get(p);
         add('Panel', p.length > 90 ? p.slice(0, 90) + '…' : p, st === 200 ? 'ok' : 'fallo', st === 200 ? '' : `respuesta ${st}`);
+      }
+      try {
+        const act = (await fetch(base + '/api/series', { headers: { Authorization: 'Bearer ' + tok } }).then((r) => r.json())) as { id: string }[];
+        const shown = act.filter((x) => archivedIds.includes(x.id)).map((x) => x.id);
+        add('Panel', 'series archivadas fuera de la lista activa', shown.length ? 'fallo' : 'ok', shown.length ? `aparecen: ${shown.join(', ')}` : `${act.length} serie(s) activa(s) en el panel`);
+      } catch (e) {
+        add('Panel', 'series archivadas fuera de la lista activa', 'fallo', (e as Error).message);
       }
       const app = await fetch(base + '/app.js').then((r) => r.text()).catch(() => '');
       add('Panel', 'app.js sin window.confirm (Safari)', app && !/[^.\w]confirm\(/.test(app) && app.includes('function ask(') ? 'ok' : 'fallo', app ? '' : 'no se pudo descargar app.js');

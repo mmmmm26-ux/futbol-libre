@@ -38,6 +38,8 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `plan <serie>` · `plan check <serie> <T>` · `plan import <serie> <archivo.json> --season N --by` · `plan approve <serie> <T> --by` | Director creativo: planes de temporada y sus comprobaciones; aprobación humana | No |
 | `plan draft <serie> --season N --episodes 6 [--idea "…"] --by` | Borrador del plan por el director creativo (nunca se aprueba solo) | USD solo con el director activado y presupuesto compartido |
 | `idea-check <serie> "idea"` · `allow-repeat <producción> --by` | Repetición de una idea frente a guiones, cola y plan; autorizar una variación deliberada | No |
+| `archive <serie> --by nombre [--reason …]` · `archive --all --by nombre` · `archive --list` | Archiva series: fuera de producción, revisión, lotes y selección; sin gasto (SERIE_ARCHIVADA antes de cualquier llamada de pago). No borra nada | No |
+| `restore <serie> --by nombre` | Restaura una serie archivada con sus episodios, guiones, producciones e ideas | No |
 | `mode <serie> [modalidad --by nombre]` | Modalidad narrativa (interactiva, lineal, antologia, independiente) y estado de la serie interactiva | No |
 | `poll add <serie> <ep> --platform p --a N --b N --source "…" --by` · `poll close <serie> <ep> --by` · `poll reopen … --reason` · `poll status <serie>` | Encuesta real del público por plataforma; empate o cero votos dejan la serie detenida | No |
 | `structure list <serie>` · `structure show <archivo>` · `structure approve <archivo> --by nombre` · `structure check <guion>` | Estructura narrativa previa al guion audiovisual: listar, ver, aprobar a mano (no con contradicciones) y comprobar gratis | No |
@@ -97,6 +99,7 @@ Todo se ejecuta desde `cartoon-studio/`.
 | Informe de cada lote | `productions/batches/<fecha>.json` | Producciones creadas y su estado |
 | Personajes por datos | `series/<serie>/characters.json` | `CharacterDef[]` (`factory/lib/characters.ts`) |
 | Votos del público | `series/<serie>/votos.json` | Fuente de verdad de las decisiones A/B (en series interactivas, con `counts` por plataforma, derivados de la encuesta) |
+| Series archivadas | `data/series-archivadas.json` (no versionado; `FACTORY_ARCHIVE_FILE` lo cambia, las pruebas lo aíslan) | `ArchiveRegistry` (`pipeline/lib/series-archive.ts`): `archived[serie] = {by, at, reason}` e historial archivar/restaurar |
 | Encuestas | `series/<serie>/encuestas.json` | `PollRecord` (`factory/lib/interactive.ts`): recuentos por plataforma, cierre, reaperturas |
 | Modalidad narrativa | `series/<serie>/series.json → narrativeMode` (+ `narrativeModeSetBy/At`) | `factory/lib/narrative-mode.ts`; sin campo: canal «el-publico-decide» = interactiva, resto = lineal |
 | Huella del resultado | `ScriptDef.audienceBasis` | La escribe el código en series interactivas; si no coincide con el resultado vigente, el guion no se produce |
@@ -127,4 +130,4 @@ Todo se ejecuta desde `cartoon-studio/`.
 
 ## Pruebas
 
-`npm test` (64 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
+`npm test` (69 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.

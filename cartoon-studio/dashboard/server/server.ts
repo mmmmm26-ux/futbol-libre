@@ -28,7 +28,8 @@ import { approvePlan, audienceInsights, checkSeasonPlan, episodeDirectives, idea
 import { avReviewFile } from '../../factory/lib/av-director';
 import { genreOf, loadGenres } from '../../factory/lib/genres';
 import { needsFactual, verifyClaim } from '../../factory/lib/factual';
-import { createSeries, editSeriesIdentity, type NewSeries } from '../../factory/lib/series-admin';
+import { archiveAllSeries, archiveSeries, archivedSeriesView, createSeries, editSeriesIdentity, restoreSeries, type NewSeries } from '../../factory/lib/series-admin';
+import { isSeriesArchived, loadArchive } from '../../pipeline/lib/series-archive';
 import { allowRepeat, restoreVersionInProduction } from '../../factory/lib/production';
 import type { ScriptDef } from '../../factory/lib/script';
 import type { SeriesDef } from '../../src/engine/types';
@@ -182,14 +183,17 @@ function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: st
 // ---------------------------------------------------------------------------
 // Datos agregados
 // ---------------------------------------------------------------------------
-function seriesList() {
+/** Series del panel. Por defecto solo las activas: las archivadas no aparecen en producción, revisión ni selección. */
+function seriesList(includeArchived = false) {
   const dir = path.join(ROOT, 'series');
-  return fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'series.json'))).map((d) => {
+  const archived = loadArchive().archived;
+  return fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'series.json')) && (includeArchived || !archived[d])).map((d) => {
     const s = readJson<Record<string, unknown> & { cast: Record<string, { name: string; character?: string; voice: { voiceId: string; model?: string }; fx?: string }> }>(path.join(dir, d, 'series.json'));
     const eps = fs.existsSync(path.join(dir, d, 'episodes')) ? fs.readdirSync(path.join(dir, d, 'episodes')).filter((f) => f.endsWith('.json')) : [];
     const scripts = fs.existsSync(path.join(dir, d, 'scripts')) ? fs.readdirSync(path.join(dir, d, 'scripts')).filter((f) => f.endsWith('.json')) : [];
     return {
       id: d,
+      archived: !!archived[d],
       title: s.title,
       subtitle: s.subtitle ?? null,
       style: s.style,
@@ -220,9 +224,13 @@ function productionSummary(id: string) {
   return { state: st, labels: STAGE_LABELS, stages: STAGES, qc, packages, copyDraft: fs.existsSync(path.join(pub, 'copy.json')) ? JSON.parse(fs.readFileSync(path.join(pub, 'copy.json'), 'utf8')).draft === true : null, log: readLog(id, 300), jobs: jobs.filter((j) => j.production === id) };
 }
 
+/** Producciones de series activas (las de series archivadas se conservan, pero no se listan). */
+const activeProductions = () => listProductions().filter((p) => !isSeriesArchived(p.brief.series));
+const activeIdeas = () => loadIdeas().filter((i) => !isSeriesArchived(i.series));
+
 function overview() {
   importLedger();
-  const prods = listProductions();
+  const prods = activeProductions();
   const pubs = all<{ platform: string; status: string; n: number }>('SELECT platform, status, COUNT(*) AS n FROM publications GROUP BY platform, status');
   const metrics = all<{ platform: string; views: number | null; follows: number | null; n: number }>(
     `SELECT m.platform, SUM(m.views) AS views, SUM(COALESCE(m.follows, m.subscribers)) AS follows, COUNT(*) AS n FROM metrics m
@@ -256,7 +264,8 @@ function overview() {
     writer: { model: loadWriterConfig().model, spentToday: Math.round(spentToday() * 10000) / 10000, maxUsdPerDay: loadWriterConfig().maxUsdPerDay, spentMonth: Math.round(spentMonth() * 10000) / 10000, maxUsdPerMonth: loadWriterConfig().maxUsdPerMonth },
     control: { ...loadControl(), running: jobs.filter((j) => j.status === 'running').length, queued: jobs.filter((j) => j.status === 'queued').length },
     schedule: { enabled: loadSchedule().enabled, perDay: loadSchedule().perDay, runAt: loadSchedule().runAt, scheduler: process.env.FACTORY_SCHEDULER === '1' },
-    ideasPending: loadIdeas().filter((i) => i.status === 'pending').length,
+    ideasPending: activeIdeas().filter((i) => i.status === 'pending').length,
+    archivedSeries: Object.keys(loadArchive().archived).length,
     alerts,
     recent: prods.slice(0, 8).map((p) => ({ id: p.id, channel: p.brief.channel, status: p.status, currentStage: p.currentStage, stages: STAGES.map((s) => p.stages[s].status), updatedAt: p.updatedAt })),
   };
@@ -269,7 +278,7 @@ function library() {
     const mf = path.join(gen, ep, 'manifest.json');
     if (!fs.existsSync(mf)) continue;
     const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
-    const epFile = seriesList().flatMap((s) => s.episodes).find((e) => e.id === ep)?.file;
+    const epFile = seriesList(true).flatMap((s) => s.episodes).find((e) => e.id === ep)?.file;
     const def = epFile ? readJson<{ sfx?: Record<string, { prompt: string }>; music?: { id: string; prompt: string }[]; lines: Record<string, { text: string; speaker: string }> }>(path.join(ROOT, epFile)) : null;
     for (const [id, a] of Object.entries(m.sfx ?? {}) as [string, { file: string; duration: number }][]) audio.push({ kind: 'sfx', id, episode: ep, file: a.file, duration: a.duration, prompt: def?.sfx?.[id]?.prompt });
     for (const [id, a] of Object.entries(m.music ?? {}) as [string, { file: string; duration: number }][]) audio.push({ kind: 'music', id, episode: ep, file: a.file, duration: a.duration, prompt: def?.music?.find((x) => x.id === id)?.prompt });
@@ -281,7 +290,7 @@ function library() {
   ];
   const covers = listProductions().filter((p) => p.files.cover && exists(p.files.cover)).map((p) => ({ production: p.id, file: p.files.cover! }));
   const storyboards = listProductions().map((p) => p.stages.storyboard.outputs?.sheet as string | undefined).filter((f): f is string => !!f && exists(f));
-  return { catalog: catalog(), series: seriesList(), audio, videos, covers, storyboards };
+  return { catalog: catalog(), series: seriesList(true), audio, videos, covers, storyboards };
 }
 
 function settings() {
@@ -332,7 +341,7 @@ route('PUT', '/api/channels/:id', async (req, m) => {
   return next;
 });
 route('GET', '/api/series', () => seriesList());
-route('GET', '/api/productions', () => listProductions().map((p) => ({ id: p.id, channel: p.brief.channel, series: p.brief.series, status: p.status, currentStage: p.currentStage, stages: STAGES.map((s) => p.stages[s].status), updatedAt: p.updatedAt, createdAt: p.createdAt, cover: p.files.cover ?? null })));
+route('GET', '/api/productions', () => activeProductions().map((p) => ({ id: p.id, channel: p.brief.channel, series: p.brief.series, status: p.status, currentStage: p.currentStage, stages: STAGES.map((s) => p.stages[s].status), updatedAt: p.updatedAt, createdAt: p.createdAt, cover: p.files.cover ?? null })));
 route('GET', '/api/productions/:id', (_r, m) => productionSummary(m[1]));
 route('POST', '/api/productions', async (req) => {
   const b = await body<Brief>(req);
@@ -397,6 +406,7 @@ route('PUT', '/api/script', async (req) => {
   const b = await body<{ path: string; content: string }>(req);
   const abs = path.resolve(ROOT, String(b.path));
   if (!/^series\/[a-z0-9-]+\/scripts\/[a-z0-9-]+\.script\.json$/.test(relp(abs))) throw new HttpError(400, 'Ruta de guion no válida (series/<serie>/scripts/<id>.script.json).');
+  refuseArchived(relp(abs).split('/')[1]);
   let parsed: unknown;
   try {
     parsed = JSON.parse(b.content);
@@ -413,7 +423,7 @@ route('PUT', '/api/script', async (req) => {
 route('GET', '/api/library', () => library());
 route('GET', '/api/distribution', () => ({
   publications: all('SELECT * FROM publications ORDER BY created_at DESC'),
-  ready: listProductions().filter((p) => p.stages.packages.status === 'done').map((p) => ({ id: p.id, channel: p.brief.channel, approved: !!p.approvals.publicacion, platforms: p.brief.platforms, status: p.status })),
+  ready: activeProductions().filter((p) => p.stages.packages.status === 'done').map((p) => ({ id: p.id, channel: p.brief.channel, approved: !!p.approvals.publicacion, platforms: p.brief.platforms, status: p.status })),
 }));
 route('GET', '/api/analytics', (_r, _m, url) => ({ report: analyzeChannel(url.searchParams.get('channel') || undefined, (url.searchParams.get('window') as never) || '7d'), perProduction: all('SELECT p.production, m.platform, m.window, m.views, m.avg_watch_s, m.completion_rate, m.likes, m.comments, m.shares, m.saves FROM metrics m JOIN publications p ON p.id = m.publication ORDER BY p.production') }));
 route('GET', '/api/finance', () => {
@@ -431,7 +441,7 @@ const requireConfirm = (got: unknown, want: string) => {
 const seriesOk = (s: string) => /^[a-z0-9-]+$/.test(s) && exists(`series/${s}/series.json`);
 const writerView = (w: WriterConfig) => ({ model: w.model, structureModel: w.structureModel ?? null, effort: w.effort, maxUsdPerScript: w.maxUsdPerScript, maxUsdPerDay: w.maxUsdPerDay, maxUsdPerMonth: w.maxUsdPerMonth, spentToday: Math.round(spentToday() * 10000) / 10000, spentMonth: Math.round(spentMonth() * 10000) / 10000, models: Object.keys(w.pricesUsdPerMTok).filter((k) => !k.startsWith('_')), apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, prices: w.pricesUsdPerMTok[w.model] ?? null });
 
-route('GET', '/api/ideas', () => loadIdeas().slice().reverse());
+route('GET', '/api/ideas', () => activeIdeas().slice().reverse());
 route('POST', '/api/ideas', async (req) => {
   const b = await body<{ series: string; idea: string; notes?: string; priority?: number; durationTarget?: number }>(req);
   const it = addIdea(String(b.series ?? ''), String(b.idea ?? ''), 'panel', { notes: b.notes ? String(b.notes).slice(0, 1000) : undefined, priority: b.priority ? Number(b.priority) : undefined, durationTarget: b.durationTarget ? Math.max(15, Math.min(180, Number(b.durationTarget))) : undefined });
@@ -442,7 +452,7 @@ route('POST', '/api/ideas/:id/discard', (_r, m) => setIdeaStatus(m[1], 'discarde
 
 route('GET', '/api/schedule', () => {
   const s = loadSchedule();
-  return { schedule: s, problems: checkSchedule(s), plan: planBatch(s.perDay, s).map((p) => ({ series: p.idea.series, idea: p.idea.idea, id: p.idea.id })), creditsToday: Math.round(creditsToday()), creditsMonth: Math.round(creditsMonth()), writer: writerView(loadWriterConfig()), schedulerRunning: SCHEDULER, series: seriesList().map((x) => x.id), channels: loadChannels().filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name, series: c.series })) };
+  return { schedule: s, problems: checkSchedule(s), plan: planBatch(s.perDay, s).map((p) => ({ series: p.idea.series, idea: p.idea.idea, id: p.idea.id })), creditsToday: Math.round(creditsToday()), creditsMonth: Math.round(creditsMonth()), writer: writerView(loadWriterConfig()), schedulerRunning: SCHEDULER, series: seriesList().map((x) => x.id), archivedInRotation: s.rotation.map((x) => x.series).filter((x) => isSeriesArchived(x)), channels: loadChannels().filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name, series: c.series })) };
 });
 route('PUT', '/api/schedule', async (req) => {
   const b = await body<{ schedule: ScheduleConfig; confirm?: string; by?: string }>(req);
@@ -510,6 +520,7 @@ route('POST', '/api/batch', async (req) => {
 route('POST', '/api/write', async (req) => {
   const b = await body<{ series: string; idea: string; notes?: string; durationTarget?: number }>(req);
   if (!seriesOk(String(b.series))) throw new HttpError(400, 'Serie inexistente.');
+  refuseArchived(String(b.series));
   if (String(b.idea ?? '').trim().length < 10) throw new HttpError(400, 'Describe la idea (mín. 10 caracteres).');
   const args = ['write', b.series, '--idea', String(b.idea).slice(0, 2000)];
   if (b.notes) args.push('--notes', String(b.notes).slice(0, 1000));
@@ -556,10 +567,15 @@ route('POST', '/api/continuity/:id/vote', async (req, m) => {
 
 // ---- Estudio narrativo: guiones, crítico, correcciones, memoria y agentes
 const SCRIPT_RE = /^series\/[a-z0-9-]+\/scripts\/[a-z0-9-]+\.script\.json$/;
-function scriptPath(p: unknown): string {
+/** Ruta de un guion. Con `write`, rechaza los de una serie archivada (solo se consultan). */
+function scriptPath(p: unknown, write = false): string {
   const r = relp(path.resolve(ROOT, String(p ?? '')));
   if (!SCRIPT_RE.test(r) || !fs.existsSync(path.join(ROOT, r))) throw new HttpError(400, 'Guion no válido (series/<serie>/scripts/<id>.script.json).');
+  if (write) refuseArchived(r.split('/')[1]);
   return r;
+}
+function refuseArchived(series: string) {
+  if (isSeriesArchived(series)) throw new HttpError(409, `SERIE_ARCHIVADA: la serie ${series} está archivada. Restáurala en Series → Series archivadas antes de modificarla o producir.`);
 }
 const seriesDef = (id: string) => (exists(`series/${id}/series.json`) ? readJson<SeriesDef>(path.join(ROOT, 'series', id, 'series.json')) : null);
 function productionOfScript(file: string) {
@@ -634,7 +650,7 @@ route('GET', '/api/script-detail', (_r, _m, url) => {
 /** Recupera una versión archivada del guion (p. ej. la mejor evaluada). Gratis: no llama a ninguna API. */
 route('POST', '/api/script/restore', async (req) => {
   const b = await body<{ path: string; version: string; by: string }>(req);
-  const file = scriptPath(b.path);
+  const file = scriptPath(b.path, true);
   const by = String(b.by ?? '').trim();
   if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre.');
   const v = listVersions(file).find((x) => x.file === String(b.version ?? ''));
@@ -652,9 +668,10 @@ route('POST', '/api/script/restore', async (req) => {
   }
 });
 /** Estructura narrativa guardada (antes de que exista el guion): ver y aprobar. Gratis. */
-const structurePath = (raw: string | null | undefined) => {
+const structurePath = (raw: string | null | undefined, write = false) => {
   const p = String(raw ?? '').replace(/\\/g, '/');
   if (!/^data\/estructuras\/[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(p) || !fs.existsSync(path.join(ROOT, p))) throw new HttpError(400, 'Estructura inexistente.');
+  if (write) refuseArchived(p.split('/')[2]);
   return p;
 };
 route('GET', '/api/structure', (_r, _m, url) => {
@@ -664,7 +681,7 @@ route('GET', '/api/structure', (_r, _m, url) => {
 });
 route('POST', '/api/structure/approve', async (req) => {
   const b = await body<{ path: string; by: string }>(req);
-  const file = structurePath(b.path);
+  const file = structurePath(b.path, true);
   try {
     const st = approveStructure(file, String(b.by ?? ''));
     audit(String(b.by), 'structure_approve', file, { total: st.critique?.total ?? null });
@@ -675,7 +692,7 @@ route('POST', '/api/structure/approve', async (req) => {
 });
 route('POST', '/api/script/claim-verify', async (req) => {
   const b = await body<{ path: string; id: string; by: string; note?: string }>(req);
-  const file = scriptPath(b.path);
+  const file = scriptPath(b.path, true);
   try {
     verifyClaim(file, String(b.id), String(b.by ?? ''), b.note ? String(b.note).slice(0, 300) : undefined);
   } catch (e) {
@@ -702,6 +719,39 @@ route('POST', '/api/productions/:id/allow-repeat', async (req, m) => {
 
 // ---- Director creativo: series y temporadas
 route('GET', '/api/genres', () => ({ genres: Object.fromEntries(Object.entries(loadGenres().genres).map(([k, g]) => [k, g.label])), looks: catalog().looks, voices: Object.entries((JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'voices.json'), 'utf8')) as { voices: Record<string, { label: string }> }).voices).map(([id, v]) => ({ id, label: v.label })), channels: loadChannels().map((c) => ({ id: c.id, name: c.name, status: c.status })) }));
+// ---- Archivo de series: ocultar del panel activo sin borrar nada, y restaurar
+route('GET', '/api/series-archive', () => archivedSeriesView());
+route('POST', '/api/series-archive/all', async (req) => {
+  const b = await body<{ by: string; reason?: string; confirm?: string }>(req);
+  requireConfirm(b.confirm, 'ARCHIVAR TODAS');
+  try {
+    const r = archiveAllSeries(String(b.by ?? ''), b.reason ? String(b.reason) : undefined);
+    for (const e of r) audit(e.by, 'series_archive', e.series, { reason: e.reason ?? null, all: true });
+    return { archived: r.map((e) => e.series) };
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('POST', '/api/series-archive/:id', async (req, m) => {
+  const b = await body<{ by: string; reason?: string }>(req);
+  try {
+    const e = archiveSeries(m[1], String(b.by ?? ''), b.reason ? String(b.reason) : undefined);
+    audit(e.by, 'series_archive', e.series, { reason: e.reason ?? null });
+    return e;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('POST', '/api/series-archive/:id/restore', async (req, m) => {
+  const b = await body<{ by: string }>(req);
+  try {
+    const r = restoreSeries(m[1], String(b.by ?? ''));
+    audit(String(b.by), 'series_restore', m[1], {});
+    return r;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
 route('POST', '/api/series', async (req) => {
   const b = await body<NewSeries & { narrativeMode?: string }>(req);
   try {
@@ -826,14 +876,14 @@ route('POST', '/api/series/:id/plans/:season/approve', async (req) => {
 });
 route('POST', '/api/script/critique', async (req) => {
   const b = await body<{ path: string; force?: boolean }>(req);
-  const file = scriptPath(b.path);
+  const file = scriptPath(b.path, true);
   const id = path.basename(file, '.script.json');
   audit('panel', 'critique', file, { force: !!b.force });
   return enqueue(`critica-${id}`, ['critique', file, ...(b.force ? ['--force'] : [])]);
 });
 route('POST', '/api/script/review', async (req) => {
   const b = await body<{ path: string }>(req);
-  const file = scriptPath(b.path);
+  const file = scriptPath(b.path, true);
   const prod = productionOfScript(file);
   audit('panel', 'review', file, { production: prod?.id ?? null });
   // Con el audio ya hecho (o el episodio aprobado), el guion NO se reescribe: solo se evalúa.
@@ -845,7 +895,7 @@ route('POST', '/api/script/review', async (req) => {
 /** «Producir video»: reutiliza el guion existente (sin volver a escribirlo ni cobrar por ello). */
 route('POST', '/api/script/produce', async (req) => {
   const b = await body<{ path: string; by?: string }>(req);
-  const file = scriptPath(b.path);
+  const file = scriptPath(b.path, true);
   let r;
   try {
     r = productionForScript(file, String(b.by ?? '').trim().slice(0, 60) || 'panel');
@@ -987,6 +1037,13 @@ const server = http.createServer(async (req, res) => {
         const m = url.pathname.match(re);
         if (m && method === req.method) {
           if (m[1] && !idOk(m[1])) throw new HttpError(400, 'Identificador inválido.');
+          // Una serie archivada solo se consulta o se restaura: ningún cambio ni gasto desde el panel.
+          if (req.method !== 'GET') {
+            const sid = /^\/api\/(?:series|continuity)\/([a-z0-9-]+)/.exec(url.pathname)?.[1];
+            if (sid) refuseArchived(sid);
+            const pid = /^\/api\/productions\/([a-z0-9-]+)\//.exec(url.pathname)?.[1];
+            if (pid && exists(`productions/${pid}/state.json`)) refuseArchived(loadState(pid).brief.series);
+          }
           return send(res, 200, await h(req, m, url));
         }
       }
@@ -1003,7 +1060,7 @@ const server = http.createServer(async (req, res) => {
     if (!file.startsWith(STATIC) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return serveFile(req, res, path.join(STATIC, 'index.html'));
     return serveFile(req, res, file);
   } catch (e) {
-    const status = e instanceof HttpError ? e.status : 500;
+    const status = e instanceof HttpError ? e.status : /^SERIE_ARCHIVADA/.test((e as Error).message ?? '') ? 409 : 500;
     if (status === 500) console.error(e);
     send(res, status, { error: (e as Error).message });
   }
