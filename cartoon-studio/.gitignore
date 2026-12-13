@@ -31,3 +31,4 @@ deploy/env.sh
 data/control.json
 data/logs/
 data/daily.log
+data/criticas/

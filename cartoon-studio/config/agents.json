@@ -1,0 +1,35 @@
+{
+  "_doc": "Agentes de pago (director, crítico, correcciones). enabled=false o presupuesto compartido 0 = no gastan. El presupuesto compartido descuenta también lo que gasta el guionista. Solo una persona lo sube (panel: nombre + «AUTORIZO GASTO»).",
+  "agents": {
+    "director": {
+      "enabled": false,
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "maxTokens": 16000,
+      "maxUsdPerCall": 0.5
+    },
+    "critic": {
+      "enabled": false,
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "maxTokens": 16000,
+      "maxUsdPerCall": 0.5
+    },
+    "corrector": {
+      "enabled": false,
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "maxTokens": 32000,
+      "maxUsdPerCall": 1.5
+    }
+  },
+  "shared": {
+    "maxUsdPerDay": 0,
+    "maxUsdPerMonth": 0,
+    "setBy": null
+  },
+  "review": {
+    "minScore": 85,
+    "maxCorrectionCycles": 2
+  }
+}
