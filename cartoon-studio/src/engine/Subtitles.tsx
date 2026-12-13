@@ -1,8 +1,8 @@
 /** Subtítulos sincronizados palabra por palabra con las marcas de tiempo de ElevenLabs. */
 import React, { useMemo } from 'react';
 import { clamp, ease, noise } from './anim';
-import { BODY_FONT } from './fonts';
-import type { ResolvedLine, Word } from './types';
+import { BODY_FONT, ff } from './fonts';
+import type { ResolvedLine, SeriesStyle, Word } from './types';
 
 interface Chunk {
   words: Word[];
@@ -35,17 +35,25 @@ export function buildChunks(lines: ResolvedLine[]): Chunk[] {
   return chunks;
 }
 
-export const Subtitles: React.FC<{ t: number; lines: ResolvedLine[]; position: 'bottom' | 'top' | 'center' | 'none' }> = ({
-  t,
-  lines,
-  position,
-}) => {
+const norm = (w: string) =>
+  w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ]/g, '');
+
+export const Subtitles: React.FC<{
+  t: number;
+  lines: ResolvedLine[];
+  position: 'bottom' | 'top' | 'center' | 'none';
+  style?: SeriesStyle;
+}> = ({ t, lines, position, style = {} }) => {
   const chunks = useMemo(() => buildChunks(lines), [lines]);
   if (position === 'none') return null;
   const c = chunks.find((ch) => t >= ch.start && t < ch.end);
   if (!c) return null;
   const k = ease('back', clamp((t - c.start) / 0.16));
   const eerie = c.line.style === 'eerie';
+  const noir = style.look === 'noir1920';
+  const font = style.subtitleFont ?? BODY_FONT;
+  const size = style.subtitleSize ?? 82;
+  const emph = style.emphasisColor ?? '#FF4D4D';
   const top = position === 'top' ? 230 : position === 'center' ? 880 : 1430;
   return (
     <div
@@ -57,7 +65,7 @@ export const Subtitles: React.FC<{ t: number; lines: ResolvedLine[]; position: '
         display: 'flex',
         flexWrap: 'wrap',
         justifyContent: 'center',
-        
+        alignItems: 'baseline',
         transform: `scale(${0.7 + 0.3 * k})`,
         opacity: clamp(k * 1.5),
       }}
@@ -65,25 +73,33 @@ export const Subtitles: React.FC<{ t: number; lines: ResolvedLine[]; position: '
       {c.words.map((w, i) => {
         const active = t >= w.start - 0.03 && t < w.end + 0.05;
         const said = t >= w.start;
+        const isEmph = c.line.emphasis.includes(norm(w.text));
         const jx = eerie ? noise(t * 18, i) * 3 : 0;
         const jy = eerie ? noise(t * 18, i + 9) * 3 : 0;
+        // palabra clave: aparece con golpe de escala y queda en color de énfasis
+        const pop = isEmph && said ? 1 + 0.25 * Math.exp(-(t - w.start) * 10) : 1;
+        const color = isEmph && said ? emph : active ? c.line.color : said ? '#FFFFFF' : noir ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.92)';
         return (
           <span
             key={i}
             style={{
-              fontFamily: BODY_FONT,
-              fontWeight: 800,
-              fontSize: 82,
-              lineHeight: 1.05,
-              color: active ? c.line.color : said ? '#FFFFFF' : 'rgba(255,255,255,0.92)',
-              WebkitTextStroke: '14px #1a120e',
+              fontFamily: ff(font),
+              fontWeight: noir ? 700 : 800,
+              fontSize: isEmph ? size * 1.22 : size,
+              lineHeight: 1.08,
+              letterSpacing: noir ? 1 : 0,
+              color,
+              WebkitTextStroke: noir ? '10px #000' : '14px #1a120e',
               paintOrder: 'stroke fill',
               textShadow: eerie
                 ? `0 0 28px ${c.line.color}, 6px 7px 0 #000`
-                : '6px 7px 0 #000',
+                : isEmph && said
+                  ? `0 0 30px ${emph}88, 5px 6px 0 #000`
+                  : '6px 7px 0 #000',
               display: 'inline-block',
-              margin: '0 20px 6px',
-              transform: `translate(${jx}px,${jy}px) scale(${active ? 1.07 : 1}) rotate(${active ? -2 : 0}deg)`,
+              margin: noir ? (isEmph ? '0 30px 4px' : '0 18px 4px') : '0 20px 6px',
+              transformOrigin: '50% 80%',
+              transform: `translate(${jx}px,${jy}px) scale(${(active ? 1.07 : 1) * pop}) rotate(${active && !noir ? -2 : 0}deg)`,
               textTransform: 'uppercase',
             }}
           >

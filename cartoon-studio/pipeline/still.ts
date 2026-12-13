@@ -10,7 +10,7 @@ const outDir = process.env.STILL_DIR ?? path.join(ROOT, 'out', 'stills');
 const episodeId = process.env.EPISODE_ID ?? 'dona-tere-ep01';
 const serveUrl = await bundle({ entryPoint: path.join(ROOT, 'src/index.ts') });
 const inputProps = { episodeId, timeline: null };
-const comp = await selectComposition({ serveUrl, id: 'Episode', inputProps, browserExecutable: browserExecutable() });
+const comp = await selectComposition({ serveUrl, id: process.env.COMPOSITION ?? 'Episode', inputProps, browserExecutable: browserExecutable() });
 for (const a of args) {
   const frame = Math.min(comp.durationInFrames - 1, Math.round(parseFloat(a) * comp.fps));
   const output = path.join(outDir, `f${String(frame).padStart(5, '0')}.png`);

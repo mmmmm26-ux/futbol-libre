@@ -305,6 +305,149 @@ export const ACTIONS: Record<string, ActionFn> = {
       },
     };
   },
+
+  /** De pie sosteniendo el farol a un lado, un poco adelantado. */
+  holdLantern: (t, p) => {
+    const raise = num(p, 'raise', 0); // 0 a la cadera .. 1 a la altura de la cara
+    return {
+      pose: {
+        bob: breath(t, 3),
+        headTilt: noise(t * 0.4, 1) * 3,
+        shoulderR: -12 - raise * 68 + Math.sin(t * 1.3) * 2,
+        elbowR: -6 - raise * 80,
+        wristR: 0,
+        shoulderL: -9 + breath(t, 1.5),
+        elbowL: 12,
+      },
+    };
+  },
+
+  /** Caminar con el farol: el brazo del farol se mantiene firme mientras el otro se balancea. */
+  walkLantern: (t, p) => {
+    const w = walkCycle(t, num(p, 'speed', 0.8), num(p, 'stride', 0.9));
+    return {
+      pose: { ...w, shoulderR: -13 + Math.sin(t * 6) * 3, elbowR: -8, wristR: 0, lean: 2 },
+    };
+  },
+
+  /** Advertir con el índice en alto, serio. */
+  warn: (t) => {
+    const k = ease('out', clamp(t / 0.3));
+    const shake = Math.sin(t * 9) * 4 * k;
+    return {
+      pose: {
+        bob: breath(t, 2),
+        lean: -2,
+        shoulderL: -9 - 50 * k + shake,
+        elbowL: 10 - 112 * k,
+        wristL: 0,
+        handL: 'point',
+        headTilt: -4 + noise(t * 0.6, 4) * 2,
+        headUp: -0.1,
+      },
+    };
+  },
+
+  /** Empujar una losa pesada hacia un lado: inclinado, brazos estirados hacia abajo, esfuerzo rítmico. */
+  pushSlab: (t) => {
+    const heave = (Math.sin(t * 4.2) + 1) / 2;
+    return {
+      pose: {
+        lean: 12 + heave * 5,
+        bob: 50 + heave * 10,
+        x: heave * 14,
+        kneeR: 26,
+        kneeL: 34,
+        hipR: 14,
+        hipL: -18,
+        shoulderR: -72 - heave * 6,
+        elbowR: 14,
+        wristR: -40,
+        shoulderL: 52 - heave * 6,
+        elbowL: -12,
+        wristL: 40,
+        armLFront: 1,
+        handR: 'open',
+        handL: 'open',
+        headUp: -0.35,
+        headTilt: 8,
+        tremble: 0.35,
+      },
+      face: { jaw: 0, teeth: 1, lidR: 0.45, lidL: 0.45, browR: -0.8, browL: -0.8, browAngleR: -14, browAngleL: -14, mood: -0.4 },
+    };
+  },
+
+  /** Auricular de teléfono de campo en la oreja (proporciones de los caballeros). */
+  handset: (t) => ({
+    pose: {
+      bob: breath(t, 3),
+      shoulderR: -125,
+      elbowR: -120,
+      wristR: 0,
+      headTilt: 7 + noise(t * 0.6, 3) * 2,
+      shoulderL: -12,
+      elbowL: 20,
+    },
+  }),
+
+  handsetFrozen: (t) => ({
+    pose: {
+      shoulderR: -125,
+      elbowR: -120,
+      headTilt: 3,
+      shoulderL: -16,
+      elbowL: 120,
+      handL: 'open',
+      squash: 1.02,
+      tremble: 0.9,
+      bob: -4,
+    },
+  }),
+
+  /** Teléfono en la oreja y gritando, inclinado hacia delante (hacia el agujero). */
+  shout: (t) => ({
+    pose: {
+      shoulderR: -125,
+      elbowR: -120,
+      wristR: 0,
+      shoulderL: -40,
+      elbowL: 60,
+      handL: 'open',
+      lean: 8 + Math.sin(t * 3) * 2,
+      bob: 10,
+      headUp: -0.35,
+      headTilt: 6,
+      tremble: 0.5,
+    },
+  }),
+
+  /** Descender escalones: el cuerpo baja en pasos cortos (el set tapa las piernas). */
+  descend: (t, p) => {
+    const w = walkCycle(t, num(p, 'speed', 0.6), 0.6);
+    return {
+      pose: { ...w, shoulderR: -30, elbowR: -26, wristR: 0, headUp: -0.45, lean: 3, bob: (w.bob ?? 0) + Math.abs(Math.sin(t * 6.4)) * 16 },
+      face: { pupilY: 0.8 },
+    };
+  },
+
+  /** Asomarse hacia abajo con cautela (sosteniendo algo en la mano derecha). */
+  peer: (t) => ({
+    pose: {
+      lean: 14,
+      bob: 30,
+      kneeR: 18,
+      kneeL: 18,
+      headUp: -0.7,
+      shoulderR: -36,
+      elbowR: -10,
+      shoulderL: -30,
+      elbowL: 120,
+      handL: 'open',
+      tremble: 0.3,
+      headTilt: noise(t * 0.5, 9) * 3,
+    },
+    face: { pupilY: 1 },
+  }),
 };
 
 export function runAction(name: string, t: number, params: Params = {}): ActionOut {

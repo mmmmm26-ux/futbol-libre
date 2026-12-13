@@ -125,6 +125,12 @@ export const EXPRESSIONS: Record<string, Partial<Face>> = {
   },
   suspicious: { lidR: 0.5, lidL: 0.75, lowerLid: 0.4, browR: -0.5, browL: 0.3, browAngleR: -14, browAngleL: 6, mood: -0.3 },
   sad: { lidR: 0.7, lidL: 0.7, browR: 0.3, browL: 0.3, browAngleR: 25, browAngleL: 25, mood: -0.7 },
+  grim: { lidR: 0.72, lidL: 0.72, lowerLid: 0.25, browR: -0.55, browL: -0.55, browAngleR: -10, browAngleL: -10, mood: -0.35 },
+  worried: { lidR: 1.05, lidL: 1.05, browR: 0.45, browL: 0.45, browAngleR: 20, browAngleL: 20, mood: -0.45, pale: 0.15 },
+  shouting: {
+    lidR: 1.2, lidL: 1.2, browR: 0.7, browL: 0.7, browAngleR: 24, browAngleL: 24,
+    pupilScale: 0.55, mood: -0.9, jaw: 0.9, mouthWide: 0.6, sweat: 0.8, pale: 0.4,
+  },
 };
 
 /** Forma de boca: semiancho, apertura superior/inferior, dientes. */

@@ -2,6 +2,19 @@ import { continueRender, delayRender, staticFile } from 'remotion';
 
 export const TITLE_FONT = 'Luckiest Guy';
 export const BODY_FONT = 'Baloo';
+export const OSWALD = 'Oswald';
+export const TYPEWRITER = 'Special Elite';
+
+/** Fuentes locales (public/fonts). Los nombres de familia nunca empiezan con dígito para que el CSS sin comillas sea válido. */
+const FONTS: [string, string, string?][] = [
+  [TITLE_FONT, 'fonts/LuckiestGuy.woff2'],
+  [BODY_FONT, 'fonts/Baloo2.woff2', '400 800'],
+  [OSWALD, 'fonts/Oswald.woff2', '200 700'],
+  [TYPEWRITER, 'fonts/SpecialElite.woff2'],
+];
+
+/** Envuelve el nombre de familia entre comillas para usarlo en CSS/SVG. */
+export const ff = (name: string) => `'${name}', sans-serif`;
 
 let loaded = false;
 export function loadFonts() {
@@ -9,15 +22,13 @@ export function loadFonts() {
   loaded = true;
   const handle = delayRender('fuentes');
   const style = document.createElement('style');
-  style.textContent = `
-@font-face { font-family: '${TITLE_FONT}'; src: url('${staticFile('fonts/LuckiestGuy.woff2')}') format('woff2'); font-display: block; }
-@font-face { font-family: '${BODY_FONT}'; src: url('${staticFile('fonts/Baloo2.woff2')}') format('woff2'); font-weight: 400 800; font-display: block; }`;
+  style.textContent = FONTS.map(
+    ([name, file, weight]) =>
+      `@font-face { font-family: '${name}'; src: url('${staticFile(file)}') format('woff2'); ${weight ? `font-weight: ${weight};` : ''} font-display: block; }`,
+  ).join('\n');
   document.head.appendChild(style);
-  Promise.all([document.fonts.load(`40px "${TITLE_FONT}"`), document.fonts.load(`800 40px "${BODY_FONT}"`)])
-    .then((r) => {
-      if (!r[0].length || !r[1].length) console.warn('Fuente no cargada', r.map((x) => x.length));
-      continueRender(handle);
-    })
+  Promise.all(FONTS.map(([name]) => document.fonts.load(`700 40px '${name}'`)))
+    .then(() => continueRender(handle))
     .catch((e) => {
       console.error(e);
       continueRender(handle);

@@ -28,7 +28,9 @@ async function generateLines(p: Project, m: AudioManifest) {
       settings: { ...cast.voice.settings, ...line.settings },
       text: line.ttsText ?? line.text,
     };
-    const hash = hashOf({ req, fx: VOICE_FX[fx] });
+    const tempo = line.tempo ?? cast.tempo ?? 1;
+    const chain = [tempo !== 1 ? `atempo=${tempo}` : '', VOICE_FX[fx] ?? ''].filter(Boolean).join(',');
+    const hash = hashOf({ req, fx: VOICE_FX[fx], tempo });
     const prev = m.lines[id];
     if (prev && prev.hash === hash && fs.existsSync(path.join(p.genAbs, '..', '..', prev.file))) {
       console.log(`  voz ${id}: en caché (${prev.duration.toFixed(2)}s)`);
@@ -42,12 +44,13 @@ async function generateLines(p: Project, m: AudioManifest) {
     processAudio({
       input: raw,
       output: out,
-      chain: VOICE_FX[fx],
+      chain,
       lufs: -16,
-      padEnd: fx === 'phone_ghost' ? 0.8 : 0,
+      padEnd: fx === 'phone_ghost' || fx === 'tomb_voice' ? 1.0 : fx === 'field_phone' ? 0.4 : 0,
     });
     const duration = ffprobeDuration(out);
-    m.lines[id] = { file: `${p.genRel}/voice/${path.basename(out)}`, duration, hash, chars };
+    const scaled = tempo === 1 ? chars : chars.map((c) => ({ ...c, s: c.s / tempo, e: c.e / tempo }));
+    m.lines[id] = { file: `${p.genRel}/voice/${path.basename(out)}`, duration, hash, chars: scaled };
     console.log(`    -> ${duration.toFixed(2)}s`);
   }
 }

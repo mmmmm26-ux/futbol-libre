@@ -1,28 +1,41 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { DonaTere } from '../characters/DonaTere';
+import { ACTIONS } from '../characters/actions';
+import { Carter, Warren } from '../characters/Gentleman';
 import { DEFAULT_FACE, DEFAULT_POSE, EXPRESSIONS, VISEMES, type Pose } from '../characters/rig';
 
-const ph = { shoulderR: -100, elbowR: -115, wristR: 0, headTilt: 9 };
-import { ACTIONS } from '../characters/actions';
-const poses: { label: string; pose: Partial<Pose>; expr: string; vis: string; hold?: string }[] = ['frozen','handsOnCheeks','flinch','backstep'].map((a) => ({ label: a, pose: ACTIONS[a](0.2, {}).pose, expr: 'terrified', vis: 'X' }));
+type Row = { who: 'C' | 'W'; act: string; expr: string; hold?: string; holdL?: string; t?: number };
+const rows: Row[] = [
+  { who: 'W', act: 'holdLantern', expr: 'grim', hold: 'lantern' },
+  { who: 'W', act: 'warn', expr: 'grim', hold: 'lantern' },
+  { who: 'W', act: 'pushSlab', expr: 'grim', t: 0.3 },
+  { who: 'W', act: 'descend', expr: 'grim', hold: 'lantern', t: 0.2 },
+  { who: 'C', act: 'walkLantern', expr: 'worried', hold: 'lantern', t: 0.3 },
+  { who: 'C', act: 'handset', expr: 'worried', hold: 'handset', holdL: 'spool' },
+  { who: 'C', act: 'shout', expr: 'shouting', hold: 'handset' },
+  { who: 'C', act: 'handsetFrozen', expr: 'terrified', hold: 'handset' },
+];
 export const RigTest: React.FC = () => {
   const frame = useCurrentFrame();
   return (
-    <AbsoluteFill style={{ background: '#e9d8b4' }}>
+    <AbsoluteFill style={{ background: '#6d6a62' }}>
       <svg viewBox="0 0 2160 1300" width="100%" height="100%">
-        {poses.map((p, i) => (
-          <g key={i} transform={`translate(${280 + i * 530},1220) scale(1)`}>
-            <DonaTere
-              id={`t${i}`}
-              t={frame / 30}
-              pose={{ ...DEFAULT_POSE, ...p.pose }}
-              face={{ ...DEFAULT_FACE, ...EXPRESSIONS[p.expr] }}
-              mouth={VISEMES[p.vis]}
-              hold={{ R: p.hold ?? null }}
-            />
-          </g>
-        ))}
+        {rows.map((p, i) => {
+          const C = p.who === 'C' ? Carter : Warren;
+          const out = ACTIONS[p.act](p.t ?? 0.4, {});
+          return (
+            <g key={i} transform={`translate(${170 + i * 260},1240) scale(0.62)`}>
+              <C
+                id={`t${i}`}
+                t={frame / 30}
+                pose={{ ...DEFAULT_POSE, ...(out.pose as Partial<Pose>) }}
+                face={{ ...DEFAULT_FACE, ...EXPRESSIONS[p.expr], ...(out.face ?? {}) }}
+                mouth={VISEMES.X}
+                hold={{ R: p.hold ?? null, L: p.holdL ?? null }}
+              />
+            </g>
+          );
+        })}
       </svg>
     </AbsoluteFill>
   );

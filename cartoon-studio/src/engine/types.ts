@@ -46,12 +46,26 @@ export interface CastMember {
   };
   /** Cadena de efectos FFmpeg predefinida (ver pipeline/lib/ffmpeg.ts). */
   fx?: string;
+  /** Tempo por defecto de esta voz. */
+  tempo?: number;
   subtitleColor: string;
   subtitleStyle?: 'normal' | 'eerie';
 }
 
+/** Estilo visual de la serie (permite producir series con estéticas distintas con el mismo motor). */
+export interface SeriesStyle {
+  /** 'cartoon' (color pleno) | 'noir1920' (desaturado, alto contraste, película antigua) */
+  look?: string;
+  titleFont?: string;
+  subtitleFont?: string;
+  captionFont?: string;
+  subtitleSize?: number;
+  emphasisColor?: string;
+}
+
 export interface SeriesDef {
   id: string;
+  style?: SeriesStyle;
   title: string;
   subtitle?: string;
   fps: number;
@@ -71,8 +85,12 @@ export interface LineDef {
   /** Texto enviado al TTS si difiere del subtítulo (pausas, pronunciación). */
   ttsText?: string;
   fx?: string;
+  /** Tempo de la voz (atempo de FFmpeg, sin cambiar el tono); las marcas de tiempo se reescalan. */
+  tempo?: number;
   settings?: VoiceSettings;
   subtitle?: boolean;
+  /** Palabras a destacar en los subtítulos. */
+  emphasis?: string[];
 }
 
 export interface SfxDef {
@@ -298,6 +316,7 @@ export interface ResolvedLine {
   color: string;
   style: 'normal' | 'eerie';
   subtitle: boolean;
+  emphasis: string[];
 }
 
 export interface ResolvedSound {
@@ -374,7 +393,7 @@ export interface ResolvedSet {
 }
 
 export interface Timeline {
-  series: { id: string; title: string; subtitle?: string };
+  series: { id: string; title: string; subtitle?: string; style: SeriesStyle };
   episode: { id: string; number: number; title: string };
   fps: number;
   width: number;

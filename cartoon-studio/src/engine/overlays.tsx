@@ -1,8 +1,8 @@
 /** Capas gráficas sobre la imagen: títulos, onomatopeyas, líneas cinéticas, decisiones interactivas... */
 import React from 'react';
 import { clamp, ease, noise, prog, rand } from './anim';
-import { BODY_FONT, TITLE_FONT } from './fonts';
-import type { DecisionDef, ResolvedOverlay } from './types';
+import { BODY_FONT, OSWALD, TITLE_FONT, TYPEWRITER, ff } from './fonts';
+import type { DecisionDef, ResolvedOverlay, SeriesStyle } from './types';
 
 const INK = '#1a120e';
 const W = 1080;
@@ -12,7 +12,7 @@ export interface OverlayProps {
   t: number;
   o: ResolvedOverlay;
   decision?: DecisionDef;
-  series: { title: string; subtitle?: string };
+  series: { title: string; subtitle?: string; style?: SeriesStyle };
   episode: { number: number; title: string };
 }
 
@@ -83,7 +83,9 @@ const TitleCard: React.FC<OverlayProps> = ({ t, o, series, episode }) => {
   );
 };
 
-const Caption: React.FC<OverlayProps> = ({ t, o }) => {
+const Caption: React.FC<OverlayProps> = (props) => {
+  if (props.series.style?.look === 'noir1920') return <NoirCaption {...props} />;
+  const { t, o } = props;
   const text = str(o, 'text');
   const lt = t - o.start;
   const n = Math.floor(clamp(lt / 1.2) * text.length);
@@ -234,7 +236,175 @@ const IconRun: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-const Choice: React.FC<OverlayProps> = ({ t, o, decision }) => {
+
+/** Rótulo de máquina de escribir (novela gráfica de 1920). */
+const NoirCaption: React.FC<OverlayProps> = ({ t, o, series }) => {
+  const text = str(o, 'text');
+  const lt = t - o.start;
+  const n = Math.floor(clamp(lt / (text.length * 0.07)) * text.length);
+  const op = 1 - prog(t, o.end - 0.4, o.end);
+  const y = numP(o, 'y', 260);
+  const font = ff(series.style?.captionFont ?? TYPEWRITER);
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: y, opacity: op, display: 'flex', justifyContent: 'center' }}>
+      <div
+        style={{
+          fontFamily: font,
+          fontSize: numP(o, 'size', 64),
+          color: '#E9E1CF',
+          letterSpacing: 6,
+          textShadow: '0 0 18px rgba(0,0,0,0.9), 3px 3px 0 #000',
+          padding: '10px 26px',
+          borderTop: '3px solid rgba(233,225,207,0.55)',
+          borderBottom: '3px solid rgba(233,225,207,0.55)',
+          background: 'rgba(0,0,0,0.35)',
+        }}
+      >
+        {text.slice(0, n)}
+        <span style={{ opacity: n < text.length && Math.sin(t * 14) > 0 ? 1 : 0 }}>_</span>
+      </div>
+    </div>
+  );
+};
+
+/** Ícono A: escalera que baja a la oscuridad con luz de farol al fondo. */
+const IconStairs: React.FC<{ t: number }> = ({ t }) => {
+  const fl = 0.75 + 0.25 * noise(t * 8, 3);
+  return (
+    <g>
+      <rect x={-130} y={-130} width={260} height={230} fill="#050505" stroke={INK} strokeWidth={8} />
+      <circle cx={0} cy={60} r={90} fill="#ffb760" opacity={0.35 * fl} />
+      {[0, 1, 2, 3, 4].map((i) => {
+        const w = 240 - i * 40;
+        const y = -110 + i * 42;
+        return <rect key={i} x={-w / 2} y={y} width={w} height={20} fill="#6b6f68" opacity={1 - i * 0.18} stroke={INK} strokeWidth={4} />;
+      })}
+      <g transform={`translate(0,${66 + Math.sin(t * 2) * 3})`}>
+        <rect x={-12} y={-20} width={24} height={34} fill="#ffe2a0" stroke={INK} strokeWidth={4} opacity={fl} />
+      </g>
+    </g>
+  );
+};
+
+/** Ícono B: la losa cerrándose sobre la tumba. */
+const IconSlab: React.FC<{ t: number }> = ({ t }) => {
+  const k = (Math.sin(t * 2.2) + 1) / 2;
+  return (
+    <g>
+      <polygon points="-140,40 140,40 120,100 -120,100" fill="#2a2d2a" stroke={INK} strokeWidth={7} />
+      <polygon points="-110,40 110,40 96,86 -96,86" fill="#020202" />
+      <g transform={`translate(${k * 70},${-k * 30}) rotate(${-k * 14})`}>
+        <polygon points="-130,-20 130,-20 146,40 -146,40" fill="#8b9087" stroke={INK} strokeWidth={8} />
+        <path d="M -60,6 L 60,6 M -40,22 L 40,22" stroke={INK} strokeWidth={5} />
+        <circle cx={0} cy={-60} r={0} />
+      </g>
+      <path d="M -60,-80 L -20,-40 M 0,-100 L 0,-50 M 60,-80 L 20,-40" stroke="#C93030" strokeWidth={10} strokeLinecap="round" opacity={k} />
+    </g>
+  );
+};
+
+/** Pulgar arriba (like). */
+const IconLike: React.FC = () => (
+  <g>
+    <path d="M -46,-6 L -46,62 L -16,62 L -16,-6 Z" fill="#E9E1CF" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+    <path d="M -10,-6 L 18,-58 Q 30,-76 40,-60 Q 46,-48 36,-18 L 74,-18 Q 92,-16 88,4 L 76,52 Q 72,64 58,64 L -10,64 Z" fill="#E9E1CF" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+  </g>
+);
+
+/** Decisión final en estética noir: tarjetas de papel envejecido, tipografía condensada. */
+const NoirChoice: React.FC<OverlayProps> = ({ t, o, decision, series }) => {
+  if (!decision) return null;
+  // "sinceTime" permite repartir la decisión en varios planos sin reiniciar su animación
+  const t0 = numP(o, 'sinceTime', o.start);
+  const lt = t - t0;
+  const dim = clamp(lt / 0.5) * 0.62;
+  const head = ease('out', clamp((lt - 0.1) / 0.6));
+  const cardIn = (i: number) => ease('back', clamp((lt - 0.5 - i * 0.35) / 0.6));
+  const ctaAt = typeof o.props.ctaTime === 'number' ? (o.props.ctaTime as number) - t0 : numP(o, 'ctaAt', 2.2);
+  const likeAt = typeof o.props.likeTime === 'number' ? (o.props.likeTime as number) - t0 : numP(o, 'likeAt', 4.5);
+  const cta = ease('back', clamp((lt - ctaAt) / 0.45));
+  const like = ease('back', clamp((lt - likeAt) / 0.5));
+  const red = series.style?.emphasisColor ?? '#E03A3A';
+  const font = ff(series.style?.subtitleFont ?? OSWALD);
+  const tw = ff(series.style?.captionFont ?? TYPEWRITER);
+  const [q1, q2] = decision.question.includes('\n') ? decision.question.split('\n') : [decision.question, ''];
+  const pulse = (i: number) => 1 + Math.max(0, Math.sin((lt - 2.5) * Math.PI * 1.1 + i * Math.PI)) * 0.04 * clamp(lt - 2.5);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', inset: 0 }}>
+      <defs>
+        <radialGradient id="noirChoiceVig" cx="0.5" cy="0.5" r="0.75">
+          <stop offset="0.45" stopColor="#000" stopOpacity={0} />
+          <stop offset="1" stopColor="#3a0000" stopOpacity={0.8} />
+        </radialGradient>
+        <filter id="paperRough">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves={3} seed={4} />
+          <feDisplacementMap in="SourceGraphic" scale={14} />
+        </filter>
+      </defs>
+      <rect x={0} y={0} width={W} height={H} fill="#000" opacity={dim} />
+      <rect x={0} y={0} width={W} height={H} fill="url(#noirChoiceVig)" opacity={clamp(lt / 0.8)} />
+      <g opacity={head} transform={`translate(540,${300 - (1 - head) * 40})`}>
+        <text x={0} y={-10} textAnchor="middle" fontFamily={font} fontWeight={700} fontSize={104} fill="#F1EBDD" letterSpacing={4} style={{ textTransform: 'uppercase' }}>
+          {q1}
+        </text>
+        {q2 && (
+          <text x={0} y={80} textAnchor="middle" fontFamily={tw} fontSize={50} fill={red} letterSpacing={6}>
+            {q2}
+          </text>
+        )}
+        <rect x={-300} y={110} width={600 * head} height={6} fill={red} />
+      </g>
+      {decision.options.map((opt, i) => {
+        const k = cardIn(i);
+        const y = 760 + i * 440;
+        const x = 540 + (1 - k) * (i ? 1000 : -1000);
+        return (
+          <g key={opt.key} transform={`translate(${x},${y}) scale(${pulse(i)}) rotate(${(i ? 1.2 : -1.2) + Math.sin(t * 1.6 + i) * 0.6})`}>
+            <g filter="url(#paperRough)">
+              <rect x={-450} y={-180} width={900} height={360} fill="#d8ceb6" stroke={INK} strokeWidth={10} />
+              <rect x={-450} y={-180} width={900} height={360} fill="#5a3b1a" opacity={0.18} />
+            </g>
+            {Array.from({ length: 6 }).map((_, j) => (
+              <circle key={j} cx={-420 + rand(j + i * 7, 3) * 840} cy={-160 + rand(j + i * 7, 4) * 320} r={8 + rand(j, 5) * 22} fill="#6b4a22" opacity={0.12} />
+            ))}
+            <rect x={-410} y={-140} width={180} height={180} fill="#111" />
+            <text x={-320} y={10} textAnchor="middle" fontFamily={font} fontWeight={700} fontSize={170} fill={red}>
+              {opt.key}
+            </text>
+            <g transform="translate(250,-10) scale(0.95)">{opt.icon === 'slab' ? <IconSlab t={t} /> : <IconStairs t={t} />}</g>
+            <g fontFamily={font} fontWeight={700} style={{ textTransform: 'uppercase' }}>
+              {opt.label.split('\n').map((ln, j, arr) => (
+                <text key={j} x={-200} y={-30 + j * 78 - (arr.length - 1) * 20} fontSize={70} fill="#111" letterSpacing={1}>
+                  {ln}
+                </text>
+              ))}
+            </g>
+            <line x1={-410} y1={130} x2={80} y2={130} stroke="#111" strokeWidth={4} strokeDasharray="14 10" />
+          </g>
+        );
+      })}
+      <g transform={`translate(540,1610) scale(${cta})`}>
+        <rect x={-400} y={-72} width={800} height={144} fill={red} stroke="#000" strokeWidth={8} />
+        <text x={0} y={30} textAnchor="middle" fontFamily={font} fontWeight={700} fontSize={84} fill="#FFFFFF" letterSpacing={6}>
+          {decision.cta ?? 'ESCRIBE A o B'}
+        </text>
+      </g>
+      <g transform={`translate(540,1790) scale(${like * (1 + Math.max(0, Math.sin((lt - likeAt) * 6)) * 0.06 * clamp(lt - likeAt))})`}>
+        <rect x={-330} y={-58} width={660} height={116} rx={58} fill="#0c0c0c" stroke="#E9E1CF" strokeWidth={5} />
+        <g transform="translate(-240,0) scale(0.75)">
+          <IconLike />
+        </g>
+        <text x={40} y={22} textAnchor="middle" fontFamily={tw} fontSize={56} fill="#E9E1CF" letterSpacing={4}>
+          {str(o, 'like', 'DEJA TU LIKE')}
+        </text>
+      </g>
+    </svg>
+  );
+};
+
+const Choice: React.FC<OverlayProps> = (props) => {
+  if (props.series.style?.look === 'noir1920') return <NoirChoice {...props} />;
+  const { t, o, decision } = props;
   if (!decision) return null;
   const lt = t - o.start;
   const dim = clamp(lt / 0.4) * 0.55;

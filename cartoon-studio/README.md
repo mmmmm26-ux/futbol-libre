@@ -5,8 +5,17 @@ a partir de archivos JSON. Personajes y escenarios son componentes SVG con pieza
 articuladas; Remotion anima y renderiza, ElevenLabs genera voces, efectos y música,
 y FFmpeg procesa y masteriza el audio.
 
-**Episodio entregado:** `entregas/dona-tere-ep01-dos-de-queso.mp4`, de la serie
-*Doña Tere y los pedidos de medianoche*, capítulo 1, "Dos de queso" (67,7 s, −14,8 LUFS).
+**Episodios entregados:**
+
+- `entregas/dona-tere-ep01-dos-de-queso.mp4`: *Doña Tere y los pedidos de medianoche*,
+  capítulo 1, "Dos de queso" (67,7 s, −14,8 LUFS). Estética cartoon salvadoreña.
+- `entregas/voz-tumba-ep01-la-voz-debajo-de-la-tumba.mp4`: *La voz debajo de la tumba*
+  (61,7 s, −14,3 LUFS). Terror adulto de novela gráfica, Florida, 1920. Es una adaptación
+  libre de "The Statement of Randolph Carter" de H. P. Lovecraft (1919, dominio público).
+
+El mismo motor produce las dos estéticas: `series.json` define `style.look`
+(`noir1920` aplica etalonaje desaturado con sepia, grano de película antigua, rayas y polvo),
+las fuentes de subtítulos y rótulos, y el color de las palabras destacadas.
 
 ## Uso
 
@@ -35,8 +44,8 @@ Si Chrome headless no está en la ruta por defecto, define `REMOTION_BROWSER`.
 series/<serie>/series.json            reparto: voz de ElevenLabs, efecto FFmpeg y color de subtítulo por personaje
 series/<serie>/episodes/*.json        episodios
 pipeline/                             audio.ts, timeline.ts, render.ts, produce.ts
-src/characters/                       rig.ts (pose/cara/visemas), DonaTere.tsx, actions.ts, props.tsx
-src/sets/                             PupuseriaInterior.tsx, VillageNight.tsx
+src/characters/                       rig.ts (pose/cara/visemas), DonaTere.tsx, Gentleman.tsx (Carter y Warren), actions.ts, props.tsx
+src/sets/                             PupuseriaInterior.tsx, VillageNight.tsx, SwampCemetery.tsx, TombStairs.tsx
 src/engine/                           Episode.tsx (cámara, planos, audio), actor.ts, overlays.tsx, Subtitles.tsx
 public/generated/<ep>/                audio generado + manifest.json + timeline.json
 ```
@@ -99,3 +108,27 @@ si cambias un texto y regeneras el audio, todo se reacomoda solo.
 
 Para añadir un personaje o set nuevo: crea el componente con la misma interfaz
 (`CharacterRenderProps` / `SetModule`) y regístralo en `src/engine/registry.ts`.
+
+## Novedades para *La voz debajo de la tumba*
+
+- **Personajes 1920** (`Gentleman.tsx`): un rig de caballero parametrizado (sombrero, anteojos,
+  barba, bigote, abrigo) con sombras tramadas de grabado. De él salen Randolph Carter y Harley
+  Warren, así que los dos son coherentes. Nuevas acciones: `holdLantern`, `walkLantern`, `warn`,
+  `pushSlab`, `handset`, `handsetFrozen`, `shout`, `descend`, `peer`. Nuevos objetos: `lantern`
+  (con halo de luz), `handset` y `spool`.
+- **Sets**: `swamp_cemetery` (losa deslizable, escalera, carrete de cable, relámpagos, cuervos y
+  niebla) y `tomb_stairs` (la cripta vista desde abajo, con máscara de oscuridad que sigue al
+  farol y una sombra informe que sugiere al monstruo sin mostrarlo).
+- **Subtítulos con énfasis**: `"emphasis": ["tumba", "muerto"]` en cada línea hace que esas
+  palabras aparezcan con un golpe de escala y se queden en el color de énfasis.
+- **Etiquetas de ElevenLabs v3** en `ttsText` (`[whispers]`, `[shouting]`...): se envían al TTS y
+  se eliminan de los subtítulos y del lip-sync.
+- **`tempo`** por voz o por línea: acelera o frena la voz con FFmpeg sin cambiar el tono, y
+  reescala las marcas de tiempo.
+- **Efectos de voz**: `noir_narrator`, `field_phone` (teléfono de campaña) y `tomb_voice`
+  (una octava abajo, coro y ecos de caverna).
+- **Props de overlay terminadas en `Time`** (`"ctaTime": "cta[Escribe].start"`) se resuelven como
+  expresiones de tiempo. `sinceTime` permite repartir la decisión final en varios planos sin
+  reiniciar su animación.
+- `series/voz-tumba/generar-episodio.py` genera el JSON del episodio. Edita el guion ahí, o
+  directamente en el JSON, y vuelve a ejecutar `npm run produce -- series/voz-tumba/episodes/ep01-la-voz-debajo-de-la-tumba.json`.

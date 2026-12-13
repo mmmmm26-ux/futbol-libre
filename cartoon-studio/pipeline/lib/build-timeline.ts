@@ -69,6 +69,20 @@ export function resolveTime(
 // Subtítulos y visemas a partir del alineamiento de caracteres de ElevenLabs
 // ---------------------------------------------------------------------------
 
+/** Quita las etiquetas de interpretación de eleven_v3 ("[whispers]") del alineamiento. */
+export function stripTags(chars: CharTiming[]): CharTiming[] {
+  const out: CharTiming[] = [];
+  let depth = 0;
+  for (const ch of chars) {
+    if (ch.c === '[') { depth++; continue; }
+    if (ch.c === ']') { depth = Math.max(0, depth - 1); continue; }
+    if (depth === 0) out.push(ch);
+  }
+  // quitar espacios iniciales sobrantes
+  while (out.length && /\s/.test(out[0].c)) out.shift();
+  return out;
+}
+
 export function wordsFromChars(chars: CharTiming[], offset: number): Word[] {
   const words: Word[] = [];
   let cur: Word | null = null;
@@ -148,6 +162,7 @@ export function buildTimeline(
   const scenes: { id: string; start: number; end: number }[] = [];
 
   let cursor = 0;
+  const deferredSfx: (() => void)[] = [];
   for (const scene of ep.scenes) {
     const start = cursor;
     const sceneSpan: Span = { start, end: NaN };
@@ -164,11 +179,12 @@ export function buildTimeline(
       if (!audio) throw new Error(`Falta el audio de "${ref.line}". Ejecuta "npm run audio".`);
       const st =
         ref.at !== undefined ? resolveTime(ref.at, start, anchors, local) : lastEnd + 0.25;
-      const spoken = speechEnd(audio.chars, audio.duration);
+      const chars = stripTags(audio.chars ?? []);
+      const spoken = speechEnd(chars, audio.duration);
       const span = { start: st, end: st + spoken };
       anchors.set(ref.line, span);
       // anclas por palabra: "v1[mamá].start", "v1[3].end" (índice desde 0)
-      const words = wordsFromChars(audio.chars ?? [], st);
+      const words = wordsFromChars(chars, st);
       words.forEach((w, wi) => {
         const key = `${ref.line}[${normWord(w.text)}]`;
         if (!anchors.get(key)) anchors.set(key, { start: w.start, end: w.end });
@@ -188,10 +204,11 @@ export function buildTimeline(
         src: audio.file,
         volume: ref.volume ?? 1,
         words,
-        visemes: visemesFromChars(audio.chars ?? [], st),
+        visemes: visemesFromChars(chars, st),
         color: cast.subtitleColor,
         style: cast.subtitleStyle ?? 'normal',
         subtitle: def.subtitle !== false,
+        emphasis: (def.emphasis ?? []).map(normWord),
       });
     }
 
@@ -236,7 +253,15 @@ export function buildTimeline(
     if (scene.end !== undefined) end = resolveTime(scene.end, start, anchors, local);
     if (scene.minDuration) end = Math.max(end, start + scene.minDuration);
     sceneSpan.end = end;
-    for (const ref of pendingSfx) placeSfx(ref);
+    for (const ref of pendingSfx) {
+      try {
+        placeSfx(ref);
+      } catch (e) {
+        // referencias a escenas posteriores ("until": "s5.start"): se resuelven al final
+        if (e instanceof Unresolved) deferredSfx.push(() => placeSfx(ref));
+        else throw e;
+      }
+    }
     scenes.push({ id: scene.id, start, end });
 
     // 4. Planos
@@ -268,7 +293,12 @@ export function buildTimeline(
           type: o.type,
           start: o.at !== undefined ? rt(o.at) : sStart,
           end: o.until !== undefined ? rt(o.until) : sEnd,
-          props: o.props ?? {},
+          // las props terminadas en "Time" son expresiones de tiempo: se resuelven a segundos absolutos
+          props: Object.fromEntries(
+            Object.entries(o.props ?? {}).map(([k, v]) =>
+              k.endsWith('Time') && (typeof v === 'string' || typeof v === 'number') ? [k, rt(v)] : [k, v],
+            ),
+          ),
         })),
         subtitles: shot.subtitles ?? 'bottom',
         motionBlur: shot.motionBlur ?? 0,
@@ -276,6 +306,7 @@ export function buildTimeline(
     });
     cursor = end;
   }
+  for (const place of deferredSfx) place();
   const duration = cursor;
 
   // 5. Sets: estado y actores (tiempos absolutos, pueden usar cualquier ancla)
@@ -336,7 +367,7 @@ export function buildTimeline(
   }
 
   return {
-    series: { id: series.id, title: series.title, subtitle: series.subtitle },
+    series: { id: series.id, title: series.title, subtitle: series.subtitle, style: series.style ?? {} },
     episode: { id: ep.id, number: ep.number, title: ep.title },
     fps: series.fps,
     width: series.width,

@@ -7,7 +7,7 @@
 import React, { useMemo } from 'react';
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { evalActor } from './actor';
-import { clamp, ease, noise, prog, sampleKeys, sampleState } from './anim';
+import { clamp, ease, noise, prog, rand, sampleKeys, sampleState } from './anim';
 import { loadFonts } from './fonts';
 import { OVERLAYS } from './overlays';
 import { CHARACTERS, SETS } from './registry';
@@ -132,13 +132,27 @@ function transitionStyle(shot: ResolvedShot, t: number): { style: React.CSSPrope
   return { style, cover };
 }
 
-function gradeFilter(shot: ResolvedShot, t: number): string | undefined {
+/** Etalonaje base de la serie. */
+const LOOKS: Record<string, string> = {
+  cartoon: '',
+  noir1920: 'saturate(0.38) contrast(1.28) brightness(0.9) sepia(0.22)',
+};
+
+function gradeFilter(shot: ResolvedShot, t: number, look = 'cartoon'): string | undefined {
+  const base = LOOKS[look] ?? '';
+  const g = shotGrade(shot, t);
+  return [base, g].filter(Boolean).join(' ') || undefined;
+}
+
+function shotGrade(shot: ResolvedShot, t: number): string | undefined {
   if (shot.grade === 'freeze' && shot.freezeAt !== null && t >= shot.freezeAt) {
     const k = clamp((t - shot.freezeAt) / 0.25);
     return `saturate(${1 - 0.7 * k}) contrast(${1 + 0.25 * k}) sepia(${0.35 * k}) brightness(${1 - 0.1 * k})`;
   }
   if (shot.grade === 'cold') return 'saturate(0.85) hue-rotate(-8deg)';
   if (shot.grade === 'eerie') return 'saturate(0.8) hue-rotate(18deg) contrast(1.1)';
+  if (shot.grade === 'blood') return 'sepia(0.6) saturate(2.4) hue-rotate(-25deg) contrast(1.2)';
+  if (shot.grade === 'void') return 'brightness(0.75) contrast(1.4)';
   return undefined;
 }
 
@@ -147,7 +161,7 @@ const ShotView: React.FC<{ tl: Timeline; shot: ResolvedShot; from: number }> = (
   const { fps } = useVideoConfig();
   const t = (from + frame) / fps;
   const { style, cover } = transitionStyle(shot, t);
-  const grade = gradeFilter(shot, t);
+  const grade = gradeFilter(shot, t, tl.series.style.look);
   const frozen = shot.freezeAt !== null && t >= shot.freezeAt;
   return (
     <AbsoluteFill style={{ background: '#000' }}>
@@ -233,17 +247,46 @@ const SoundTrack: React.FC<{ tl: Timeline }> = ({ tl }) => {
   );
 };
 
-const FilmGrain: React.FC<{ frame: number }> = ({ frame }) => (
-  <AbsoluteFill style={{ pointerEvents: 'none' }}>
-    <svg width={VW} height={VH} style={{ position: 'absolute', inset: 0, opacity: 0.09, mixBlendMode: 'overlay' }}>
-      <filter id={`grain${frame % 6}`}>
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={1} seed={frame % 6} />
-      </filter>
-      <rect width={VW} height={VH} filter={`url(#grain${frame % 6})`} />
-    </svg>
-    <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,0.45) 100%)' }} />
-  </AbsoluteFill>
-);
+const FilmGrain: React.FC<{ frame: number; look?: string }> = ({ frame, look }) => {
+  const noir = look === 'noir1920';
+  const seed = frame % 8;
+  // película antigua: rayas verticales, motas de polvo y parpadeo de exposición
+  const scratches = noir
+    ? [0, 1, 2].map((i) => ({ x: rand(frame * 3 + i, 7) * VW, show: rand(frame + i * 11, 3) > 0.55, w: 1 + rand(frame + i, 5) * 2 }))
+    : [];
+  const dust = noir
+    ? [0, 1, 2, 3].map((i) => ({ x: rand(frame * 7 + i, 1) * VW, y: rand(frame * 5 + i, 2) * VH, r: 2 + rand(frame + i, 4) * 5, show: rand(frame + i * 3, 9) > 0.6 }))
+    : [];
+  const flicker = noir ? 0.06 + 0.06 * rand(frame, 13) : 0;
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <svg width={VW} height={VH} style={{ position: 'absolute', inset: 0, opacity: noir ? 0.2 : 0.09, mixBlendMode: 'overlay' }}>
+        <filter id={`grain${seed}`}>
+          <feTurbulence type="fractalNoise" baseFrequency={noir ? 0.95 : 0.85} numOctaves={1} seed={seed} />
+        </filter>
+        <rect width={VW} height={VH} filter={`url(#grain${seed})`} />
+      </svg>
+      {noir && (
+        <svg width={VW} height={VH} style={{ position: 'absolute', inset: 0 }}>
+          {scratches.filter((s) => s.show).map((s, i) => (
+            <rect key={i} x={s.x} y={0} width={s.w} height={VH} fill="#fff" opacity={0.12} />
+          ))}
+          {dust.filter((d) => d.show).map((d, i) => (
+            <circle key={i} cx={d.x} cy={d.y} r={d.r} fill="#000" opacity={0.5} />
+          ))}
+        </svg>
+      )}
+      {noir && <AbsoluteFill style={{ background: '#000', opacity: flicker }} />}
+      <AbsoluteFill
+        style={{
+          background: noir
+            ? 'radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.78) 100%)'
+            : 'radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,0.45) 100%)',
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
 
 export const Episode: React.FC<{ episodeId: string; timeline: Timeline | null }> = ({ timeline }) => {
   loadFonts();
@@ -265,8 +308,8 @@ export const Episode: React.FC<{ episodeId: string; timeline: Timeline | null }>
           </Sequence>
         );
       })}
-      <FilmGrain frame={frame} />
-      <Subtitles t={t} lines={tl.lines} position={shot.subtitles} />
+      <FilmGrain frame={frame} look={tl.series.style.look} />
+      <Subtitles t={t} lines={tl.lines} position={shot.subtitles} style={tl.series.style} />
       <SoundTrack tl={tl} />
     </AbsoluteFill>
   );

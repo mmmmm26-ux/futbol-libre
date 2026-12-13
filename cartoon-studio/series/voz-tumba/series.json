@@ -1,0 +1,83 @@
+{
+  "id": "voz-tumba",
+  "title": "Historias prohibidas de Lovecraft",
+  "subtitle": "La voz debajo de la tumba",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "language": "es",
+  "style": {
+    "look": "noir1920",
+    "subtitleFont": "Oswald",
+    "captionFont": "Special Elite",
+    "emphasisColor": "#E03A3A"
+  },
+  "cast": {
+    "narrador": {
+      "name": "Narrador (Randolph Carter)",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "4KqeipGJCCqs2hVhiUFn",
+        "model": "eleven_v3",
+        "settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.8,
+          "use_speaker_boost": true
+        }
+      },
+      "fx": "noir_narrator",
+      "subtitleColor": "#F1EBDD",
+      "tempo": 1.1
+    },
+    "carter": {
+      "name": "Randolph Carter",
+      "character": "carter",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "4KqeipGJCCqs2hVhiUFn",
+        "model": "eleven_v3",
+        "settings": {
+          "stability": 0.0,
+          "similarity_boost": 0.8,
+          "use_speaker_boost": true
+        }
+      },
+      "fx": "noir_narrator",
+      "subtitleColor": "#E9D9A6",
+      "tempo": 1.05
+    },
+    "warren": {
+      "name": "Harley Warren",
+      "character": "warren",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "oqO5cdAzjE5Ik5xWIZRL",
+        "model": "eleven_v3",
+        "settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.8,
+          "use_speaker_boost": true
+        }
+      },
+      "fx": "room",
+      "subtitleColor": "#C9D3D6",
+      "tempo": 1.1
+    },
+    "voz_tumba": {
+      "name": "La voz de la tumba",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "HNSF1CTQmub252yhXROX",
+        "model": "eleven_v3",
+        "settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.8,
+          "use_speaker_boost": true
+        }
+      },
+      "fx": "tomb_voice",
+      "subtitleColor": "#E03A3A",
+      "subtitleStyle": "eerie"
+    }
+  }
+}
