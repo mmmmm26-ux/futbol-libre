@@ -75,14 +75,30 @@ case "$orden" in
     fi
     antes=$(git rev-parse HEAD)
     if ! git pull --no-rebase --no-edit -q origin "$RAMA"; then
-      git merge --abort 2>/dev/null || true
-      git reset -q --hard "$antes"
-      echo "No se pudo combinar la actualización con tus cambios locales. No cambié nada." >&2
-      exit 1
+      # Conflicto: los datos del servidor (producciones, configuración, votos, base de datos) se conservan;
+      # el código se toma de la versión nueva (el servidor no edita código).
+      ok=1
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        case "$f" in
+          cartoon-studio/productions/*|cartoon-studio/data/*|cartoon-studio/config/*|cartoon-studio/series/*/votos.json) lado=--ours; txt="se conserva la del servidor" ;;
+          *) lado=--theirs; txt="se toma la versión nueva" ;;
+        esac
+        if git checkout "$lado" -- "$f" 2>/dev/null && git add -- "$f"; then echo "  conflicto en $f: $txt"; else ok=0; fi
+      done < <(git diff --name-only --diff-filter=U)
+      if [ "$ok" != 1 ] || ! git -c core.editor=true commit -q --no-edit; then
+        git merge --abort 2>/dev/null || true
+        git reset -q --hard "$antes"
+        echo "No se pudo combinar la actualización con tus cambios locales. No cambié nada." >&2
+        exit 1
+      fi
     fi
     git lfs pull
-    compose build -q
-    compose up -d
+    if ! compose build -q || ! compose up -d; then
+      echo "El código se actualizó, pero la imagen o el contenedor no arrancaron (mensajes arriba)." >&2
+      echo "Si el panel no responde: sudo cs logs. Para volver a la versión anterior: git -C $REPO reset --hard $antes && sudo cs iniciar" >&2
+      exit 1
+    fi
     echo "Actualizado a $(git log -1 --format='%h %s'). El panel se reinicia (si cambiaron dependencias, tarda unos minutos)."
     ;;
   respaldo)

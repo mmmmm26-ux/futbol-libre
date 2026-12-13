@@ -2,7 +2,7 @@
 
 Archivos: `deploy/nube/` (Dockerfile, docker-compose.yml, entrypoint.sh, instalar.sh, cloud-init.yaml, Caddyfile y el script de administración `cs`).
 
-Estado: la imagen Docker se construyó y se probó en Ubuntu 24.04 x86-64 (panel, `npm test` 12/12, `factory doctor`, render real de 10 s 1080×1920, claves desde el panel, respaldo, reinicio tras caída, bloqueo de intentos por IP detrás de proxy). **No se ha probado todavía en un servidor contratado**: `instalar.sh`, cloud-init, Tailscale y Caddy se ejecutarán por primera vez en tu servidor. Si algo falla, `sudo cs logs` y `/var/log/cartoon-studio-instalacion.log` dicen dónde.
+Estado: la imagen Docker se construyó y se probó en Ubuntu 24.04 x86-64 (panel, `npm test` 12/12, `factory doctor`, render real de 10 s 1080×1920, claves desde el panel, respaldo, reinicio tras caída, bloqueo de intentos por IP detrás de proxy, `cs actualizar` con un conflicto real resuelto). **No se ha probado todavía en un servidor contratado**: `instalar.sh`, cloud-init, Tailscale y Caddy se ejecutarán por primera vez en tu servidor. Si algo falla, `sudo cs logs` y `/var/log/cartoon-studio-instalacion.log` dicen dónde.
 
 ## 1. Qué necesita la fábrica (medido)
 
@@ -97,7 +97,7 @@ Desde la **consola web** del proveedor o una app SSH (solo para mantenimiento):
 | `cs nuevo-token` | cambiar la contraseña del panel |
 | `cs logs 100` | últimos mensajes del panel |
 | `cs verificar` | diagnóstico completo, prueba las claves contra las APIs |
-| `cs actualizar` | guarda el estado local en un commit local, baja la versión nueva de la rama y reinicia. Si hay conflicto, no cambia nada |
+| `cs actualizar` | guarda el estado local en un commit local, baja la versión nueva de la rama y reinicia. En un conflicto conserva los datos del servidor (producciones, configuración, votos) y toma el código nuevo; si aun así no puede combinar, no cambia nada. Si la imagen nueva no arranca, el panel anterior sigue funcionando y `cs` dice cómo volver atrás |
 | `cs respaldo` | respaldo inmediato |
 | `cs detener` / `cs iniciar` / `cs reiniciar` | |
 | `cs factory status` | cualquier comando de la fábrica |
