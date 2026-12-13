@@ -305,6 +305,23 @@ export function buildMemory(series: string): NarrativeMemory {
       };
     });
 
+  // La opción elegida y su consecuencia pasan a la cronología (canon si el episodio es canon).
+  // La opción que NO se eligió nunca entra en la memoria.
+  for (const d of decisions) {
+    if (!d.outcome) continue;
+    const s = scripts.find((x) => x.id === d.episode)!;
+    const label = d.options.find((o) => o.key === d.outcome!.winner)?.label ?? d.outcome.winner;
+    const cons = d.optionConsequences?.[d.outcome.winner];
+    timeline.push({
+      id: `${d.episode}:decision`,
+      episode: d.episode,
+      origin: 'derived',
+      status: statusFor(epStatus.get(d.episode) ?? 'draft'),
+      order: (s.number ?? 0) * 100 + 99,
+      text: `[decisión ${d.outcome.source === 'editorial' ? 'EDITORIAL' : 'del público'}: ${d.outcome.winner} «${label}»]${cons ? ` Consecuencia: ${cons}` : ''}`,
+    });
+  }
+
   const facts: Required<MemoryFacts> = { rules: [], timeline, characters: [], relationships: [], knowledge: [], viewerUnknowns: [], objects: [], clues: [], mysteries: [], conflicts: [], issues: [], signatureMotifs: [] };
   const merge = (src: MemoryFacts, recompute: boolean) => {
     for (const k of FACT_KEYS) {

@@ -76,7 +76,12 @@ test('panel móvil: guiones, evaluación, memoria y agentes sin errores ni desbo
     await page.goto(base + '#/series/tres-diecisiete');
     await page.waitForSelector('text=Guiones');
     await page.waitForSelector('text=La mirilla');
-    await page.waitForSelector('text=Sin votos registrados');
+    // 3:17 es una serie interactiva: modalidad, estado y encuestas (el capítulo 1 aún no tiene URL registrada).
+    await page.waitForSelector('#mode-card >> text=Serie interactiva');
+    assert.match((await page.textContent('#istate')) ?? '', /Esperando publicación/);
+    await page.waitForSelector('text=Encuestas del público');
+    await page.waitForSelector('text=Primero publica el capítulo');
+    assert.equal(await page.locator('.f-vote').count(), 0, 'sin formulario de decisión editorial en una serie interactiva');
     await noOverflow('serie');
 
     await page.goto(base + '#/guion/tres-diecisiete/ep01-la-mirilla');
@@ -249,5 +254,75 @@ test('panel móvil: botón del director con confirmación propia, estados visibl
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
+  }
+});
+
+/**
+ * Serie interactiva desde el iPhone: registrar el recuento real por plataforma y cerrar la encuesta.
+ * Serie y publicación TEMPORALES (se borran al terminar); sin red ni gasto.
+ */
+test('panel móvil: encuesta real de una serie interactiva (recuento, empate y estado)', { skip: pw ? false : 'Playwright no está instalado en este equipo' }, async () => {
+  const { run } = await import('../factory/lib/db');
+  const tmp = `zz-pi-${process.pid}`;
+  const prod = `${tmp}-ep01`;
+  const sdir = path.join(ROOT, 'series', tmp);
+  const pdir = path.join(ROOT, 'productions', prod);
+  const browser = await pw!.chromium.launch();
+  const ctx = await browser.newContext({ ...pw!.devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e: Error) => errors.push(e.message));
+  page.on('console', (m: any) => m.type() === 'error' && !/status of 40[01]|favicon/.test(m.text()) && errors.push(m.text()));
+  try {
+    fs.mkdirSync(path.join(sdir, 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(sdir, 'series.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'series/tres-diecisiete/series.json'), 'utf8')), id: tmp, title: 'Interactiva de prueba', narrativeMode: 'interactiva' }));
+    const sc = JSON.parse(fs.readFileSync(path.join(ROOT, 'series/tres-diecisiete/scripts/ep01-la-mirilla.script.json'), 'utf8'));
+    Object.assign(sc, { series: tmp, id: prod, decisionConsequences: [{ key: 'A', consequence: 'la otra entra' }, { key: 'B', consequence: 'Lucía duerme en la escalera' }] });
+    fs.writeFileSync(path.join(sdir, 'scripts', 'ep01.script.json'), JSON.stringify(sc));
+    fs.mkdirSync(pdir, { recursive: true });
+    const { STAGES } = await import('../factory/lib/production');
+    const at = '2026-12-13T00:00:00Z';
+    fs.writeFileSync(path.join(pdir, 'state.json'), JSON.stringify({
+      id: prod, createdAt: at, updatedAt: at, status: 'published', currentStage: null,
+      brief: { id: prod, channel: 'el-publico-decide', series: tmp, durationTarget: 64, platforms: ['instagram'], maxCredits: 0 },
+      stages: Object.fromEntries(STAGES.map((k) => [k, { status: 'done', attempts: 1 }])),
+      files: { script: `series/${tmp}/scripts/ep01.script.json` }, approvals: { publicacion: { by: 'Prueba', at } },
+    }));
+    run('INSERT INTO publications (id, production, platform, status, mode, url, published_at, created_at) VALUES (?,?,?,?,?,?,?,?)', `${prod}:instagram`, prod, 'instagram', 'published', 'manual', 'https://example.invalid/p/1', '2026-12-13T00:00:00Z', '2026-12-13T00:00:00Z');
+
+    const base = `http://127.0.0.1:${port}/`;
+    await page.goto(base);
+    await page.fill('#tok', TOKEN);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#nav:not([hidden])');
+    await page.goto(base + '#/series/' + tmp);
+    await page.waitForSelector('#istate', { timeout: 8000 }).catch(async (e: Error) => {
+      throw new Error(`${e.message}\nVista: ${(await page.textContent('#view').catch(() => ''))?.slice(0, 400)}\nErrores: ${errors.join(' | ')}`);
+    });
+    assert.match((await page.textContent('#istate')) ?? '', /Esperando votos/);
+
+    const form = page.locator('.f-poll');
+    await form.locator('select[name=platform]').selectOption('instagram');
+    await form.locator('input[name=A]').fill('7');
+    await form.locator('input[name=B]').fill('7');
+    await form.locator('input[name=source]').fill('https://example.invalid/encuesta');
+    await form.locator('input[name=by]').fill('Prueba');
+    await form.locator('button').tap();
+    await page.waitForSelector('.poll table >> text=Instagram');
+    await page.locator('.f-close input[name=by]').fill('Prueba');
+    await page.locator('.f-close button').tap();
+    await page.waitForSelector('.ask');
+    await page.tap('.ask [data-a="1"]');
+    await page.waitForFunction(() => /Empate/.test(document.querySelector('#istate')?.textContent ?? ''), null, { timeout: 8000 });
+    assert.ok(await page.isVisible('text=la serie sigue detenida'));
+    const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    assert.ok(sw <= iw + 1, `desborde horizontal (${sw} > ${iw})`);
+    assert.ok(!fs.existsSync(path.join(sdir, 'votos.json')) || JSON.parse(fs.readFileSync(path.join(sdir, 'votos.json'), 'utf8')).length === 0, 'un empate no registra ningún voto');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    run('DELETE FROM publications WHERE production = ?', prod);
+    fs.rmSync(sdir, { recursive: true, force: true });
+    fs.rmSync(pdir, { recursive: true, force: true });
   }
 });

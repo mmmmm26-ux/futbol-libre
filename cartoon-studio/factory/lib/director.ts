@@ -17,6 +17,8 @@ import { ROOT } from '../../pipeline/lib/project';
 import { callClaude, canSpend, estimateTokens, loadAgentsConfig, loadPrices, parseJsonObject, usdFor } from './agents';
 import { loadChannels } from './channels';
 import { loadScripts } from './continuity';
+import { audienceGate, isInteractiveSeries, interactiveInstructions, nextInteractiveNumber } from './interactive';
+import { modeForPrompt, narrativeModeOf } from './narrative-mode';
 import { all } from './db';
 import { genreForPrompt } from './genres';
 import { buildMemory, memoryForPrompt } from './memory';
@@ -46,6 +48,8 @@ export interface SeasonPlan {
   secondaryConflicts: string[];
   characterArcs: { character: string; from: string; to: string; steps?: string[] }[];
   rules: string[];
+  /** Verdades ocultas del universo (lo que de verdad pasa). No se revelan sin pistas previas. */
+  hiddenTruths?: string[];
   mysteries: PlannedMystery[];
   episodes: PlannedEpisode[];
   /** Cómo se adapta al canal (público, tono). */
@@ -75,7 +79,10 @@ export function listPlans(series: string): SeasonPlan[] {
   return fs.readdirSync(d).filter((f) => /^t\d+\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')) as SeasonPlan).sort((a, b) => a.season - b.season);
 }
 export const loadPlan = (series: string, season: number): SeasonPlan | null => (fs.existsSync(planFile(series, season)) ? (JSON.parse(fs.readFileSync(planFile(series, season), 'utf8')) as SeasonPlan) : null);
-export const approvedPlanFor = (series: string, number: number) => listPlans(series).find((p) => p.status === 'approved' && p.episodes.some((e) => e.number === number)) ?? null;
+// Serie interactiva: ningún plan dicta los acontecimientos de un episodio (dependen de los votos).
+export const approvedPlanFor = (series: string, number: number) => (isInteractiveSeries(series) ? null : (listPlans(series).find((p) => p.status === 'approved' && p.episodes.some((e) => e.number === number)) ?? null));
+/** Último plan aprobado: en una serie interactiva solo aporta el universo (reglas, verdades ocultas, misterios). */
+export const approvedUniverseFor = (series: string) => listPlans(series).filter((p) => p.status === 'approved').at(-1) ?? null;
 
 /** Guarda un plan; la versión anterior se archiva en temporadas/historial/ (nunca se pisa). */
 export function savePlan(p: SeasonPlan): string {
@@ -109,6 +116,7 @@ export function normalizePlan(raw: Record<string, unknown>, series: string, seas
     secondaryConflicts: arr(raw.secondaryConflicts),
     characterArcs: arcs.map((a) => ({ character: str(a.character, 60), from: str(a.from, 300), to: str(a.to, 300), steps: arr(a.steps) })),
     rules: arr(raw.rules),
+    hiddenTruths: arr(raw.hiddenTruths),
     mysteries: mys.map((m, i) => ({ id: str(m.id, 60).replace(/[^a-z0-9_-]/gi, '') || `m${i + 1}`, question: str(m.question, 300), clueEpisodes: (Array.isArray(m.clueEpisodes) ? m.clueEpisodes : []).map(Number).filter((n) => Number.isInteger(n) && n > 0), revealIn: m.revealIn === null || m.revealIn === undefined ? null : Number(m.revealIn) || null })),
     episodes: eps.map((e) => ({ number: Number(e.number), title: str(e.title, 120), purpose: str(e.purpose, 400), newInformation: arr(e.newInformation), clues: arr(e.clues), reveals: arr(e.reveals, 60), consequences: arr(e.consequences), status: (['planned', 'written', 'produced'] as const).includes(e.status as 'planned') ? (e.status as 'planned') : 'planned' })).filter((e) => Number.isInteger(e.number) && e.number > 0).sort((a, b) => a.number - b.number),
     channelFit: str(raw.channelFit),
@@ -130,8 +138,22 @@ const overlap = (a: string, b: string, ignore: string[] = []) => {
 /** Validación gratuita de un plan de temporada. */
 export function checkSeasonPlan(p: SeasonPlan): PlanFinding[] {
   const out: PlanFinding[] = [];
+  const mode = narrativeModeOf(p.series);
+  const interactive = mode === 'interactiva';
+  if (mode === 'independiente') out.push({ severity: 'blocking', code: 'plan_en_video_independiente', text: 'Los videos independientes no tienen temporadas: cada pieza es autónoma.' });
+  if (interactive) {
+    // El director fija el universo (reglas, verdades ocultas, misterios), no acontecimientos que dependan de votos futuros.
+    const next = nextInteractiveNumber(p.series);
+    const ready = audienceGate(p.series, next).ready;
+    for (const e of p.episodes) {
+      if (e.number > next) out.push({ severity: 'blocking', code: 'evento_dependiente_de_voto', text: `Ep ${e.number}: depende de votaciones que aún no ocurrieron (el próximo capítulo que se puede escribir es el ${next}). En una serie interactiva solo se planifica el universo y, como mucho, el capítulo ${next}.`, episodes: [e.number] });
+      else if (e.number === next && !ready) out.push({ severity: 'blocking', code: 'decision_pendiente', text: `Ep ${e.number}: la votación del capítulo anterior no tiene resultado real registrado; no se puede planificar todavía.`, episodes: [e.number] });
+    }
+    for (const m of p.mysteries) if (m.revealIn !== null) out.push({ severity: 'blocking', code: 'revelacion_predeterminada', text: `«${m.question}» tiene fijado el episodio de su revelación (${m.revealIn}); en una serie interactiva eso depende de las decisiones del público. Deja la verdad oculta fijada y el momento de revelarla abierto (revealIn: null).` });
+    for (const a of p.characterArcs) if (a.steps?.length) out.push({ severity: 'major', code: 'arco_predeterminado', text: `El arco de «${a.character}» fija pasos concretos; en una serie interactiva es una dirección posible, no una secuencia decidida.` });
+  }
   const nums = p.episodes.map((e) => e.number);
-  if (!p.episodes.length) out.push({ severity: 'blocking', code: 'sin_episodios', text: 'El plan no tiene episodios.' });
+  if (!p.episodes.length && !interactive) out.push({ severity: 'blocking', code: 'sin_episodios', text: 'El plan no tiene episodios.' });
   if (!p.centralConflict.trim()) out.push({ severity: 'blocking', code: 'sin_conflicto', text: 'Falta el conflicto central de la temporada.' });
   if (new Set(nums).size !== nums.length) out.push({ severity: 'blocking', code: 'episodio_duplicado', text: 'Hay números de episodio repetidos.' });
   for (const e of p.episodes) {
@@ -154,7 +176,7 @@ export function checkSeasonPlan(p: SeasonPlan): PlanFinding[] {
     }
     for (const n of m.clueEpisodes) if (!nums.includes(n)) out.push({ severity: 'minor', code: 'pista_fuera_del_plan', text: `Pista de «${m.question}» en el ep ${n}, que no está en el plan.` });
   }
-  if (p.mysteries.length && p.mysteries.every((m) => m.revealIn === null)) out.push({ severity: 'minor', code: 'sin_resoluciones', text: 'Ningún misterio se resuelve en la temporada: el espectador necesita alguna recompensa.' });
+  if (!interactive && p.mysteries.length && p.mysteries.every((m) => m.revealIn === null)) out.push({ severity: 'minor', code: 'sin_resoluciones', text: 'Ningún misterio se resuelve en la temporada: el espectador necesita alguna recompensa.' });
 
   // Choques con lo canon y decisiones pendientes.
   const mem = buildMemory(p.series);
@@ -165,7 +187,7 @@ export function checkSeasonPlan(p: SeasonPlan): PlanFinding[] {
       out.push({ severity: 'major', code: 'contradice_canon', text: `Ep ${e.number} ya existe y está ${c.status === 'published' ? 'publicado' : 'aprobado'} («${c.title}»): el plan no puede reescribirlo. Planifica desde el ep ${Math.max(...canonEps.keys()) + 1}.`, episodes: [e.number] });
   }
   for (const d of mem.decisions.filter((x) => !x.outcome))
-    out.push({ severity: 'minor', code: 'decision_sin_votos', text: `La decisión de ${d.episode} no tiene votos registrados: el plan no puede dar por hecho su resultado; prevé ambas ramas o una decisión editorial declarada.` });
+    out.push({ severity: 'minor', code: 'decision_sin_votos', text: interactive ? `La decisión de ${d.episode} no tiene el resultado real de la encuesta: el plan no puede dar por hecho ninguna rama.` : `La decisión de ${d.episode} no tiene votos registrados: el plan no puede dar por hecho su resultado; prevé ambas ramas o una decisión editorial declarada.` });
   const known = new Set([...mem.characters.map((c) => c.character), ...mem.presences.map((x) => x.who), ...mem.presences.map((x) => x.name)]);
   for (const a of p.characterArcs) if (known.size && a.character && !known.has(a.character)) out.push({ severity: 'minor', code: 'personaje_nuevo', text: `Arco de «${a.character}», que aún no aparece en la serie (personaje nuevo: hay que crearlo).` });
   return out;
@@ -290,6 +312,22 @@ export function audienceForPrompt(series: string): string {
 // Directrices por episodio (gratis): lo que el guionista y el crítico deben respetar
 
 export function episodeDirectives(series: string, number: number): { text: string; plan: SeasonPlan | null; episode: PlannedEpisode | null } {
+  const mode = narrativeModeOf(series);
+  const ch0 = loadChannels().find((c) => c.series.includes(series));
+  const channelLine = ch0 ? `Canal «${ch0.name}»: público ${String(ch0.audience).replace(/\.+$/, '')}. Temas: ${ch0.topics.join(', ')}.` : '';
+  if (mode === 'interactiva') {
+    const u = approvedUniverseFor(series);
+    const lines = [`## DIRECCIÓN CREATIVA — episodio ${number} (serie interactiva)`];
+    if (u) {
+      lines.push(`Universo aprobado (plan ${u.season} «${u.title}», ${u.approvedBy}). Conflicto central: ${u.centralConflict}`);
+      lines.push(...u.rules.map((r) => `Regla del universo: ${r}`));
+      lines.push(...(u.hiddenTruths ?? []).map((t) => `Verdad oculta (fija; NO la reveles sin pistas previas): ${t}`));
+      lines.push(...u.mysteries.map((m) => `Misterio del universo: «${m.question}» (cuándo se revela depende de las decisiones del público).`));
+    } else lines.push('Sin universo aprobado por el director: usa la biblia para las reglas y los misterios.');
+    lines.push(interactiveInstructions(series, number), channelLine);
+    return { text: lines.filter(Boolean).join('\n'), plan: null, episode: null };
+  }
+  if (mode === 'independiente') return { text: [`## DIRECCIÓN CREATIVA — video independiente`, 'Pieza autónoma: completa en sí misma, sin continuidad con otros videos ni promesas de continuación.', channelLine].filter(Boolean).join('\n'), plan: null, episode: null };
   const plan = approvedPlanFor(series, number);
   const ep = plan?.episodes.find((e) => e.number === number) ?? null;
   const mem = buildMemory(series);
@@ -307,6 +345,11 @@ export function episodeDirectives(series: string, number: number): { text: strin
       ...plan.rules.map((r) => `Regla del universo: ${r}`),
     );
   } else lines.push('Sin plan de temporada aprobado para este episodio: aporta al menos una información nueva y no resuelvas los misterios abiertos sin pistas previas.');
+  if (mode === 'antologia') {
+    lines.push('Antología: historia independiente; comparte identidad audiovisual con la serie, no acontecimientos ni reglas de otros episodios.');
+    if (channelLine) lines.push(channelLine);
+    return { text: lines.filter(Boolean).join('\n'), plan, episode: ep };
+  }
   const open = mem.mysteries.filter((m) => m.state === 'open' && m.status !== 'discarded');
   if (open.length) lines.push(`Misterios abiertos en la memoria: ${open.map((m) => `«${m.question}»`).join(', ')}.`);
   for (const d of mem.decisions) if (!d.outcome) lines.push(`La decisión de ${d.episode} NO tiene votos: no inventes el resultado; si el episodio la continúa, necesita votos reales o una decisión editorial registrada.`);
@@ -325,11 +368,17 @@ resuelta una decisión del público sin votos registrados. No inventes estadíst
 usa solo los datos que se te dan. Evita repetir mecanismos de episodios anteriores.
 Devuelve SOLO un objeto JSON:
 {"title","logline","centralConflict","secondaryConflicts":[],"characterArcs":[{"character","from","to","steps":[]}],
- "rules":[],"mysteries":[{"id","question","clueEpisodes":[números],"revealIn":número|null}],
+ "rules":[],"hiddenTruths":[],"mysteries":[{"id","question","clueEpisodes":[números],"revealIn":número|null}],
  "episodes":[{"number","title","purpose","newInformation":[],"clues":[],"reveals":[ids de misterios],"consequences":[]}],
  "channelFit":"cómo se adapta al público y tono del canal"}`;
 
 export async function draftSeasonPlan(series: string, opts: { season: number; episodes: number; idea?: string; by: string; log?: (m: string) => void }): Promise<{ plan: SeasonPlan; findings: PlanFinding[]; file: string; usd: number }> {
+  const mode = narrativeModeOf(series);
+  if (mode === 'independiente') throw new Error('Video independiente: no hay temporadas que planificar. Cambia la modalidad de la serie si quieres continuidad.');
+  const interactive = mode === 'interactiva';
+  const nextI = interactive ? nextInteractiveNumber(series) : 0;
+  // Serie interactiva: solo se puede pedir el universo y, como mucho, el próximo capítulo si su voto previo está cerrado.
+  const epsWanted = interactive ? (audienceGate(series, nextI).ready ? Math.min(opts.episodes, 1) : 0) : opts.episodes;
   const log = opts.log ?? (() => {});
   const cfg = loadAgentsConfig();
   const a = cfg.agents.director;
@@ -349,7 +398,10 @@ export async function draftSeasonPlan(series: string, opts: { season: number; ep
     memoryForPrompt(mem, { includeDraft: true }),
     `## EPISODIOS ESCRITOS (${scripts.length})\n${scripts.map((s) => `- ${s.id} «${s.workingTitle}»: ${s.logline}\n  revelación: ${s.structure.reveal}\n  continuación: ${s.structure.continuation ?? '—'}`).join('\n') || '(ninguno)'}`,
     audienceForPrompt(series),
-    `## PETICIÓN\nPlan de la temporada ${opts.season} con ${opts.episodes} episodios, numerados desde el ${canonMax + 1}${canonMax ? ` (del 1 al ${canonMax} ya son canon)` : ''}.${opts.idea ? `\nIdea de la persona responsable: ${opts.idea}` : ''}`,
+    modeForPrompt(series),
+    interactive
+      ? `## PETICIÓN (serie interactiva)\nPlan del UNIVERSO de la temporada ${opts.season}: conflicto central, reglas, verdades ocultas ("hiddenTruths": lo que de verdad pasa, fijo) y misterios con "revealIn": null (cuándo se revelan depende del público). NO planifiques acontecimientos de capítulos futuros: dependen de votaciones que aún no ocurrieron. ${epsWanted ? `"episodes" puede incluir SOLO el capítulo ${nextI} (el siguiente a la decisión ya votada).` : '"episodes" debe ir vacío: la votación pendiente aún no tiene resultado real.'}${opts.idea ? `\nIdea de la persona responsable: ${opts.idea}` : ''}`
+      : `## PETICIÓN\nPlan de la temporada ${opts.season} con ${opts.episodes} episodios, numerados desde el ${canonMax + 1}${canonMax ? ` (del 1 al ${canonMax} ya son canon)` : ''}.${mode === 'antologia' ? ' Antología: cada episodio es una historia independiente con la misma identidad audiovisual; sin acontecimientos ni reglas compartidas entre episodios.' : ''}${opts.idea ? `\nIdea de la persona responsable: ${opts.idea}` : ''}`,
   ].filter(Boolean).join('\n\n');
   if (!fixture) {
     const why = canSpend('director', cfg);

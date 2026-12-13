@@ -25,6 +25,8 @@ import path from 'node:path';
 import { ROOT } from '../../pipeline/lib/project';
 import { callClaude, canSpend, estimateTokens, loadAgentsConfig, loadPrices, parseJsonObject, usdFor } from './agents';
 import { buildMemory, keyWords, memoryForPrompt, VOTE_CLAIM_RE, type MemoryFinding } from './memory';
+import { isInteractiveSeries, interactiveChoiceProblems, audienceMemory } from './interactive';
+import { isStandalone, modeForPrompt } from './narrative-mode';
 import { genreForPrompt } from './genres';
 import { episodeDirectives } from './director';
 import { critiqueDir } from './critic';
@@ -63,6 +65,8 @@ const MAJOR = 'major' as const;
 /** Ids de reglas ya establecidas en la serie (memoria) que la estructura puede citar como causa. */
 function seriesRuleIds(series: string): Set<string> {
   try {
+    // Antología / independiente: las reglas de otros episodios no existen en esta historia.
+    if (isStandalone(series)) return new Set<string>();
     return new Set(buildMemory(series).rules.filter((r) => r.status !== 'discarded').map((r) => r.id));
   } catch {
     return new Set();
@@ -152,10 +156,11 @@ export function checkOutline(o: StoryOutline, opts: { series?: string; previousD
 
   // Decisión
   const opts2 = o.decision?.options ?? [];
+  if (opts.series && isInteractiveSeries(opts.series)) for (const e of interactiveChoiceProblems(opts2)) f(BLOCK, 'decision_interactiva_invalida', e);
   if (o.decision) {
     if (opts2.length < 2) f(BLOCK, 'decision_incompleta', 'La decisión necesita dos opciones.');
     for (const op of opts2) if (keyWords(op.consequence ?? '').size < 2) f(MAJOR, 'decision_sin_consecuencias', `La opción ${op.key} no dice qué cambia de verdad en la historia.`);
-    if (opts2.length >= 2 && overlap(opts2[0].consequence ?? '', opts2[1].consequence ?? '') >= 0.6) f(MAJOR, 'consecuencias_equivalentes', 'Las dos opciones llevan a consecuencias casi iguales: no es una decisión real.');
+    if (opts2.length >= 2 && overlap(opts2[0].consequence ?? '', opts2[1].consequence ?? '') >= 0.6) f(opts.series && isInteractiveSeries(opts.series) ? BLOCK : MAJOR, 'consecuencias_equivalentes', 'Las dos opciones llevan a consecuencias casi iguales: no es una decisión real.');
   }
 
   // Votos que no se contaron
@@ -314,14 +319,15 @@ export function classifyFindings<T extends { severity?: string; kind?: string; f
 export function structureContext(o: StoryOutline, series: string, number: number): { user: string; deterministic: MemoryFinding[] } {
   const dir = path.join(ROOT, 'series', series);
   const bible = fs.existsSync(path.join(dir, 'biblia.md')) ? fs.readFileSync(path.join(dir, 'biblia.md'), 'utf8') : '(sin biblia)';
-  const mem = buildMemory(series);
+  const mem = audienceMemory(series, number);
   const last = mem.decisions.filter((d) => d.episode !== `${series}-ep${String(number).padStart(2, '0')}`).slice(-1)[0];
   const deterministic = checkOutline(o, { series, previousDecisionHasVotes: last ? !!last.outcome && last.outcome.source === 'publico' : null });
   const user = [
     `## SERIE ${series}\n### Biblia\n${bible}`,
+    modeForPrompt(series),
     genreForPrompt(series),
     episodeDirectives(series, number).text,
-    memoryForPrompt(mem, { includeDraft: true }),
+    isStandalone(series) ? '' : memoryForPrompt(mem, { includeDraft: !isInteractiveSeries(series) }),
     `## COMPROBACIONES AUTOMÁTICAS DE LA ESTRUCTURA\n${deterministic.map((d) => `- [${d.severity}] ${d.code}: ${d.text}`).join('\n') || '- ninguna'}`,
     `## ESTRUCTURA DEL EPISODIO ${number}\n${outlineForReview(o)}`,
   ].filter(Boolean);

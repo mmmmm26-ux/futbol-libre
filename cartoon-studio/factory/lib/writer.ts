@@ -22,6 +22,8 @@ import type { SeriesDef } from '../../src/engine/types';
 import { catalog } from './catalog';
 import { addCharacters, checkCharacter, loadSeriesCharacters, type CharacterDef } from './characters';
 import { buildContinuity } from './continuity';
+import { isInteractiveSeries, nextInteractiveNumber, audienceMemory, audienceGate, requireAudienceGate, interactiveChoiceProblems } from './interactive';
+import { isStandalone, modeForPrompt, narrativeModeOf } from './narrative-mode';
 import { buildMemory, memoryForPrompt, normalizeDelta, saveDelta } from './memory';
 import { genreForPrompt, genreOf } from './genres';
 import { audienceForPrompt, episodeDirectives, ideaSimilarity } from './director';
@@ -268,6 +270,9 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
   const series = readJson<SeriesDef>(path.join(dir, 'series.json'));
   const bible = fs.existsSync(path.join(dir, 'biblia.md')) ? fs.readFileSync(path.join(dir, 'biblia.md'), 'utf8') : '(sin biblia: respeta series.json y el catálogo)';
   const mem = buildContinuity(req.series, { write: false });
+  const allowed = new Set(audienceMemory(req.series, number).episodes.map(e => e.id));
+  const interactive = isInteractiveSeries(req.series);
+  const standalone = isStandalone(req.series);
   const cast = Object.fromEntries(Object.entries(series.cast).map(([k, v]) => [k, { name: v.name, character: (v as { character?: string }).character, model: v.voice.model, fx: v.fx }]));
   const speechBudget = Math.round((durationTarget - 6) * SPANISH_CHARS_PER_SEC);
   const parts = [
@@ -275,8 +280,11 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     '### Reparto (hablantes existentes)\n' + JSON.stringify(cast),
     '### Personajes definidos por datos en esta serie\n' + JSON.stringify(loadSeriesCharacters(req.series)),
     '### Biblia\n' + bible,
-    '### Continuidad\n' + JSON.stringify({ episodes: mem.episodes, next: mem.next }),
-    memoryForPrompt(buildMemory(req.series)),
+    modeForPrompt(req.series),
+    standalone
+      ? '### Otros episodios (solo para NO repetirlos; no son continuidad)\n' + JSON.stringify(mem.episodes.map((e) => ({ id: e.id, title: e.title, logline: e.logline })))
+      : '### Continuidad\n' + JSON.stringify(interactive ? { episodes: mem.episodes.filter(e => allowed.has(e.id)), next: { number, mustContinue: audienceGate(req.series, number).instruction } } : { episodes: mem.episodes, next: mem.next }),
+    standalone ? '' : memoryForPrompt(audienceMemory(req.series, number)),
     genreForPrompt(req.series),
     episodeDirectives(req.series, number).text,
     audienceForPrompt(req.series),
@@ -286,7 +294,7 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
   const revise = req.revise ? fs.readFileSync(path.resolve(ROOT, req.revise), 'utf8') : null;
   if (revise) {
     // Lo mismo que ve el crítico: el texto completo de los episodios anteriores, para no repetirlos.
-    const prev = loadScripts(req.series).filter((p) => (p.number ?? 0) < number);
+    const prev = loadScripts(req.series).filter((p) => (p.number ?? 0) < number && (!interactive || allowed.has(p.id)));
     if (prev.length) parts.push(`### EPISODIOS ANTERIORES (texto completo, el crítico los compara)\n${prev.map((p) => scriptForReview(p, series)).join('\n\n').slice(0, 60_000)}`);
   }
   const corrector = req.agent === 'corrector';
@@ -394,7 +402,7 @@ export function checkDraft(d: Draft, req: WriteRequest, number: number, duration
   // Estructura: la aprobada manda; el corrector puede devolver una corregida, que se comprueba igual.
   const prevOutline = req.outline ?? (req.revise ? readJson<ScriptDef>(path.resolve(ROOT, req.revise)).outline : undefined);
   const proposed = d.outline ?? (script.outline && req.agent === 'corrector' ? script.outline : undefined);
-  if (proposed && prevOutline && req.agent === 'corrector') {
+  if (proposed && prevOutline && req.agent === 'corrector' && !(isInteractiveSeries(req.series) && req.outline)) {
     const o = normalizeOutline(proposed);
     for (const f of checkOutline(o, { series: req.series }).filter((x) => x.severity === 'blocking')) errors.push(`estructura corregida: ${f.code}: ${f.text}`);
     for (const r of newRules(prevOutline, o)) errors.push(`estructura corregida: añade la regla nueva «${r.text}». Corrige la causa con lo que ya existe; no inventes reglas del universo.`);
@@ -404,6 +412,16 @@ export function checkDraft(d: Draft, req: WriteRequest, number: number, duration
   if (script.outline) {
     if (script.decision && !script.decisionConsequences?.length && script.outline.decision) script.decisionConsequences = script.outline.decision.options.map((x) => ({ key: x.key, consequence: x.consequence }));
     for (const f of scriptFollowsOutline(script)) errors.push(`${f.code}: ${f.text}`);
+  }
+  const mode = narrativeModeOf(req.series);
+  if (mode === 'interactiva') {
+    const opts = (script.decision?.options ?? []).map((o) => ({ key: o.key, label: o.label, consequence: script.decisionConsequences?.find((c) => c.key === o.key)?.consequence }));
+    if (!script.decision) errors.push('decisión interactiva: una serie interactiva termina con la elección A/B del público.');
+    else errors.push(...interactiveChoiceProblems(opts).map((e) => `decisión interactiva: ${e}`));
+  } else if ((mode === 'antologia' || mode === 'independiente') && script.decision) {
+    const promise = /pr[oó]ximo cap[ií]tulo|siguiente cap[ií]tulo|continuar[aá]/i;
+    const said = script.scenes.flatMap((sc) => sc.lines.map((l) => l.text)).some((t) => promise.test(t));
+    if (said) errors.push(`decisión: en una ${mode === 'antologia' ? 'antología' : 'pieza independiente'} no hay próximo capítulo que dependa de la elección; no lo prometas (puedes preguntar «¿qué harías tú?»).`);
   }
   try {
     errors.push(...checkScriptEditorial(script).map((e) => `guion: ${e}`));
@@ -490,6 +508,15 @@ StoryOutline = {
   "resolution": {"text": "cómo termina el episodio", "causes": ["b5", "b6"]}
 }
 
+Método (en este orden, ANTES de escribir el JSON; así la estructura llega sólida al crítico y no depende de correcciones):
+1. Verdad oculta y reglas: qué está pasando de verdad (aunque el espectador no lo sepa) y qué reglas del universo lo hacen posible. Solo reglas de la serie o, si hace falta, una del episodio que cause algo.
+2. Personajes: qué quiere cada uno, por qué y qué teme. Cada acción importante sale de esa motivación.
+3. Final primero: decide la revelación y la resolución; después, hacia atrás, qué pistas necesita el espectador para que la revelación sea justa y en qué acontecimiento se siembra cada una.
+4. Cadena causal hacia delante: cada acontecimiento provoca el siguiente (causa → efecto). Si quitas un acontecimiento, el siguiente debería dejar de tener sentido.
+5. Conocimiento: en qué momento aprende cada personaje (y el espectador) cada dato que luego usa.
+6. Decisión (si la hay): dos acciones realizables y distintas; escribe qué cambia de forma PERSISTENTE con cada una. Si llevan al mismo resultado, no es una decisión.
+7. Revisión final contra la lista de abajo; corrige antes de responder.
+
 Reglas de lógica:
 - "beats" va en el orden en que ocurren. Cada acontecimiento (salvo el primero) tiene "causes": acontecimientos ANTERIORES o reglas. Nada ocurre porque sí.
 - Toda revelación tiene al menos una pista sembrada ANTES, visible para el espectador.
@@ -498,7 +525,10 @@ Reglas de lógica:
 - La resolución la causan acontecimientos de la historia, no una coincidencia ni una explicación nueva al final.
 - Lo que quede abierto a propósito va en "openMysteries" (no es un error).
 - Decisión del público (si la serie la usa): dos opciones con consecuencias reales y distintas. Si la decisión anterior no tiene votos registrados, no la des por resuelta ni menciones votos.
-- 6–10 acontecimientos para ~60 s. Compacto: nada de diálogos ni planos todavía.`;
+- 6–10 acontecimientos para ~60 s. Compacto: nada de diálogos ni planos todavía.
+- Respeta la MODALIDAD NARRATIVA indicada en el contexto (interactiva, antología, video independiente).
+
+Lista de revisión (todas deben cumplirse): ¿cada acontecimiento tiene una causa anterior? ¿cada revelación tiene una pista anterior visible? ¿nadie usa un dato antes de aprenderlo? ¿la resolución sale de la historia? ¿cada regla se usa? ¿cada personaje actúa por su motivación? ¿A y B cambian la historia de forma distinta?`;
 
 function structureUserContext(req: WriteRequest, number: number, durationTarget: number): string {
   const dir = path.join(ROOT, 'series', req.series);
@@ -506,16 +536,19 @@ function structureUserContext(req: WriteRequest, number: number, durationTarget:
   const bible = fs.existsSync(path.join(dir, 'biblia.md')) ? fs.readFileSync(path.join(dir, 'biblia.md'), 'utf8') : '(sin biblia)';
   const cast = Object.fromEntries(Object.entries(series.cast).map(([k, v]) => [k, { name: v.name, character: (v as { character?: string }).character }]));
   const cat = catalog();
-  const prev = loadScripts(req.series).filter((p) => (p.number ?? 0) < number);
+  const mem = audienceMemory(req.series, number);
+  const allowed = new Set(mem.episodes.map(e => e.id));
+  const prev = loadScripts(req.series).filter((p) => (p.number ?? 0) < number && (!isInteractiveSeries(req.series) || allowed.has(p.id)));
   return [
     `## SERIE ${series.id}: «${series.title}»`,
     '### Reparto\n' + JSON.stringify(cast),
     '### Lugares disponibles (sets del catálogo: la historia debe ocurrir en ellos)\n' + JSON.stringify(cat.sets.map((x) => ({ id: x.id, description: x.description }))),
     '### Biblia\n' + bible,
-    memoryForPrompt(buildMemory(req.series)),
+    modeForPrompt(req.series),
+    isStandalone(req.series) ? '' : memoryForPrompt(mem),
     genreForPrompt(req.series),
     episodeDirectives(req.series, number).text,
-    prev.length ? `### EPISODIOS ANTERIORES (no repitas sus situaciones ni su decisión)\n${prev.map((p) => `# ${p.id} «${p.workingTitle}»\n${p.outline ? outlineForReview(p.outline) : Object.entries(p.structure).map(([k, v]) => `${k}: ${v}`).join('\n')}`).join('\n\n')}` : '',
+    prev.length ? `### ${isStandalone(req.series) ? 'OTROS EPISODIOS (historias independientes: solo para no repetirlas)' : 'EPISODIOS ANTERIORES (no repitas sus situaciones ni su decisión)'}\n${prev.map((p) => `# ${p.id} «${p.workingTitle}»\n${p.outline ? outlineForReview(p.outline) : Object.entries(p.structure).map(([k, v]) => `${k}: ${v}`).join('\n')}`).join('\n\n')}` : '',
     `## PETICIÓN\nEpisodio ${number}, duración ${durationTarget} s. Tipo: ${req.contentType ?? 'ficcion_original'}.\nIdea: ${req.idea}${req.notes ? `\nNotas de la persona responsable: ${req.notes}` : ''}`,
   ].filter(Boolean).join('\n\n');
 }
@@ -523,7 +556,7 @@ function structureUserContext(req: WriteRequest, number: number, durationTarget:
 interface StructureFile { series: string; episode: string; idea: string; outline: StoryOutline; critique: StructureCritique | null; skipped?: string; approved: boolean; approvedBy?: string; approvedAt?: string; cycles: number; history: { at: string; total?: number; verdict?: string; blocking: number }[] }
 export const structureDir = (series: string) => path.join(ROOT, 'data', 'estructuras', series);
 export const structureFileFor = (req: Pick<WriteRequest, 'series' | 'idea' | 'notes' | 'contentType'>, number: number, durationTarget: number) =>
-  path.join(structureDir(req.series), `${req.series}-ep${pad2(number)}-${crypto.createHash('sha256').update(JSON.stringify([req.idea, req.notes ?? '', req.contentType ?? '', durationTarget])).digest('hex').slice(0, 10)}.json`);
+  path.join(structureDir(req.series), `${req.series}-ep${pad2(number)}-${crypto.createHash('sha256').update(JSON.stringify([req.idea, req.notes ?? '', req.contentType ?? '', durationTarget, ...(isInteractiveSeries(req.series) && number > 1 ? [audienceGate(req.series, number).basis] : [])])).digest('hex').slice(0, 10)}.json`);
 export const loadStructure = (file: string) => (fs.existsSync(file) ? readJson<StructureFile>(file) : null);
 const saveStructure = (file: string, st: StructureFile) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -555,7 +588,7 @@ async function planStructure(req: WriteRequest, number: number, durationTarget: 
   const maxCycles = acfg.review.maxStructureCycles ?? 1;
   const model = cfg.structureModel ?? cfg.model;
   const fixture = !!process.env.FACTORY_WRITER_FIXTURE;
-  const mem = buildMemory(req.series);
+  const mem = audienceMemory(req.series, number);
   const lastDecision = mem.decisions.filter((d) => d.episode !== `${req.series}-ep${pad2(number)}`).slice(-1)[0];
   const hasVotes = lastDecision ? !!lastDecision.outcome && lastDecision.outcome.source === 'publico' : null;
   let st = loadStructure(file);
@@ -665,7 +698,17 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
   if (!fs.existsSync(path.join(seriesDir, 'series.json'))) throw new Error(`No existe la serie ${req.series}.`);
   if (!req.idea?.trim() && !req.revise) throw new Error('Falta la idea.');
   const mem = buildContinuity(req.series, { write: false });
-  const number = req.number ?? mem.next.number;
+  const revised = req.revise ? readJson<ScriptDef>(path.resolve(ROOT, req.revise)) : null;
+  const interactive = isInteractiveSeries(req.series);
+  const number = req.number ?? revised?.number ?? (interactive ? nextInteractiveNumber(req.series) : mem.next.number);
+  // Serie interactiva: compuerta del público ANTES de cualquier gasto (publicación + encuesta real cerrada).
+  const gate = requireAudienceGate(req.series, number);
+  const existing = interactive ? buildMemory(req.series).episodes.find((e) => e.number === number && e.status !== 'rejected' && e.id !== revised?.id) : undefined;
+  if (interactive && existing && !req.revise) throw new Error(`El episodio ${number} ya existe (${existing.id}). Publícalo si está listo, rehaz ese borrador o recházalo; no se crea otro capítulo con el mismo número.`);
+  if (interactive && revised && buildMemory(req.series).episodes.some((e) => e.id === revised.id && e.status === 'published')) throw new Error('Un episodio interactivo publicado es canon y no se reescribe.');
+  const staleInteractiveRevision = !!(interactive && revised && number > 1 && revised.audienceBasis !== gate.basis);
+  // Las correcciones automáticas no reconstruyen un borrador anterior al voto: eso es una decisión de una persona («Rehacer»).
+  if (staleInteractiveRevision && agent === 'corrector') throw new Error('BORRADOR_ANTERIOR_AL_VOTO: este guion se escribió antes del resultado real de la encuesta. No se corrige: hay que reconstruirlo desde la decisión registrada («Rehacer» / factory revise).');
   const durationTarget = req.durationTarget ?? 60;
   const result: WriteResult = { ok: false, attempts: 0, usd: 0, usage: zero(), errors: [], warnings: [], attemptErrors: [] };
 
@@ -687,7 +730,8 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
     if (sim.level === 'repetida') throw new Error(`Idea repetida: se parece en un ${Math.round(sim.best!.score * 100)} % a ${sim.best!.kind} ${sim.best!.against}. Cambia la idea o usa --allow-repeat si es una variación deliberada.`);
   }
   // Etapa 1: estructura narrativa (solo episodios nuevos del guionista).
-  if (agent === 'writer' && !req.revise && cfg.structure !== false && !req.outline) {
+  if ((agent === 'writer' && !req.revise && (cfg.structure !== false || interactive) && !req.outline) || staleInteractiveRevision) {
+    if (staleInteractiveRevision) req = { ...req, notes: (req.notes ?? '') + '\nEl borrador previo no es canon: reconstruye desde la opción real registrada. No preservas una rama que el público no eligió.' };
     const outline = await planStructure(req, number, durationTarget, cfg, result, log);
     if (!outline) return result;
     req = { ...req, outline };
@@ -744,6 +788,10 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
   }
 
   // Aceptado: escribir personajes, reparto, guion y episodio compilado.
+  if (interactive) {
+    if (requireAudienceGate(req.series, number).basis !== gate.basis) throw new Error('La decisión cambió durante la generación: no se guarda el borrador.');
+    checked.script.audienceBasis = gate.basis;
+  }
   result.errors = [];
   result.rootCauses = Array.isArray(lastDraft?.rootCauses) ? lastDraft!.rootCauses!.slice(0, 10) : undefined;
   result.fixes = Array.isArray(lastDraft?.fixes) ? lastDraft!.fixes!.filter((f) => f && f.id).map((f) => ({ id: String(f.id), change: String(f.change ?? ''), scenes: Array.isArray(f.scenes) ? f.scenes.map(String) : [] })) : [];

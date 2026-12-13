@@ -177,6 +177,8 @@ export interface ScriptDef {
   decisionConsequences?: { key: string; consequence: string }[];
   /** Estructura narrativa aprobada antes del guion (la añade la fábrica; ver factory/lib/outline.ts). */
   outline?: StoryOutline;
+  /** Huella del resultado público real (la fija el código, no el modelo). */
+  audienceBasis?: string;
 }
 
 // ---------------------------------------------------------------------------

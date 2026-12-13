@@ -670,6 +670,7 @@ async function viewSeries() {
   const list = await api('/api/series');
   view.innerHTML = `<h1>Series</h1><p class="sub">Identidad, reparto, episodios y continuidad de cada serie.</p>
   ${list.map((s) => `<a class="card prod" style="grid-template-columns:1fr" href="#/series/${esc(s.id)}"><div class="row between"><h3>${esc(s.title)}</h3><span class="chip">${esc(s.style?.look ?? s.style)}</span></div>
+    <div class="row" style="gap:6px;margin:4px 0"><span class="chip">${esc(s.narrative.label)}</span>${s.narrative.status ? `<span class="chip ${ISTATE_CLS[s.narrative.status.state] || ''}">${esc(s.narrative.status.label)}</span>` : ''}</div>
     <div class="muted small">${s.cast.length} voces · ${s.episodes.length} episodio(s) · ${s.scripts.length} guion(es)${s.bible ? ' · biblia' : ''}</div></a>`).join('')}
   <h2>Crear serie</h2>
   <details class="card" id="new-series"><summary>Nueva serie</summary><div id="ns-form" class="small muted">Cargando opciones…</div></details>`;
@@ -687,11 +688,12 @@ async function viewSeries() {
         <div><label>Estilo visual</label><select name="look">${o.looks.map((l) => `<option>${esc(l)}</option>`).join('')}</select></div></div>
       <div class="two"><div><label>Canal</label><select name="channel">${o.channels.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.status !== 'active' ? ' (' + esc(c.status) + ')' : ''}</option>`).join('')}</select></div>
         <div><label>Voz del narrador</label><select name="narratorVoice">${o.voices.map((v) => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('')}</select></div></div>
+      <label>Modalidad narrativa</label><select name="narrativeMode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}"${k === 'lineal' ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
       <div class="row" style="margin-top:10px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn">Crear serie</button></div></form>`;
     $('#f-ns').onsubmit = (e) => {
       e.preventDefault();
       const f = e.currentTarget;
-      act(submitter(e), () => post('/api/series', { id: f.id.value.trim(), title: f.title.value.trim(), subtitle: f.subtitle.value.trim() || undefined, genre: f.genre.value, look: f.look.value, channel: f.channel.value, narratorVoice: f.narratorVoice.value, by: f.by.value }), 'Serie creada.').then((r) => r && (location.hash = '#/series/' + r.series));
+      act(submitter(e), () => post('/api/series', { id: f.id.value.trim(), title: f.title.value.trim(), subtitle: f.subtitle.value.trim() || undefined, genre: f.genre.value, look: f.look.value, channel: f.channel.value, narratorVoice: f.narratorVoice.value, narrativeMode: f.narrativeMode.value, by: f.by.value }), 'Serie creada.').then((r) => r && (location.hash = '#/series/' + r.series));
     };
   });
 }
@@ -701,9 +703,22 @@ async function viewSeriesDetail(id) {
   const s = list.find((x) => x.id === id);
   if (!s) throw new Error('Serie inexistente.');
   const mem = cont.memory;
+  const nar = s.narrative;
+  const interactive = nar.mode === 'interactiva';
+  const polls = interactive ? await api(`/api/series/${id}/polls`) : null;
   view.innerHTML = `
   <p class="small"><a href="#/series">← Series</a></p>
   <h1>${esc(s.title)}</h1><p class="sub">${esc(s.subtitle || '')} · estilo ${esc(s.style?.look ?? s.style)}</p>
+
+  <h2>Modalidad narrativa</h2>
+  <div class="card" id="mode-card"><div class="row between"><h3>${esc(nar.label)}</h3><span class="muted small">${nar.origin === 'serie' ? `fijada por ${esc(nar.setBy || '?')}` : nar.origin === 'canal' ? 'por su canal' : 'por defecto'}</span></div>
+    <p class="small">${esc(nar.description)}</p>
+    ${nar.status ? `<p><span class="chip ${ISTATE_CLS[nar.status.state] || ''}" id="istate">${esc(nar.status.label)}</span></p><p class="small">${esc(nar.status.detail)}</p>` : ''}
+    <details><summary>Cambiar modalidad</summary><form id="f-mode">
+      <select name="mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}"${k === nar.mode ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
+      <p class="small muted">Interactiva: un capítulo a la vez, solo con el resultado real de la encuesta. Lineal: continuidad tradicional. Antología: historias independientes con la misma identidad. Independiente: videos autónomos. No borra episodios ni memoria.</p>
+      <div class="row" style="margin-top:6px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small">Guardar modalidad</button></div></form></details></div>
+  ${interactive ? pollsSection(polls) : ''}
 
   <h2>Guiones</h2>
   ${scripts.length ? scripts.map((g) => `<div class="card"><div class="row between"><a href="${scriptHref(g.file)}"><h3>${g.number ?? '—'}. ${esc(g.title)}</h3></a>
@@ -717,12 +732,12 @@ async function viewSeriesDetail(id) {
   <div class="card row between"><span class="small">Director creativo: arco de temporada, misterios planificados, qué aporta cada episodio y lo que dice la audiencia.</span><a class="btn small ghost" href="#/series/${esc(id)}/temporada">Planificar temporada</a></div>
 
   <h2>Continuidad</h2>
-  <div class="card">${mem.next.mustContinue ? `<p><b>El episodio ${mem.next.number} debe continuar:</b> ${esc(mem.next.mustContinue)}</p>` : `<p>Próximo episodio: ${mem.next.number}. Sin decisión pendiente.</p>`}
+  <div class="card">${interactive ? `<p>${esc(nar.status?.label || '')}</p>` : mem.next.mustContinue ? `<p><b>El episodio ${mem.next.number} debe continuar:</b> ${esc(mem.next.mustContinue)}</p>` : `<p>Próximo episodio: ${mem.next.number}. Sin decisión pendiente.</p>`}
     <p class="small muted">El guionista recibe esta memoria (episodios, decisiones, votos, personajes y escenarios) en cada guion nuevo.</p></div>
   ${mem.episodes.map((e) => `<div class="card"><div class="row between"><h3>${e.number}. ${esc(e.title)}</h3><span class="muted small">${esc(e.id)}</span></div>
     ${e.logline ? `<p class="small">${esc(e.logline)}</p>` : ''}
     ${e.decision ? `<p class="small"><b>Decisión:</b> ${esc(e.decision.question)} ${e.decision.options.map((o) => `<span class="chip ${e.vote?.winner === o.key ? 'done' : ''}">${esc(o.key)}. ${esc(o.label)}</span>`).join(' ')}</p>
-      ${e.vote ? `<p class="small">${e.vote.source === 'editorial' ? 'Decisión <b>editorial</b>' : 'Ganó'} <b>${esc(e.vote.winner)}</b>${e.vote.tally ? ' (' + esc(e.vote.tally) + ')' : ''}${e.vote.note ? ' — ' + esc(e.vote.note) : ''}.</p>` : `<p class="note small">Sin votos registrados. No se inventa un resultado: registra el recuento real o, si no hubo votos, una decisión editorial con su motivo.</p>
+      ${e.vote ? `<p class="small">${e.vote.source === 'editorial' ? 'Decisión <b>editorial</b>' : 'Ganó'} <b>${esc(e.vote.winner)}</b>${e.vote.tally ? ' (' + esc(e.vote.tally) + ')' : ''}${e.vote.note ? ' — ' + esc(e.vote.note) : ''}.</p>` : interactive ? '<p class="note small">Sin resultado real. En una serie interactiva se registra con la encuesta (arriba), por plataforma; una decisión editorial no sustituye al público.</p>' : `<p class="note small">Sin votos registrados. No se inventa un resultado: registra el recuento real o, si no hubo votos, una decisión editorial con su motivo.</p>
       <form class="f-vote" data-ep="${esc(e.id)}"><div class="row"><select name="source" style="width:150px"><option value="publico">Votos del público</option><option value="editorial">Decisión editorial</option></select><select name="winner" style="width:80px">${e.decision.options.map((o) => `<option>${esc(o.key)}</option>`).join('')}</select></div>
         <input name="tally" placeholder="Recuento real (ej.: A 120 · B 80, comentarios del 14/12)" />
         <input name="note" placeholder="Motivo (obligatorio si es editorial)" />
@@ -745,6 +760,15 @@ async function viewSeriesDetail(id) {
 
   ${s.bible ? `<h2>Biblia visual</h2><details class="card" id="bible"><summary>Abrir biblia</summary><div class="copy small" id="bible-text">Cargando…</div></details>` : ''}`;
 
+  $('#f-mode').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = submitter(e);
+    if (f.mode.value === nar.mode) return toast('Esa ya es la modalidad de la serie.');
+    if (!(await ask(`¿Cambiar «${s.title}» a ${MODES[f.mode.value]}? Cambia qué continuidad recibe el guionista y qué controles se aplican. No borra episodios ni memoria.`, 'Cambiar modalidad'))) return;
+    act(btn, () => put(`/api/series/${id}/mode`, { mode: f.mode.value, by: f.by.value }), 'Modalidad guardada.').then((r) => r && router());
+  };
+  bindPolls(id, polls);
   $$('.f-vote').forEach((f) => (f.onsubmit = (e) => {
     e.preventDefault();
     act(submitter(e), () => post(`/api/continuity/${id}/vote`, { episode: f.dataset.ep, winner: f.winner.value, source: f.source.value, tally: f.tally.value || undefined, note: f.note.value || undefined, by: f.by.value }), 'Registrado: el próximo guion continuará esa opción.').then((r) => r && router());
@@ -766,6 +790,58 @@ async function viewSeriesDetail(id) {
     const f = await api('/api/file?path=' + encodeURIComponent(s.bible));
     $('#bible-text').textContent = f.content;
     $('#bible-text').dataset.loaded = '1';
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Modalidad narrativa y encuestas reales (series interactivas)
+const MODES = { interactiva: 'Serie interactiva', lineal: 'Serie lineal', antologia: 'Antología', independiente: 'Video independiente' };
+const ISTATE_CLS = { listo: 'done', en_produccion: 'active', esperando_publicacion: 'waiting', esperando_votos: 'waiting', empate: 'failed', borrador_invalidado: 'failed' };
+const PLATFORM_NAME = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube' };
+const EP_ST = { draft: 'borrador', approved: 'aprobado (sin publicar)', published: 'publicado', rejected: 'rechazado' };
+
+function pollsSection(p) {
+  if (!p.episodes.length) return `<h3 style="margin-top:12px">Encuestas</h3>${empty('Ningún episodio plantea todavía una decisión A/B.')}`;
+  return `<h3 style="margin-top:12px">Encuestas del público</h3>
+  <p class="small muted">Registra los votos REALES de cada plataforma (con la URL o dónde se contaron) y cierra la encuesta cuando termine. Empate o cero votos: la serie sigue detenida. Nada se inventa ni se decide solo.</p>
+  ${p.episodes.map((e) => {
+    const poll = p.polls.find((x) => x.episode === e.id);
+    const t = poll?.totals;
+    const published = e.status === 'published';
+    return `<div class="card poll" data-ep="${esc(e.id)}"><div class="row between"><h3>${e.number}. ${esc(e.title)}</h3><span class="chip ${published ? 'published' : 'waiting'}">${esc(EP_ST[e.status] || e.status)}</span></div>
+      <p class="small"><b>${esc(e.decision.question)}</b> ${e.decision.options.map((o) => `<span class="chip ${e.vote?.winner === o.key ? 'done' : ''}">${esc(o.key)}. ${esc(o.label)}</span>`).join(' ')}</p>
+      ${poll?.counts.length ? `<div class="scroll"><table><tr><th>Plataforma</th><th>A</th><th>B</th><th>Fuente</th></tr>${poll.counts.map((c) => `<tr><td>${esc(PLATFORM_NAME[c.platform] || c.platform)}</td><td class="mono">${esc(c.A)}</td><td class="mono">${esc(c.B)}</td><td class="small">${esc(c.source)}<br><span class="muted">${esc(c.by)} · ${when(c.at)}</span></td></tr>`).join('')}<tr><td><b>Total</b></td><td class="mono"><b>${esc(t.A)}</b></td><td class="mono"><b>${esc(t.B)}</b></td><td></td></tr></table></div>` : '<p class="small muted">Sin recuentos registrados.</p>'}
+      ${poll?.closed ? `<p class="small"><span class="chip ${poll.closed.result === 'ganador' ? 'done' : 'failed'}">${poll.closed.result === 'ganador' ? 'Ganó ' + esc(poll.closed.winner) : poll.closed.result === 'empate' ? 'Empate' : 'Sin votos'}</span> Encuesta cerrada por ${esc(poll.closed.by)} · ${when(poll.closed.at)}${poll.closed.result !== 'ganador' ? ' — la serie sigue detenida.' : ''}</p>
+        <details><summary>Reabrir para corregir un recuento</summary><form class="f-reopen"><input name="reason" placeholder="Motivo (obligatorio)" /><div class="row" style="margin-top:6px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small ghost">Reabrir encuesta</button></div></form></details>`
+      : published ? `<form class="f-poll"><div class="two"><div><label>Plataforma</label><select name="platform">${p.platforms.map((x) => `<option value="${x}">${esc(PLATFORM_NAME[x] || x)}</option>`).join('')}</select></div><div class="two"><div><label>Votos A</label><input name="A" type="number" min="0" step="1" inputmode="numeric" required /></div><div><label>Votos B</label><input name="B" type="number" min="0" step="1" inputmode="numeric" required /></div></div></div>
+          <label>Fuente</label><input name="source" placeholder="URL de la encuesta o dónde se contó" required />
+          <div class="row" style="margin-top:6px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small">Guardar recuento</button></div></form>
+          ${poll?.counts.length ? `<form class="f-close"><div class="row" style="margin-top:8px"><input name="by" placeholder="Tu nombre" autocomplete="name" style="flex:1" /><button class="btn small ghost">Cerrar encuesta</button></div></form>` : ''}`
+      : '<p class="note small">Primero publica el capítulo y registra su URL (Producción → Distribución). Solo se cuentan votos de un capítulo publicado.</p>'}</div>`;
+  }).join('')}`;
+}
+
+function bindPolls(id, p) {
+  if (!p) return;
+  $$('.poll').forEach((card) => {
+    const ep = card.dataset.ep;
+    const fp = $('.f-poll', card), fc = $('.f-close', card), fr = $('.f-reopen', card);
+    if (fp) fp.onsubmit = (e) => {
+      e.preventDefault();
+      act(submitter(e), () => post(`/api/series/${id}/polls`, { episode: ep, platform: fp.platform.value, A: fp.A.value, B: fp.B.value, source: fp.source.value, by: fp.by.value }), 'Recuento guardado (la encuesta sigue abierta).').then((r) => r && router());
+    };
+    if (fc) fc.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = submitter(e);
+      if (!(await ask('¿Cerrar la encuesta con estos recuentos? Si hay un ganador claro se registra como voto del público y el guionista continuará esa opción. Si hay empate o no hay votos, la serie queda detenida.', 'Cerrar encuesta'))) return;
+      act(btn, () => post(`/api/series/${id}/polls/close`, { episode: ep, by: fc.by.value }), 'Encuesta cerrada.').then((r) => r && router());
+    };
+    if (fr) fr.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = submitter(e);
+      if (!(await ask('¿Reabrir la encuesta? Se anula el voto registrado y los borradores escritos desde él quedan invalidados.', 'Reabrir'))) return;
+      act(btn, () => post(`/api/series/${id}/polls/reopen`, { episode: ep, by: fr.by.value, reason: fr.reason.value }), 'Encuesta reabierta.').then((r) => r && router());
+    };
   });
 }
 
@@ -824,6 +900,7 @@ async function viewScript(series, base) {
   <p class="small"><a href="#/series/${esc(series)}">← ${esc(series)}</a></p>
   <div class="row between"><h1>${esc(sc.number ?? '')}. ${esc(sc.workingTitle)}</h1>${last ? `<span class="chip ${VERDICT_CLS[last.verdict]}">${esc(last.total)}/100</span>` : '<span class="chip">versión sin evaluar</span>'}</div>
   <p class="sub">${esc(sc.logline)}</p>
+  ${d.narrative?.audience ? `<div class="note red small"><b>Serie interactiva:</b> ${esc(d.narrative.audience)}</div>` : ''}
   ${stagesStrip(d)}
 
   <div class="card">

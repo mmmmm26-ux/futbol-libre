@@ -16,6 +16,7 @@ import { readLedger } from '../../pipeline/lib/ledger';
 import { loadChannel, PLATFORMS, type Platform } from './channels';
 import { createProduction, listProductions, runProduction, type Brief, type ProductionState } from './production';
 import { buildContinuity } from './continuity';
+import { isInteractiveSeries } from './interactive';
 import { isPaused } from './control';
 import { readJson } from './validate';
 
@@ -132,7 +133,7 @@ export const creditsMonth = () => creditsSince(new Date().toISOString().slice(0,
 /** Reparte el cupo entre las series por peso y elige las ideas pendientes de mayor prioridad. */
 export function planBatch(count: number, s: ScheduleConfig = loadSchedule()): { idea: Idea; channel: string }[] {
   const pending = loadIdeas()
-    .filter((i) => i.status === 'pending')
+    .filter((i) => i.status === 'pending' && !isInteractiveSeries(i.series))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.createdAt.localeCompare(b.createdAt));
   const total = s.rotation.reduce((a, r) => a + r.weight, 0);
   const quota = new Map(s.rotation.map((r) => [r.series, Math.floor((count * r.weight) / total)]));

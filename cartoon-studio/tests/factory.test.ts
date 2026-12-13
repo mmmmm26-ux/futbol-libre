@@ -121,8 +121,10 @@ test('guionista: valida borradores y corrige con el bucle de reparación (sin re
   const pilot = json<ScriptDef>('series/tres-diecisiete/scripts/ep01-la-mirilla.script.json');
   // 1) parseo tolerante a texto alrededor del JSON
   assert.equal(parseDraft('```json\n{"script":{"id":"x"}}\n```').script.id, 'x');
-  // 2) el guion del piloto pasa como borrador válido
-  const ok = checkDraft({ script: structuredClone(pilot) }, { series: 'tres-diecisiete', idea: 'x' }, 1, pilot.targetDuration);
+  // 2) el guion del piloto pasa como borrador válido (3:17 es interactiva: cada opción necesita su consecuencia)
+  const withCons = structuredClone(pilot);
+  withCons.decisionConsequences = [{ key: 'A', consequence: 'la otra entra al apartamento' }, { key: 'B', consequence: 'Lucía encuentra el dormitorio vacío' }];
+  const ok = checkDraft({ script: withCons }, { series: 'tres-diecisiete', idea: 'x' }, 1, pilot.targetDuration);
   assert.deepEqual(ok.errors, []);
   // 3) voces fuera del repertorio y personajes inexistentes se rechazan
   const bad = structuredClone(pilot);

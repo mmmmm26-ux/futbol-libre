@@ -134,6 +134,28 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
     }
   }
 
+  // 4c. Modalidad narrativa y compuerta del público (series interactivas)
+  const { narrativeModeInfo, NARRATIVE_MODES } = await import('./narrative-mode');
+  const { audienceGate, interactiveStatus, nextInteractiveNumber, audienceBasisProblem } = await import('./interactive');
+  for (const s of seriesDirs) {
+    const m = narrativeModeInfo(s);
+    if (m.mode !== 'interactiva') {
+      add('Modalidad', s, 'ok', `${NARRATIVE_MODES[m.mode].label} (${m.origin})`);
+      continue;
+    }
+    const st = interactiveStatus(s)!;
+    const next = nextInteractiveNumber(s);
+    // Un capítulo a la vez: el siguiente al próximo nunca puede estar abierto.
+    const ahead = audienceGate(s, next + 1).ready;
+    add('Modalidad', `${s}: un capítulo a la vez`, ahead ? 'fallo' : 'ok', ahead ? `el capítulo ${next + 1} figura como disponible` : `capítulo ${next + 1} bloqueado hasta publicar el ${next} y cerrar su encuesta`);
+    add('Modalidad', `${s}: estado`, st.state === 'borrador_invalidado' ? 'aviso' : 'ok', `${st.label}. ${st.detail}`);
+    for (const f of files(path.join(ROOT, 'series', s, 'scripts'), '.script.json')) {
+      const sc = readJson<ScriptDef>(f);
+      const prob = audienceBasisProblem(s, sc.number ?? 1, sc.audienceBasis);
+      if (prob && (sc.number ?? 1) >= next) add('Modalidad', rel(f), 'aviso', `no se puede producir: ${prob.slice(0, 200)}`);
+    }
+  }
+
   // 5. Panel
   if (opts.panel) {
     const tok = process.env.DASHBOARD_TOKEN ?? '';
