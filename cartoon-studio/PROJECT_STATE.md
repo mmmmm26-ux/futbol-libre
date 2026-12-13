@@ -1,7 +1,7 @@
 # PROJECT_STATE — Cartoon Studio
 
 > Memoria del proyecto: léela primero y actualízala al cerrar cada bloque.
-> Última actualización: 2026-12-13. Rama: `claude/charming-dirac-itwr74`.
+> Última actualización: 2026-12-13 (sesión 4: piloto 3:17). Rama: `claude/charming-dirac-itwr74`.
 
 ## 1. Objetivo
 
@@ -13,13 +13,15 @@ Producido hasta hoy (no se toca):
 |---|---|---|---|
 | Doña Tere y los pedidos de medianoche (`dona-tere`) | ep01 «Dos de queso», 67,7 s | `entregas/dona-tere-ep01-dos-de-queso.mp4` | Entregado; producción `dona-tere-ep01` en espera de **aprobación final** |
 | Historias prohibidas de Lovecraft (`voz-tumba`) | ep01 «La voz debajo de la tumba», 61,7 s | `entregas/voz-tumba-ep01-la-voz-debajo-de-la-tumba.mp4` | Entregado; producción `voz-tumba-ep01` en espera de **aprobación final** |
+| 3:17 — terror psicológico (`tres-diecisiete`, canal `el-publico-decide`) | ep01 «La mirilla» (piloto), 64,5 s | `entregas/tres-diecisiete-ep01-la-mirilla.mp4` (**no versionado**: solo en disco local; su audio, 28 MB de WAV, tampoco) | **Piloto producido de punta a punta por la fábrica**; en espera de validación del usuario y aprobación final. No publicado |
 
 ## 2. Arquitectura
 
 ```
 cartoon-studio/
 ├─ src/                    Remotion (React + SVG)
-│  ├─ characters/          rig FK (rig, parts, actions, props), DonaTere, Gentleman (carter, warren)
+│  ├─ characters/          rig FK (rig, parts, actions, props), DonaTere, Gentleman (carter, warren),
+│  │                       Modern (makeModernPerson: lucia, lucia_otra; cualquier personaje actual)
 │  ├─ sets/                SetModule por capas + marks, cameras, stateKeys, eventKeys, depthScale
 │  ├─ engine/              Episode, Cover (portadas), Subtitles, overlays, fonts, registry, types
 │  └─ Root.tsx             composiciones Episode, Cover, RigTest
@@ -57,18 +59,20 @@ cartoon-studio/
 
 | Área | Qué hay | Cómo se probó (resultado real) |
 |---|---|---|
-| Catálogo | `factory catalog`: 3 personajes, 26 acciones, 15 expresiones, 7 objetos, 4 sets con marcas, encuadres y estados | Ejecutado |
+| Catálogo | `factory catalog`: 5 personajes, 31 acciones, 15 expresiones, 7 objetos, 6 sets, 3 looks (cartoon, noir1920, cinematic), 10 efectos de voz, 6 íconos de decisión | Ejecutado |
+| Piloto 3:17 | Personaje paramétrico `makeModernPerson` (+ doble `uncanny`), sets `apartment_night` y `peephole_view` (lente ojo de pez), acciones peephole/handOverMouth/backAgainstDoor/leanIn/hugSelf, fx de voz intimate_narrator/through_door/whisper_close, look `cinematic`, íconos door/room, biblia `series/tres-diecisiete/biblia.md` | Producido por `factory run` completo: QC atrapó una pantalla negra de 0,7 s y un falso positivo de ortografía; ambos corregidos y re-render a 0 créditos |
+| Pruebas | `npm test` (node:test, sin red): compilador, referencias rotas, validador, `actor@marca`, 3 episodios válidos, caché a 0 créditos, propuestas, canales sin secretos, CSV | 9/9 pasan |
 | Validador | Referencias, anclas de palabra, tiempos, ritmo, solapes de voz y duración real | Los 2 episodios: OK, 0 errores |
 | Estimación | `factory estimate`: créditos por generar, en caché o reutilizables | voz-tumba: 37 en caché, 0 créditos; dona-tere: 29 en caché, 0 créditos (tras el arreglo 5.1) |
 | Presupuesto | `FACTORY_MAX_CREDITS` frena antes de pagar; `FACTORY_OFFLINE=1` bloquea toda llamada | Producción de prueba bloqueada correctamente |
 | Ledger | `data/ledger.jsonl` registra cada generación o reutilización, con cabeceras de la API | Se importa a la base de datos con `db import-ledger` |
-| Compilador | `factory compile` (ScriptDef → EpisodeDef + validación + chequeo editorial) | `tests/fixtures/mini.script.json`: 0 errores |
+| Compilador | `factory compile` (ScriptDef → EpisodeDef + validación + chequeo editorial). Encuadre `"subject": "actor@marca"` para planos tras un desplazamiento (avisa si falta); `freezeAt` en planos; `choice.like: false` oculta el botón de like | `tests/fixtures/mini.script.json` y el guion del piloto: 0 errores, 0 avisos |
 | Previsualización | `storyboard` (1 cuadro por plano, PNG y HTML) y `preview` (animatic 540×960 sin voces), 0 créditos | Storyboard de 5 cuadros en 11 s; animatic en 18 s |
 | Propuestas | `proposal check`: campos obligatorios, fuentes y derechos | Typecheck |
 | Canales | 8 en `config/channels/`. Activos: historias-prohibidas-lovecraft, dona-tere. Plantillas sin episodios: historias-desconocidas-el-salvador, leyendas-salvadorenas, el-publico-decide, misterios-historicos, curiosidades-cientificas, filosofia-psicologia-animada | `factory channels`. Producir en una plantilla da error |
 | Orquestador | `produce` (individual o por lote), `run --from/--until/--force`, `status`, `approve`, `attach` | Lote `produce` con los 2 briefs de `productions/briefs/`: ambos llegaron a `approval_publish` con 0 créditos (QC sin fallos bloqueantes; masters de 61,70 s y 67,70 s). Una aprobación menor que la estimación se rechaza |
 | QC | `qc.json` y `qc.md`: resolución, fps, códec, duración, LUFS, pico real, negros, congelados, validación, gancho, ritmo, subtítulos, costo, derechos y 6 puntos de revisión humana | Sobre el master de voz-tumba: sin fallos bloqueantes; −14,39 LUFS y −1,25 dBTP |
-| Portada | Composición `Cover`: fotograma real sin subtítulos + título de la serie; `cover.jpg` y recorte de grilla 3:4 | Generada para voz-tumba-ep01 |
+| Portada | Composición `Cover`: fotograma real sin subtítulos + título; tipografía sobria (Oswald) en looks oscuros. **Arreglado:** la composición duraba 1 fotograma y siempre salía el inicio del episodio; ahora dura lo mismo que el episodio | Regeneradas las 3 portadas (voz-tumba, dona-tere, tres-diecisiete) y revisadas a ojo |
 | Paquetes | `publish/{tiktok,facebook,instagram,youtube}/package.json` y `caption.txt`, `copy.json`, `PUBLICAR.md`, validados con los límites verificados | Generados para voz-tumba-ep01, con textos en **borrador automático** |
 | Distribución | Solo con aprobación registrada. Sin adaptadores de API habilitados, queda en exportación manual. Hash del video contra duplicados. `factory published` registra el enlace | Código con typecheck; no ejecutado (falta aprobación) |
 | Analítica | `metrics import` (CSV a campos normalizados, la fila cruda se guarda), `analyze` (compara dentro de cada plataforma, muestra mínima de 5), `finance`, `revenue add` | Typecheck; sin datos reales todavía |
@@ -78,23 +82,28 @@ cartoon-studio/
 
 ## 4. Pendiente (en orden de prioridad)
 
-1. **Interfaz del panel** (`dashboard/public/index.html`, `app.js`, `styles.css`). La API ya existe. Diseño decidido: estilo «mesa de luz» de animación, Oswald para títulos y cifras, y una tira de 20 celdas por producción como hoja de exposición. Cada función no disponible se marca como tal.
-2. **Skills que faltan** (los subagentes se cortaron por el límite de uso):
-   - series-creator, episode-creator
-   - sound-designer, video-editor, thumbnail-designer
-   - monetization-manager
-   - copyright-review, security-review, performance-optimizer
+1. **Validación del piloto por el usuario** (`tres-diecisiete-ep01`): escuchar voces y mezcla (no se pudieron oír aquí), revisar los 7 puntos 👁️ de `productions/tres-diecisiete-ep01/qc.md` y decidir. Si se aprueba: `factory approve tres-diecisiete-ep01 publicacion` (la distribución sigue siendo exportación manual).
+2. **Capítulo 2 de 3:17** según el voto (A abrir la puerta / B entrar al cuarto). Reutiliza personaje, sets y ~40 % del audio (ambientes, golpes, latido): ~1000 créditos reales estimados.
+3. **Interfaz del panel** (`dashboard/public/index.html`, `app.js`, `styles.css`). La API ya existe. Diseño decidido: estilo «mesa de luz», Oswald para títulos y cifras, tira de 20 celdas por producción. Cada función no disponible se marca como tal.
+4. **Skills que faltan**: series-creator, episode-creator, sound-designer, video-editor, thumbnail-designer, monetization-manager, copyright-review, security-review, performance-optimizer (carpetas vacías; mismo formato que las demás).
+5. **Estimador con consumo observado:** `factory estimate` usa la cota superior; añadir el «costo esperado» con `config/pricing.json → elevenlabs.observed`.
+6. **Subagentes** en `.claude/agents/` y tabla de coordinación de etapas.
+7. **Biblias** de dona-tere y voz-tumba (la de tres-diecisiete ya existe).
+8. **docs/integraciones.md** (alta de apps y tokens de TikTok, Meta, Instagram y YouTube).
+9. **Portada automática:** `pickCoverTime` elige el plano al 40 % de la duración; mejor elegir un primer plano de personaje. Mientras tanto, `coverAt` en el brief (el piloto usa 27,5 s: la cara del doble en la mirilla).
+10. **Velocidad de render:** ~15 min por minuto de video en este contenedor (CPU). Probar `CONCURRENCY`, `scale` 0,5 para revisiones y Remotion Lambda si hace falta volumen.
+11. README con la fábrica.
 
-   Sus carpetas existen vacías. Escríbelas con el mismo formato que las demás: responsabilidad, «No hace», entradas, proceso, salidas, ejemplo, criterios y errores.
-3. **Subagentes** en `.claude/agents/`: investigador, guionista, director, QC y publicador, con la tabla de coordinación de etapas.
-4. **Biblias visuales** en `series/<serie>/biblia.md` para dona-tere y voz-tumba (plantilla en la skill art-director).
-5. **docs/integraciones.md**: alta de apps, permisos, auditoría y renovación de tokens para TikTok, Meta, Instagram y YouTube. El código ya lo cita.
-6. **Pruebas automáticas** con node:test (`tests/*.test.ts`): compilador, validador, propuesta, canales, CSV y máquina de etapas en modo offline.
-7. **Objetivo final:** dos episodios originales de terror psicológico de 60 s.
-   - Hacen falta sets y personajes nuevos para que no sean casi idénticos: originalidad (YouTube «contenido inauténtico») y variedad.
-   - Flujo: propuesta → guion → `produce` → aprobación de presupuesto (los créditos los aprueba el usuario) → … → `approval_publish`.
-8. **Portada:** elegir un fotograma con personaje en primer plano. Hoy toma el plano más cercano al 40 % de la duración.
-9. Actualizar el README con la fábrica.
+## 4 bis. Costo por video (medido en el piloto)
+
+| Concepto | Cota superior (`estimate`) | Real (cabecera `character-cost`) |
+|---|---|---|
+| Voces `eleven_v3`, 16 líneas, 750 caracteres | 750 | **300** (≈0,4/carácter) |
+| 8 efectos nuevos, 29,5 s (+4 reutilizados gratis) | 1180 | **295** (≈10/s) |
+| 2 músicas, 53 s | 798 | sin cabecera: ~800 (estimado) |
+| **Total** | 2728 | **≈1400 créditos ≈ 0,25 USD** (Creator: 22 USD/121 000) · 0,28 USD (Starter) |
+
+Render y QC: locales, sin costo de API. Un re-render, un cambio de encuadre o de guion sin texto nuevo cuesta 0 créditos (caché por hash).
 
 ## 5. Errores y limitaciones conocidas
 
@@ -108,7 +117,11 @@ cartoon-studio/
    - Ver `docs/research/plataformas-y-apis.md`, en especial la sección NO VERIFICADO.
 6. **Zona segura:** el subtítulo inferior queda a y≈1430–1620 px. Es una guía práctica, no oficial, y QC lo deja para revisión humana.
 7. Remotion imprime avisos de memoria (`Detected differing memory amounts`) y líneas `[Tab 1 …react-dom…]` durante el render. Son ruido y no afectan al resultado.
-8. Los textos de publicación de voz-tumba-ep01 son un **borrador automático**. Hay que revisarlos con las skills de estrategia antes de aprobar.
+8. Los textos de publicación de voz-tumba-ep01 son un **borrador automático**. Hay que revisarlos con las skills de estrategia antes de aprobar. Los de tres-diecisiete-ep01 ya están redactados (`publish/copy.json`, `draft: false`).
+9. **Arreglado:** el chequeo de «palabra repetida» de QC usaba `\w` y marcaba «subía a» como «a a»; ahora usa `\p{L}`.
+10. **Encuadres tras desplazamientos:** un plano `closeup` de un actor que camina dentro de la escena encuadraba su posición inicial. Ahora el compilador avisa y se resuelve con `"subject": "actor@marca"`.
+12. **Medios del piloto solo en disco local:** el MP4 y los WAV de `public/generated/tres-diecisiete-ep01/` no van a Git (regla de medios pesados). Si el contenedor se pierde, re-generar el audio cuesta ~1400 créditos y da tomas distintas. Decisión pendiente del usuario: Git LFS o almacenamiento de objetos.
+11. **Voces del piloto elegidas por descripción** (Nicole y Amelia, voice library); nadie las ha escuchado todavía.
 
 ## 6. Cómo continuar sin repetir trabajo
 

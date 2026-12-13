@@ -3,24 +3,24 @@
  * El texto va en el tercio superior-medio, fuera de las zonas que tapan las interfaces.
  */
 import React from 'react';
-import { AbsoluteFill, Freeze } from 'remotion';
+import { AbsoluteFill } from 'remotion';
 import type { Timeline } from './types';
 import { Episode } from './Episode';
 import { ff, loadFonts, OSWALD, TITLE_FONT, TYPEWRITER } from './fonts';
 
 export type CoverProps = { episodeId: string; timeline: Timeline | null; frame: number; text: string; kicker?: string };
 
-export const Cover: React.FC<CoverProps> = ({ episodeId, timeline, frame, text, kicker }) => {
+export const Cover: React.FC<CoverProps> = ({ episodeId, timeline, text, kicker }) => {
   loadFonts();
-  const noir = timeline?.series.style.look === 'noir1920';
+  // Looks oscuros (noir1920, cinematic): Oswald sobrio; cartoon: rótulo grueso y amarillo.
+  const noir = (timeline?.series.style.look ?? 'cartoon') !== 'cartoon';
   const accent = timeline?.series.style.emphasisColor ?? '#F2B33D';
   const words = text.trim().split(/\s+/);
   const size = words.join(' ').length > 14 ? 128 : 160;
   return (
     <AbsoluteFill>
-      <Freeze frame={frame}>
-        <Episode episodeId={episodeId} timeline={timeline} clean />
-      </Freeze>
+      {/* el fotograma lo elige renderStill (props.frame); aquí el episodio corre normal */}
+      <Episode episodeId={episodeId} timeline={timeline} clean />
       <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.35) 100%)' }} />
       <AbsoluteFill style={{ alignItems: 'center', paddingTop: 300, paddingLeft: 70, paddingRight: 130 }}>
         {kicker ? (

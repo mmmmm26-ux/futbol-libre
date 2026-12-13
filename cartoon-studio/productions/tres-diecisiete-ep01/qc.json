@@ -1,0 +1,174 @@
+{
+  "episode": "tres-diecisiete-ep01",
+  "file": "productions/tres-diecisiete-ep01/work/master.mp4",
+  "at": "2026-12-13T02:39:46.171Z",
+  "ok": true,
+  "blockingFailures": 0,
+  "warnings": 1,
+  "manual": 7,
+  "items": [
+    {
+      "id": "resolution",
+      "label": "Resolución 1080×1920 (9:16)",
+      "blocking": true,
+      "status": "pass",
+      "value": "1080×1920",
+      "expected": "1080×1920"
+    },
+    {
+      "id": "fps",
+      "label": "30 fps",
+      "blocking": true,
+      "status": "pass",
+      "value": 30,
+      "expected": "30"
+    },
+    {
+      "id": "codec",
+      "label": "Vídeo H.264 y audio AAC",
+      "blocking": true,
+      "status": "pass",
+      "value": "h264/aac"
+    },
+    {
+      "id": "pixfmt",
+      "label": "Formato de píxel yuv420p (rango limitado estándar)",
+      "blocking": false,
+      "status": "warn",
+      "value": "yuvj420p",
+      "detail": "Rango completo (JPEG). Las plataformas lo aceptan y recodifican, pero algunos reproductores alteran el contraste."
+    },
+    {
+      "id": "duration",
+      "label": "Duración dentro del objetivo",
+      "blocking": true,
+      "status": "pass",
+      "value": 64.5,
+      "expected": "55–65 s"
+    },
+    {
+      "id": "loudness",
+      "label": "Sonoridad integrada −14 LUFS ±1",
+      "blocking": true,
+      "status": "pass",
+      "value": -14.27,
+      "expected": "−15 a −13 LUFS"
+    },
+    {
+      "id": "truepeak",
+      "label": "Pico real ≤ −1 dBTP",
+      "blocking": false,
+      "status": "pass",
+      "value": -1.47,
+      "expected": "≤ −1.0 dBTP"
+    },
+    {
+      "id": "black",
+      "label": "Sin pantallas negras involuntarias (≥0.5 s, excepto inicio/fin)",
+      "blocking": true,
+      "status": "pass",
+      "value": "ninguna"
+    },
+    {
+      "id": "freeze",
+      "label": "Sin imagen congelada > 4 s (salvo la pantalla de decisión)",
+      "blocking": false,
+      "status": "pass",
+      "value": "ninguna"
+    },
+    {
+      "id": "sync",
+      "label": "Validación técnica (referencias, sincronía, solapes, ritmo)",
+      "blocking": true,
+      "status": "pass",
+      "value": "0 errores, 0 avisos"
+    },
+    {
+      "id": "hook",
+      "label": "El gancho empieza en < 1 s",
+      "blocking": false,
+      "status": "pass",
+      "value": 0.5
+    },
+    {
+      "id": "pacing",
+      "label": "Cambio de composición cada 2–3 s de media",
+      "blocking": false,
+      "status": "pass",
+      "value": 2.07,
+      "expected": "≤ 3.5 s"
+    },
+    {
+      "id": "subtitles",
+      "label": "Subtítulos sin errores mecánicos",
+      "blocking": false,
+      "status": "pass",
+      "value": 0
+    },
+    {
+      "id": "safezone",
+      "label": "Textos fuera de la zona de interfaz (guía práctica, no oficial)",
+      "blocking": false,
+      "status": "manual",
+      "value": "27 planos con subtítulos abajo (y≈1430–1620 px)",
+      "detail": "Revisar en storyboard: el subtítulo inferior queda sobre el 75–85 % de la altura; con descripciones largas la interfaz puede taparlo."
+    },
+    {
+      "id": "cost",
+      "label": "Gasto dentro del presupuesto aprobado",
+      "blocking": true,
+      "status": "pass",
+      "value": 2728,
+      "expected": "≤ 3500"
+    },
+    {
+      "id": "rights",
+      "label": "Derechos de guion, voces, música y efectos declarados",
+      "blocking": true,
+      "status": "pass",
+      "detail": "Tipo de contenido: ficcion_original. Fuentes: ninguna (ficción original).\nVoces, efectos y música: ElevenLabs. El uso comercial exige un plan de pago activo (docs/research/plataformas-y-apis.md §ElevenLabs); el plan de la cuenta no se puede leer con la clave actual."
+    },
+    {
+      "id": "narrative",
+      "label": "Calidad narrativa: gancho con recompensa real, escalada y cierre",
+      "status": "manual",
+      "blocking": true,
+      "detail": "Requiere revisión humana antes de aprobar la publicación."
+    },
+    {
+      "id": "coherence",
+      "label": "Coherencia histórica o literaria con las fuentes",
+      "status": "manual",
+      "blocking": true,
+      "detail": "Requiere revisión humana antes de aprobar la publicación."
+    },
+    {
+      "id": "characters",
+      "label": "Consistencia de personajes con la biblia de la serie",
+      "status": "manual",
+      "blocking": true,
+      "detail": "Requiere revisión humana antes de aprobar la publicación."
+    },
+    {
+      "id": "animation",
+      "label": "Calidad de animación (sin poses rotas ni personajes fuera de cuadro)",
+      "status": "manual",
+      "blocking": true,
+      "detail": "Requiere revisión humana antes de aprobar la publicación."
+    },
+    {
+      "id": "policy",
+      "label": "Políticas de plataforma y etiquetado de contenido generado con IA",
+      "status": "manual",
+      "blocking": true,
+      "detail": "Requiere revisión humana antes de aprobar la publicación."
+    },
+    {
+      "id": "originality",
+      "label": "Originalidad: no es casi idéntico a un episodio anterior",
+      "status": "manual",
+      "blocking": true,
+      "detail": "Requiere revisión humana antes de aprobar la publicación."
+    }
+  ]
+}

@@ -39,6 +39,14 @@
         "credits": 10000,
         "commercial": false
       }
+    },
+    "observed": {
+      "_doc": "Consumo REAL leído de la cabecera 'character-cost' de la API en la producción tres-diecisiete-ep01 (2026-12-13). Las tarifas de arriba se mantienen como cota superior para aprobar presupuestos; estas sirven para calcular el costo esperado.",
+      "observedAt": "2026-12-13",
+      "eleven_v3CreditsPerCharacter": 0.4,
+      "sfxCreditsPerSecond": 10,
+      "music": "sin cabecera de costo en la respuesta: se usa la tarifa estimada (15 créditos/s)",
+      "evidence": "16 líneas v3: 750 caracteres → 300 créditos; 8 efectos: 29,5 s → 295 créditos (data/ledger.jsonl)"
     }
   },
   "render": {

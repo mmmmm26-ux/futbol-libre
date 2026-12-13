@@ -16,3 +16,7 @@ public/generated/*__preview/
 .env.*
 productions/*/.lock
 data/reports/
+# Audio generado y entregas nuevas: quedan en disco local (los ya versionados se conservan).
+public/generated/**/*.wav
+public/generated/**/*.mp3
+entregas/*.mp4

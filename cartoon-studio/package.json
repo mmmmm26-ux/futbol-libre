@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "factory": "tsx factory/cli.ts",
     "validate": "tsx factory/cli.ts validate",
-    "dashboard": "tsx dashboard/server/server.ts"
+    "dashboard": "tsx dashboard/server/server.ts",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.549",

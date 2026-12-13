@@ -16,7 +16,7 @@ export const TRANSITIONS = ['cut', 'fade', 'flash', 'iris', 'whip', 'zoomBlur'] 
 export const GRADES = ['none', 'freeze', 'cold', 'eerie', 'blood', 'void'] as const;
 export const SUBTITLE_POSITIONS = ['bottom', 'top', 'center', 'none'] as const;
 export const EASES = ['linear', 'in', 'out', 'inOut', 'back', 'elastic', 'step'] as const;
-export const CHOICE_ICONS = ['tile', 'run', 'stairs', 'slab'] as const;
+export const CHOICE_ICONS = ['tile', 'run', 'stairs', 'slab', 'door', 'room'] as const;
 
 export function catalog() {
   return {

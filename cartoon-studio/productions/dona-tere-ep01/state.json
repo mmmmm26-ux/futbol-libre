@@ -18,7 +18,7 @@
     "createdBy": "fábrica (episodio ya producido)"
   },
   "createdAt": "2026-12-13T01:49:26.284Z",
-  "updatedAt": "2026-12-13T02:02:13.651Z",
+  "updatedAt": "2026-12-13T02:41:04.639Z",
   "status": "ready",
   "currentStage": "approval_publish",
   "stages": {
@@ -162,18 +162,18 @@
     },
     "cover": {
       "status": "done",
-      "attempts": 1,
-      "startedAt": "2026-12-13T02:02:10.410Z",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:41:00.756Z",
       "outputs": {
         "cover": "productions/dona-tere-ep01/publish/cover.jpg",
         "at": 26.88
       },
-      "finishedAt": "2026-12-13T02:02:13.637Z"
+      "finishedAt": "2026-12-13T02:41:04.619Z"
     },
     "packages": {
       "status": "done",
-      "attempts": 1,
-      "startedAt": "2026-12-13T02:02:13.641Z",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:41:04.626Z",
       "outputs": {
         "platforms": [
           "tiktok",
@@ -183,14 +183,14 @@
         ],
         "dir": "productions/dona-tere-ep01/publish"
       },
-      "finishedAt": "2026-12-13T02:02:13.644Z"
+      "finishedAt": "2026-12-13T02:41:04.634Z"
     },
     "approval_publish": {
       "status": "waiting_approval",
-      "attempts": 1,
-      "startedAt": "2026-12-13T02:02:13.647Z",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:41:04.636Z",
       "note": "Revisa el video, qc.md y los paquetes; aprueba con \"factory approve dona-tere-ep01 publicacion\".",
-      "finishedAt": "2026-12-13T02:02:13.648Z"
+      "finishedAt": "2026-12-13T02:41:04.637Z"
     },
     "distribution": {
       "status": "pending",

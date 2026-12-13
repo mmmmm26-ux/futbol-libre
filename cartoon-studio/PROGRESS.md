@@ -9,3 +9,4 @@ El progreso detallado se lleva en un solo lugar para no duplicarlo: **[PROJECT_S
 | 2026-12 (sesión 1) | Motor y episodio 1 de Doña Tere |
 | 2026-12 (sesión 1) | Episodio 1 de La voz debajo de la tumba |
 | 2026-12-13 | Fábrica (fases 1–6 parciales): CLI, validador, compilador de guiones, previsualización sin costo, presupuesto, orquestador por etapas, base de datos, canales, QC, portadas, paquetes, analítica, API del panel y 25 skills propias. Memoria persistente: CLAUDE.md y PROJECT_STATE.md |
+| 2026-12-13 (sesión 4) | Piloto «3:17 — La mirilla» (terror psicológico) producido por la fábrica completa: personaje paramétrico moderno + doble, 2 sets nuevos, 5 acciones, 3 fx de voz, look cinematic. QC atrapó 2 defectos (corregidos). Costo real medido ≈1400 créditos/video. Pruebas automáticas (`npm test`, 9/9) |

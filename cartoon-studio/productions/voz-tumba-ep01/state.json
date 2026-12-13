@@ -18,7 +18,7 @@
     "createdBy": "fábrica (episodio ya producido)"
   },
   "createdAt": "2026-12-13T01:43:09.613Z",
-  "updatedAt": "2026-12-13T01:49:26.280Z",
+  "updatedAt": "2026-12-13T02:41:00.402Z",
   "status": "ready",
   "currentStage": "approval_publish",
   "stages": {
@@ -164,18 +164,18 @@
     },
     "cover": {
       "status": "done",
-      "attempts": 1,
-      "startedAt": "2026-12-13T01:49:22.847Z",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:40:56.357Z",
       "outputs": {
         "cover": "productions/voz-tumba-ep01/publish/cover.jpg",
         "at": 24.12
       },
-      "finishedAt": "2026-12-13T01:49:26.269Z"
+      "finishedAt": "2026-12-13T02:41:00.387Z"
     },
     "packages": {
       "status": "done",
-      "attempts": 1,
-      "startedAt": "2026-12-13T01:49:26.272Z",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:41:00.394Z",
       "outputs": {
         "platforms": [
           "tiktok",
@@ -185,14 +185,14 @@
         ],
         "dir": "productions/voz-tumba-ep01/publish"
       },
-      "finishedAt": "2026-12-13T01:49:26.275Z"
+      "finishedAt": "2026-12-13T02:41:00.398Z"
     },
     "approval_publish": {
       "status": "waiting_approval",
-      "attempts": 1,
-      "startedAt": "2026-12-13T01:49:26.277Z",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:41:00.400Z",
       "note": "Revisa el video, qc.md y los paquetes; aprueba con \"factory approve voz-tumba-ep01 publicacion\".",
-      "finishedAt": "2026-12-13T01:49:26.278Z"
+      "finishedAt": "2026-12-13T02:41:00.400Z"
     },
     "distribution": {
       "status": "pending",

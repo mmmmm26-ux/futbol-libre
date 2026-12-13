@@ -370,3 +370,30 @@
 {"at":"2026-12-13T02:02:13.644Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
 {"at":"2026-12-13T02:02:13.648Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
 {"at":"2026-12-13T02:02:13.648Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve dona-tere-ep01 publicacion\"."}
+{"at":"2026-12-13T02:41:00.757Z","stage":"cover","level":"info","msg":"▶ Portada"}
+{"at":"2026-12-13T02:41:03.375Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:41:03.375Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019281.09 MB"}
+{"at":"2026-12-13T02:41:03.375Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14986.89 MB"}
+{"at":"2026-12-13T02:41:03.375Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:41:03.375Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:41:03.517Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:41:03.517Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019212.57 MB"}
+{"at":"2026-12-13T02:41:03.517Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14938.74 MB"}
+{"at":"2026-12-13T02:41:03.517Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:41:03.517Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:41:03.661Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:41:03.661Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019260.09 MB"}
+{"at":"2026-12-13T02:41:03.661Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14917.95 MB"}
+{"at":"2026-12-13T02:41:03.661Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:41:03.661Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:41:03.766Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:41:03.766Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019202.28 MB"}
+{"at":"2026-12-13T02:41:03.766Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14903.83 MB"}
+{"at":"2026-12-13T02:41:03.766Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:41:03.766Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:41:04.619Z","stage":"cover","level":"info","msg":"✔ Portada: done"}
+{"at":"2026-12-13T02:41:04.627Z","stage":"packages","level":"info","msg":"▶ Paquetes de publicación"}
+{"at":"2026-12-13T02:41:04.633Z","stage":"packages","level":"warn","msg":"Textos en BORRADOR automático (copy.json): revísalos con las skills tiktok/facebook/instagram/youtube-strategist antes de aprobar."}
+{"at":"2026-12-13T02:41:04.634Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
+{"at":"2026-12-13T02:41:04.636Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
+{"at":"2026-12-13T02:41:04.637Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve dona-tere-ep01 publicacion\"."}

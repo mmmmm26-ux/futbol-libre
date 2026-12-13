@@ -49,6 +49,18 @@ export const VOICE_FX: Record<string, string> = {
     'lowpass=f=3000,highpass=f=70,equalizer=f=140:t=q:w=1:g=5,' +
     'aecho=0.8:0.6:190|410|760:0.45|0.3|0.2,tremolo=f=3.2:d=0.12,' +
     'acrusher=bits=11:mode=log:aa=1:mix=0.15',
+  intimate_narrator:
+    // Narración pegada al oído (terror psicológico): cálida, seca, compresión suave, casi sin sala.
+    'highpass=f=70,equalizer=f=180:t=q:w=1.2:g=2,equalizer=f=4200:t=q:w=1.6:g=1.5,' +
+    'acompressor=threshold=-22dB:ratio=3:attack=5:release=110,aecho=0.9:0.3:22:0.05',
+  through_door:
+    // Alguien habla al otro lado de una puerta cerrada: sin agudos, cuerpo de madera, pasillo.
+    'highpass=f=110,lowpass=f=1300,equalizer=f=350:t=q:w=1:g=4,' +
+    'acompressor=threshold=-24dB:ratio=4:attack=4:release=90,aecho=0.8:0.5:60|130:0.3|0.15',
+  whisper_close:
+    // La misma voz, pero detrás de ti y demasiado cerca: presencia alta, un eco breve y frío.
+    'highpass=f=150,equalizer=f=5500:t=q:w=1.4:g=3,equalizer=f=250:t=q:w=1:g=-3,' +
+    'acompressor=threshold=-26dB:ratio=4:attack=3:release=70,aecho=0.85:0.5:90|210:0.22|0.1,tremolo=f=4:d=0.08',
 };
 
 /** Normaliza sonoridad (EBU R128 una pasada) y aplica cadena de efectos. */

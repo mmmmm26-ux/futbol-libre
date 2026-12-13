@@ -40,7 +40,9 @@ export const RemotionRoot: React.FC = () => (
       calculateMetadata={async ({ props }) => {
         const res = await fetch(staticFile(`generated/${props.episodeId}/timeline.json`));
         const timeline = (await res.json()) as Timeline;
-        return { props: { ...props, timeline } };
+        // Dura lo mismo que el episodio: renderStill pide el fotograma exacto de la portada
+        // (con 1 solo fotograma, las secuencias posteriores al inicio no se montaban).
+        return { props: { ...props, timeline }, durationInFrames: Math.max(1, Math.ceil(timeline.duration * timeline.fps)) };
       }}
     />
     <Composition id="RigTest" component={RigTest} durationInFrames={60} fps={30} width={2160} height={1300} />

@@ -537,3 +537,30 @@
 {"at":"2026-12-13T01:49:26.275Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
 {"at":"2026-12-13T01:49:26.278Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
 {"at":"2026-12-13T01:49:26.278Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve voz-tumba-ep01 publicacion\"."}
+{"at":"2026-12-13T02:40:56.359Z","stage":"cover","level":"info","msg":"▶ Portada"}
+{"at":"2026-12-13T02:40:59.010Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:59.010Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019427.50 MB"}
+{"at":"2026-12-13T02:40:59.010Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15015.37 MB"}
+{"at":"2026-12-13T02:40:59.010Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:59.010Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:59.152Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:59.152Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019364.62 MB"}
+{"at":"2026-12-13T02:40:59.152Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14949.79 MB"}
+{"at":"2026-12-13T02:40:59.152Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:59.152Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:59.301Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:59.301Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019420.77 MB"}
+{"at":"2026-12-13T02:40:59.301Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14937.71 MB"}
+{"at":"2026-12-13T02:40:59.301Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:59.301Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:59.408Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:59.408Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019354.23 MB"}
+{"at":"2026-12-13T02:40:59.408Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14899.09 MB"}
+{"at":"2026-12-13T02:40:59.408Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:59.408Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:41:00.387Z","stage":"cover","level":"info","msg":"✔ Portada: done"}
+{"at":"2026-12-13T02:41:00.394Z","stage":"packages","level":"info","msg":"▶ Paquetes de publicación"}
+{"at":"2026-12-13T02:41:00.398Z","stage":"packages","level":"warn","msg":"Textos en BORRADOR automático (copy.json): revísalos con las skills tiktok/facebook/instagram/youtube-strategist antes de aprobar."}
+{"at":"2026-12-13T02:41:00.398Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
+{"at":"2026-12-13T02:41:00.400Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
+{"at":"2026-12-13T02:41:00.400Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve voz-tumba-ep01 publicacion\"."}

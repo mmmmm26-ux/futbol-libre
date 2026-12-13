@@ -71,6 +71,8 @@ export interface ScriptShot {
   transitionIn?: string;
   transitionOut?: string;
   grade?: string;
+  /** Con grade "freeze": instante en que la imagen se congela (p. ej. "n9.end"). */
+  freezeAt?: TimeExpr;
   shake?: number;
   subtitles?: 'bottom' | 'top' | 'center' | 'none';
   overlays?: OverlayDef[];
@@ -126,7 +128,7 @@ export interface ScriptScene {
   /** Pausa tras la última línea (silencio) antes de cortar a la siguiente escena. */
   endPad?: number;
   /** Activa la pantalla de decisión del público durante toda la escena. */
-  choice?: { ctaLine?: string; ctaWord?: string; likeWord?: string };
+  choice?: { ctaLine?: string; ctaWord?: string; likeWord?: string; /** Texto del botón de like; false lo oculta. */ like?: string | false };
 }
 
 export interface ScriptDef {
@@ -369,6 +371,8 @@ export function compileScript(script: ScriptDef, series: SeriesDef): CompileResu
       tracks.get(actorId)!.push(item);
     }
     // golpes de acción dentro de la escena
+    const moved = new Set<string>();
+    const pendingPos = new Map<string, Pos>();
     for (const bt of sc.beats ?? []) {
       const at = sceneExpr(sc.id, bt.at, lineIds);
       if (bt.state) {
@@ -395,6 +399,8 @@ export function compileScript(script: ScriptDef, series: SeriesDef): CompileResu
           item.moveTo = pos;
           item.duration = bt.duration ?? 1.5;
           item.ease = 'inOut';
+          moved.add(bt.actor);
+          pendingPos.set(bt.actor, pos);
         }
       }
       tracks.get(bt.actor)!.push(item);
@@ -417,12 +423,21 @@ export function compileScript(script: ScriptDef, series: SeriesDef): CompileResu
       if (s.framing === 'set') {
         base = mod?.cameras?.[s.subject ?? ''];
         if (!base) warnings.push(`Escena ${sc.id}, plano ${i + 1}: encuadre "${s.subject}" no existe en ${setType} (${Object.keys(mod?.cameras ?? {}).join(', ')}).`);
-      } else if (s.subject && actorDef.has(s.subject)) {
-        const a = actorDef.get(s.subject)!;
-        if (a.set !== setId) warnings.push(`Escena ${sc.id}, plano ${i + 1}: "${s.subject}" está en el set ${a.set}, no en ${setId}.`);
-        const pos = actorPos.get(s.subject)!;
+      } else if (s.subject && actorDef.has(s.subject.split('@')[0])) {
+        // "actor@marca": encuadra al actor como si estuviera en esa marca (tras un desplazamiento dentro de la escena)
+        const [actorId, atMark] = s.subject.split('@');
+        const a = actorDef.get(actorId)!;
+        if (a.set !== setId) warnings.push(`Escena ${sc.id}, plano ${i + 1}: "${actorId}" está en el set ${a.set}, no en ${setId}.`);
+        let pos = actorPos.get(actorId)!;
+        if (atMark) {
+          const m = markOf(a.set, atMark);
+          if (m) pos = { ...pos, ...m };
+          else warnings.push(`Escena ${sc.id}, plano ${i + 1}: marca "${atMark}" no existe en ${a.set}.`);
+        }
         const depth = mod?.depthScale ? mod.depthScale(pos.y) : 1;
         base = frameActor(s.framing, pos, (a.scale ?? 1) * depth, a.character, pos.facing);
+        if (moved.has(actorId) && !atMark && i > 0)
+          warnings.push(`Escena ${sc.id}, plano ${i + 1}: "${actorId}" se desplaza en esta escena; usa "${actorId}@<marca>" para encuadrarlo donde está en ese momento.`);
       } else if (s.subject) {
         const m = markOf(setId, s.subject);
         if (m) base = frameActor(s.framing, m, 0.55, 'carter', 1);
@@ -440,6 +455,7 @@ export function compileScript(script: ScriptDef, series: SeriesDef): CompileResu
       if (s.transitionIn) shot.transitionIn = { type: s.transitionIn as never, duration: s.transitionIn === 'fade' ? 0.3 : 0.25 };
       if (s.transitionOut) shot.transitionOut = { type: s.transitionOut as never, duration: 0.25 };
       if (s.grade) shot.grade = s.grade;
+      if (s.freezeAt !== undefined) shot.freezeAt = sceneExpr(sc.id, s.freezeAt, lineIds);
       if (s.shake) shot.shake = [{ at: 0, intensity: s.shake, duration: 0.6 }];
       const subs = s.subtitles ?? sc.subtitles;
       if (subs) shot.subtitles = subs;
@@ -453,6 +469,7 @@ export function compileScript(script: ScriptDef, series: SeriesDef): CompileResu
             sinceTime: `${sc.id}.start+0.1`,
             ...(sc.choice.ctaWord && ctaLine ? { ctaTime: `${ctaLine}[${sc.choice.ctaWord}].start` } : {}),
             ...(sc.choice.likeWord && ctaLine ? { likeTime: `${ctaLine}[${sc.choice.likeWord}].start` } : {}),
+            ...(sc.choice.like === false ? { like: '' } : typeof sc.choice.like === 'string' ? { like: sc.choice.like } : {}),
           },
         });
         shot.subtitles = 'none';
@@ -460,6 +477,8 @@ export function compileScript(script: ScriptDef, series: SeriesDef): CompileResu
       if (overlays.length) shot.overlays = overlays;
       return shot;
     });
+    // la siguiente escena parte de donde quedó cada actor
+    for (const [id, pos] of pendingPos) actorPos.set(id, { ...actorPos.get(id)!, ...pos });
 
     const scene: SceneDef = { id: sc.id, title: `${sc.function} — ${sc.emotion}`, lines: sceneLines, shots };
     if (end !== undefined) scene.end = end;

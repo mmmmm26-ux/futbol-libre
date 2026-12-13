@@ -2,10 +2,11 @@ import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { ACTIONS } from '../characters/actions';
 import { Carter, Warren } from '../characters/Gentleman';
+import { Lucia, LuciaOtra } from '../characters/Modern';
 import { DEFAULT_FACE, DEFAULT_POSE, EXPRESSIONS, VISEMES, type Pose } from '../characters/rig';
 
-type Row = { who: 'C' | 'W'; act: string; expr: string; hold?: string; holdL?: string; t?: number };
-const rows: Row[] = [
+type Row = { who: 'C' | 'W' | 'L' | 'O'; act: string; expr: string; hold?: string; holdL?: string; t?: number };
+const NOIR_ROWS: Row[] = [
   { who: 'W', act: 'holdLantern', expr: 'grim', hold: 'lantern' },
   { who: 'W', act: 'warn', expr: 'grim', hold: 'lantern' },
   { who: 'W', act: 'pushSlab', expr: 'grim', t: 0.3 },
@@ -15,13 +16,25 @@ const rows: Row[] = [
   { who: 'C', act: 'shout', expr: 'shouting', hold: 'handset' },
   { who: 'C', act: 'handsetFrozen', expr: 'terrified', hold: 'handset' },
 ];
-export const RigTest: React.FC = () => {
+const MODERN_ROWS: Row[] = [
+  { who: 'L', act: 'idle', expr: 'tired' },
+  { who: 'L', act: 'walk', expr: 'worried', t: 0.3 },
+  { who: 'L', act: 'peephole', expr: 'suspicious', t: 0.8 },
+  { who: 'L', act: 'handOverMouth', expr: 'terrified', t: 0.5 },
+  { who: 'L', act: 'backAgainstDoor', expr: 'frozen', t: 0.5 },
+  { who: 'L', act: 'leanIn', expr: 'worried', t: 1 },
+  { who: 'L', act: 'hugSelf', expr: 'scared' },
+  { who: 'O', act: 'idle', expr: 'neutral' },
+];
+const WHO = { C: Carter, W: Warren, L: Lucia, O: LuciaOtra };
+export const RigTest: React.FC<{ set?: 'noir' | 'modern' }> = ({ set = 'modern' }) => {
+  const rows = set === 'noir' ? NOIR_ROWS : MODERN_ROWS;
   const frame = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: '#6d6a62' }}>
       <svg viewBox="0 0 2160 1300" width="100%" height="100%">
         {rows.map((p, i) => {
-          const C = p.who === 'C' ? Carter : Warren;
+          const C = WHO[p.who];
           const out = ACTIONS[p.act](p.t ?? 0.4, {});
           return (
             <g key={i} transform={`translate(${170 + i * 260},1240) scale(0.62)`}>

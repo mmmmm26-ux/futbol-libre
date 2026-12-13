@@ -30,6 +30,7 @@ Este repositorio contiene dos proyectos independientes:
 ```bash
 cd cartoon-studio
 npx tsc --noEmit
+npm test                                   # 9 pruebas sin red ni créditos
 npm run -s factory -- validate series/voz-tumba/episodes/ep01-la-voz-debajo-de-la-tumba.json
 FACTORY_OFFLINE=1 npm run -s factory -- estimate series/dona-tere/episodes/ep01-dos-de-queso.json   # debe dar 0 créditos
 ```

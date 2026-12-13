@@ -303,6 +303,53 @@ const IconSlab: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
+/** Puerta cerrada con luz por debajo y la sombra de dos pies. */
+const IconDoor: React.FC<{ t: number }> = ({ t }) => {
+  const knock = Math.max(0, Math.sin(t * 7)) > 0.92 ? 4 : 0;
+  return (
+    <g transform={`translate(${knock},0)`}>
+      <rect x={-80} y={-130} width={160} height={250} fill="#5a3b2c" stroke={INK} strokeWidth={8} />
+      <rect x={-56} y={-100} width={112} height={80} fill="#4b3024" stroke={INK} strokeWidth={5} />
+      <circle cx={0} cy={-50} r={9} fill="#f3e2a0" stroke={INK} strokeWidth={4} />
+      <circle cx={52} cy={20} r={12} fill="#c9b37a" stroke={INK} strokeWidth={5} />
+      <rect x={-80} y={120} width={160} height={14} fill="#f2cf7c" />
+      <rect x={-46} y={120} width={30} height={14} fill="#120d0a" />
+      <rect x={14} y={120} width={30} height={14} fill="#120d0a" />
+    </g>
+  );
+};
+
+/** Puerta entreabierta hacia la oscuridad, con dos ojos. */
+const IconRoom: React.FC<{ t: number }> = ({ t }) => {
+  const blink = Math.sin(t * 1.3) > 0.97 ? 0.15 : 1;
+  return (
+    <g>
+      <rect x={-80} y={-130} width={160} height={260} fill="#050507" stroke={INK} strokeWidth={8} />
+      <polygon points="-80,-130 -20,-112 -20,112 -80,130" fill="#4a4e5c" stroke={INK} strokeWidth={6} />
+      <ellipse cx={14} cy={-30} rx={11} ry={8 * blink} fill="#e8ecef" />
+      <ellipse cx={50} cy={-30} rx={11} ry={8 * blink} fill="#e8ecef" />
+    </g>
+  );
+};
+
+/** Icono animado de una opción de decisión. */
+const ChoiceIcon: React.FC<{ icon?: string; t: number }> = ({ icon, t }) => {
+  switch (icon) {
+    case 'tile':
+      return <IconTile t={t} />;
+    case 'stairs':
+      return <IconStairs t={t} />;
+    case 'slab':
+      return <IconSlab t={t} />;
+    case 'door':
+      return <IconDoor t={t} />;
+    case 'room':
+      return <IconRoom t={t} />;
+    default:
+      return <IconRun t={t} />;
+  }
+};
+
 /** Pulgar arriba (like). */
 const IconLike: React.FC = () => (
   <g>
@@ -371,7 +418,7 @@ const NoirChoice: React.FC<OverlayProps> = ({ t, o, decision, series }) => {
             <text x={-320} y={10} textAnchor="middle" fontFamily={font} fontWeight={700} fontSize={170} fill={red}>
               {opt.key}
             </text>
-            <g transform="translate(250,-10) scale(0.95)">{opt.icon === 'slab' ? <IconSlab t={t} /> : <IconStairs t={t} />}</g>
+            <g transform="translate(250,-10) scale(0.95)"><ChoiceIcon icon={opt.icon} t={t} /></g>
             <g fontFamily={font} fontWeight={700} style={{ textTransform: 'uppercase' }}>
               {opt.label.split('\n').map((ln, j, arr) => (
                 <text key={j} x={-200} y={-30 + j * 78 - (arr.length - 1) * 20} fontSize={70} fill="#111" letterSpacing={1}>
@@ -389,7 +436,7 @@ const NoirChoice: React.FC<OverlayProps> = ({ t, o, decision, series }) => {
           {decision.cta ?? 'ESCRIBE A o B'}
         </text>
       </g>
-      <g transform={`translate(540,1790) scale(${like * (1 + Math.max(0, Math.sin((lt - likeAt) * 6)) * 0.06 * clamp(lt - likeAt))})`}>
+      {o.props.like !== '' && <g transform={`translate(540,1790) scale(${like * (1 + Math.max(0, Math.sin((lt - likeAt) * 6)) * 0.06 * clamp(lt - likeAt))})`}>
         <rect x={-330} y={-58} width={660} height={116} rx={58} fill="#0c0c0c" stroke="#E9E1CF" strokeWidth={5} />
         <g transform="translate(-240,0) scale(0.75)">
           <IconLike />
@@ -397,13 +444,13 @@ const NoirChoice: React.FC<OverlayProps> = ({ t, o, decision, series }) => {
         <text x={40} y={22} textAnchor="middle" fontFamily={tw} fontSize={56} fill="#E9E1CF" letterSpacing={4}>
           {str(o, 'like', 'DEJA TU LIKE')}
         </text>
-      </g>
+      </g>}
     </svg>
   );
 };
 
 const Choice: React.FC<OverlayProps> = (props) => {
-  if (props.series.style?.look === 'noir1920') return <NoirChoice {...props} />;
+  if (props.series.style?.look === 'noir1920' || props.series.style?.look === 'cinematic') return <NoirChoice {...props} />;
   const { t, o, decision } = props;
   if (!decision) return null;
   const lt = t - o.start;
@@ -438,7 +485,7 @@ const Choice: React.FC<OverlayProps> = (props) => {
             <InkText x={-330} y={-58} size={110} fill="#FFFFFF" stroke={14} shadow={false}>
               {opt.key}
             </InkText>
-            <g transform="translate(220,-20) scale(1.05)">{opt.icon === 'tile' ? <IconTile t={t} /> : <IconRun t={t} />}</g>
+            <g transform="translate(220,-20) scale(1.05)"><ChoiceIcon icon={opt.icon} t={t} /></g>
             <g fontFamily={BODY_FONT} fontWeight={800}>
               {opt.label.split('\n').map((ln, j) => (
                 <text key={j} x={-400} y={70 + j * 70} fontSize={64} fill={INK}>

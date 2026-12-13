@@ -10,13 +10,15 @@ Resumen de lo que el estudio decidió y aprendió produciendo. El detalle operat
 
 ## 2. Identidad visual
 
-| | Doña Tere (`look: cartoon`) | Lovecraft / voz-tumba (`look: noir1920`) |
-|---|---|---|
-| Estilo | Cartoon salvadoreño cálido, de noche en un pueblo de Morazán | Horror noir de 1920 con estética de novela gráfica, colores desaturados, niebla, tramado de grabado y grano de película |
-| Personajes | Doña Tere (pupusera, delantal, trenza) | Randolph Carter (gabardina beige, fedora, corbata roja), Harley Warren (abrigo negro, bombín, anteojos, barba gris) |
-| Sets | `pupuseria_interior`, `village_night` | `swamp_cemetery`, `tomb_stairs` |
-| Tipografía | Luckiest Guy (títulos), Baloo (subtítulos) | Oswald (subtítulos), Special Elite (rótulos) |
-| Acento | Amarillo y rojo cálidos | Rojo `#E03A3A` para las palabras clave |
+| | Doña Tere (`look: cartoon`) | Lovecraft / voz-tumba (`look: noir1920`) | 3:17 / tres-diecisiete (`look: cinematic`) |
+|---|---|---|---|
+| Estilo | Cartoon salvadoreño cálido, de noche en un pueblo de Morazán | Horror noir de 1920 con estética de novela gráfica, colores desaturados, niebla, tramado de grabado y grano de película | Cartoon cinematográfico de terror psicológico: noche azul fría, fuentes de luz pequeñas y cálidas, color plano algo desaturado |
+| Personajes | Doña Tere (pupusera, delantal, trenza) | Randolph Carter (gabardina beige, fedora, corbata roja), Harley Warren (abrigo negro, bombín, anteojos, barba gris) | Lucía y su doble (`makeModernPerson`, reutilizable para cualquier personaje actual) |
+| Sets | `pupuseria_interior`, `village_night` | `swamp_cemetery`, `tomb_stairs` | `apartment_night`, `peephole_view` |
+| Tipografía | Luckiest Guy (títulos), Baloo (subtítulos) | Oswald (subtítulos), Special Elite (rótulos) | Oswald (subtítulos), Special Elite (notas manuscritas) |
+| Acento | Amarillo y rojo cálidos | Rojo `#E03A3A` para las palabras clave | Rojo `#E8433A` (reloj y palabras clave) |
+
+Cada serie tiene su biblia en `series/<serie>/biblia.md` (hoy: tres-diecisiete).
 
 Reglas comunes:
 
@@ -36,6 +38,8 @@ Reglas comunes:
 | voz-tumba | Narrador y Carter | «Leon – Cinema & Thriller», `eleven_v3`, tempo 1,1 y 1,05 | `noir_narrator` |
 | voz-tumba | Warren | «Ivan», `eleven_v3`, tempo 1,1 | `room`; por línea, `field_phone` cuando habla por el auricular |
 | voz-tumba | La voz de la tumba | «God», `eleven_v3` | `tomb_voice` (una octava abajo y eco) |
+| tres-diecisiete | Narradora | «Nicole – Neutral Spanish, Narrative» (voice library), `eleven_v3`, tempo 1,05 | `intimate_narrator` |
+| tres-diecisiete | Lucía y su doble | «Amelia – Mellow, Natural» (voice library), `eleven_v3`: **la misma voz** para ambas | `room` (Lucía), `through_door` (la de afuera), `whisper_close` (la de adentro) |
 
 Los `voiceId` exactos están en `series/<serie>/series.json`.
 
@@ -78,8 +82,10 @@ Cifras verificadas en `docs/research`. Lo que esté marcado **NO VERIFICADO** se
 
 - Para ver costos sin gastar, usa `factory estimate`, `storyboard` y `preview`; el animatic va a 540×960.
 - El audio se cachea por hash y se reutiliza entre episodios con el mismo prompt y duración. Para que un efecto o una música salgan gratis, copia el prompt de una biblioteca.
-- Referencia de ElevenLabs:
+- Tarifas de `config/pricing.json` (cota superior, para aprobar presupuestos):
   - TTS: 1 crédito por carácter (v3 y multilingual), 0,5 (flash y turbo).
   - Efectos: 40 créditos por segundo.
   - Música: unos 15 créditos por segundo.
-- Un episodio de 60 s cuesta unos 4000–6000 créditos sin caché.
+- **Consumo real observado** (cabecera `character-cost`, piloto tres-diecisiete-ep01): v3 ≈ 0,4 créditos por carácter; efectos ≈ 10 créditos por segundo. La música no informa su costo.
+- **Costo por video de 60 s** (piloto real): voces 300 + efectos 295 + música ~800 (estimada) ≈ **1400 créditos** ≈ 0,25 USD en el plan Creator (22 USD / 121 000 créditos) o 0,28 USD en Starter. La cota superior era ~2950. Los episodios siguientes de una serie bajan a ~1000 créditos al reutilizar ambientes, golpes y música.
+- Render: local, sin costo de API (~15 min para 64 s a 1080×1920 en este contenedor).

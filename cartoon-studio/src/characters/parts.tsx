@@ -150,7 +150,9 @@ export const Eye: React.FC<{
   skin: string;
   iris: string;
   side: 1 | -1;
-}> = ({ id, cx, cy, rx, ry, lid, lower, px, py, pupilScale, skin, iris, side }) => {
+  /** false = sin brillo en la pupila (mirada muerta, variante inquietante). */
+  glint?: boolean;
+}> = ({ id, cx, cy, rx, ry, lid, lower, px, py, pupilScale, skin, iris, side, glint = true }) => {
   const big = Math.max(0, lid - 1);
   const ryE = ry * (1 + big * 0.55);
   const rxE = rx * (1 + big * 0.25);
@@ -172,7 +174,7 @@ export const Eye: React.FC<{
       <g clipPath={`url(#eye-${id})`}>
         <circle cx={pX} cy={pY} r={20 * ps + 3} fill={iris} stroke={INK} strokeWidth={3} />
         <circle cx={pX} cy={pY} r={10 * ps + 1} fill={INK} />
-        <circle cx={pX - 6 * ps - 2} cy={pY - 7 * ps - 2} r={5 * Math.max(0.6, ps)} fill="#fff" />
+        {glint && <circle cx={pX - 6 * ps - 2} cy={pY - 7 * ps - 2} r={5 * Math.max(0.6, ps)} fill="#fff" />}
         {/* párpado superior */}
         <rect x={cx - rxE - 4} y={cy - ryE - 30} width={rxE * 2 + 8} height={Math.max(0, lidY - (cy - ryE - 30))} fill={skin} />
         <path d={`M ${cx - rxE - 4},${lidY + 2} Q ${cx},${lidY - 8} ${cx + rxE + 4},${lidY + 2}`} fill="none" stroke={INK} strokeWidth={7} />

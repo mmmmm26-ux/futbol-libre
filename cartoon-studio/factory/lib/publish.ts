@@ -40,7 +40,7 @@ export async function renderCover(st: ProductionState, episodeFile: string): Pro
   const serveUrl = await bundle({ entryPoint: path.join(ROOT, 'src/index.ts') });
   const inputProps = { episodeId: p.episode.id, timeline: null, frame: Math.round(at * tl.fps), text, kicker: tl.series.title };
   const comp = await selectComposition({ serveUrl, id: 'Cover', inputProps, browserExecutable: browserExecutable() });
-  await renderStill({ composition: comp, serveUrl, frame: 0, output: png, inputProps: comp.props, browserExecutable: browserExecutable() });
+  await renderStill({ composition: comp, serveUrl, frame: Math.min(comp.durationInFrames - 1, inputProps.frame), output: png, inputProps: comp.props, browserExecutable: browserExecutable() });
   const { ffmpeg } = await import('../../pipeline/lib/ffmpeg');
   const cover = path.join(dir, 'cover.jpg');
   ffmpeg(['-i', png, '-q:v', '2', cover]);

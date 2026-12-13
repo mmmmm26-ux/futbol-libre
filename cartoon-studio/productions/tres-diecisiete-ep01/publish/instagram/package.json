@@ -1,0 +1,34 @@
+{
+  "platform": "instagram",
+  "production": "tres-diecisiete-ep01",
+  "episode": "tres-diecisiete-ep01",
+  "channel": "el-publico-decide",
+  "video": "productions/tres-diecisiete-ep01/work/master.mp4",
+  "durationSeconds": 64.45,
+  "cover": "productions/tres-diecisiete-ep01/publish/cover.jpg",
+  "schedule": {
+    "suggested": "19:00–21:00 (hora local del público)",
+    "timezone": "America/El_Salvador",
+    "basis": "hipotesis_sin_datos",
+    "note": "Hipótesis sin datos propios para instagram: franja nocturna, cuando el público objetivo suele tener tiempo libre. Sustitúyela por el horario que muestren las estadísticas del canal."
+  },
+  "draft": false,
+  "aiDisclosure": "Animación 2D con voces sintéticas (ElevenLabs).",
+  "caption": "A las 3:17 alguien tocó la puerta de Lucía. Por la mirilla vio su propia cara… y no parpadeaba. 👁️\n\nUna de las dos es Lucía. La otra lleva días viviendo en su casa.\n\n¿Qué harías tú? A: abrir la puerta · B: entrar al cuarto. Guárdalo para ver qué pasa en el capítulo 2.",
+  "hashtags": [
+    "#terrorpsicologico",
+    "#historiasdeterror",
+    "#misterio",
+    "#animacion2d",
+    "#3am"
+  ],
+  "keywords": [
+    "terror psicológico",
+    "historia de terror animada",
+    "doble",
+    "mirilla",
+    "3:17"
+  ],
+  "shareSaveStrategy": "Pedir que lo envíen a quien vive solo (motivo natural para compartir) y que lo guarden para el capítulo 2; portada de la grilla con la cara en la mirilla y el título corto.",
+  "gridCover": "productions/tres-diecisiete-ep01/publish/cover-grid-3x4.jpg"
+}

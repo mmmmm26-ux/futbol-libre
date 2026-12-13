@@ -1,0 +1,24 @@
+{
+  "id": "tres-diecisiete-ep01",
+  "title": "3:17 — La mirilla",
+  "topic": "Terror psicológico: el doble (doppelgänger) en un apartamento de madrugada",
+  "contentType": "ficcion_original",
+  "channel": "el-publico-decide",
+  "series": "tres-diecisiete",
+  "audience": "Jóvenes adultos hispanohablantes (18–34) que consumen terror y misterio en formato corto y disfrutan participar en historias.",
+  "narrativePotential": { "score": 4, "why": "Premisa de una línea (ver a una misma por la mirilla) con brecha de información inmediata, escalada clara y una revelación que reencuadra todo." },
+  "interactionPotential": { "score": 5, "why": "El dilema A/B es simétrico y no tiene respuesta obvia: abrir a la de afuera o enfrentar a la de adentro; ambas opciones abren un capítulo 2 distinto." },
+  "productionDifficulty": { "score": 3, "why": "Requiere un personaje y dos sets nuevos; quedan como recursos reutilizables para toda la serie." },
+  "estimatedCredits": 2600,
+  "sources": [],
+  "copyrightRisks": "Ficción original. El doble es un motivo folclórico y literario genérico (no protegido); no se copia ninguna obra concreta. Voces, efectos y música generados con ElevenLabs: el uso comercial requiere plan de pago activo.",
+  "seriesPotential": { "score": 5, "why": "Antología: cada episodio ocurre a las 3:17 con un protagonista distinto o continúa la historia según el voto." },
+  "factVsFiction": "Todo es ficción original. No se presenta como hecho real ni se atribuye a fuentes.",
+  "status": "selected",
+  "hookIdeas": [
+    "A las tres y diecisiete, alguien tocó la puerta de Lucía.",
+    "Por la mirilla, Lucía vio a alguien tocando su puerta. Era ella misma.",
+    "La nota tenía su letra. Y ella no la había escrito."
+  ],
+  "notes": "Piloto para validar el producto final antes de publicar. Sin datos de rendimiento todavía."
+}

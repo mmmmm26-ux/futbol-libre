@@ -2,23 +2,30 @@
 import type React from 'react';
 import { DonaTere, type CharacterRenderProps } from '../characters/DonaTere';
 import { Carter, Warren } from '../characters/Gentleman';
+import { Lucia, LuciaOtra } from '../characters/Modern';
 import type { SetModule } from '../sets/common';
 import { PupuseriaInterior } from '../sets/PupuseriaInterior';
 import { VillageNight } from '../sets/VillageNight';
 import { SwampCemetery } from '../sets/SwampCemetery';
 import { TombStairs } from '../sets/TombStairs';
+import { ApartmentNight } from '../sets/ApartmentNight';
+import { PeepholeView } from '../sets/PeepholeView';
 
 export const SETS: Record<string, SetModule> = {
   [PupuseriaInterior.id]: PupuseriaInterior,
   [VillageNight.id]: VillageNight,
   [SwampCemetery.id]: SwampCemetery,
   [TombStairs.id]: TombStairs,
+  [ApartmentNight.id]: ApartmentNight,
+  [PeepholeView.id]: PeepholeView,
 };
 
 export const CHARACTERS: Record<string, React.FC<CharacterRenderProps>> = {
   dona_tere: DonaTere,
   carter: Carter,
   warren: Warren,
+  lucia: Lucia,
+  lucia_otra: LuciaOtra,
 };
 
 /** Metadatos de personajes para encuadres automáticos y para la biblioteca. */
@@ -53,5 +60,19 @@ export const CHARACTER_META: Record<string, CharacterMeta> = {
     headY: -1068,
     height: 1330,
     series: ['voz-tumba'],
+  },
+  lucia: {
+    name: 'Lucía',
+    description: 'Veinteañera que vive sola: pelo largo negro, suéter mostaza de dormir, pantuflas. Rig moderno (makeModernPerson).',
+    headY: -1066,
+    height: 1240,
+    series: ['tres-diecisiete'],
+  },
+  lucia_otra: {
+    name: 'La otra Lucía',
+    description: 'Doble de Lucía: misma ropa y cara, sin brillo en los ojos, pupilas mínimas, piel apagada, sonrisa fija y no parpadea.',
+    headY: -1066,
+    height: 1240,
+    series: ['tres-diecisiete'],
   },
 };

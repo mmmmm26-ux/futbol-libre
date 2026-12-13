@@ -1,0 +1,988 @@
+{
+  "id": "tres-diecisiete-ep01",
+  "series": "tres-diecisiete",
+  "number": 1,
+  "workingTitle": "La mirilla",
+  "contentType": "ficcion_original",
+  "targetDuration": 60,
+  "logline": "A las 3:17, Lucía mira por la mirilla y se ve a sí misma pidiéndole que abra; dentro de su casa, otra voz idéntica le pide que no lo haga.",
+  "structure": {
+    "hook": "Alguien toca la puerta de Lucía a las 3:17 de la madrugada.",
+    "premise": "Una mujer que vive sola descubre que existe otra exactamente igual a ella.",
+    "context": "Apartamento de un cuarto piso, lluvia, nadie sube a esa hora.",
+    "conflict": "La que toca tiene su voz y su cara, y le pide que abra.",
+    "development": "Por la mirilla ve su propio rostro, que no parpadea; en la refrigeradora hay una nota con su letra: «No le abras. Ya está adentro».",
+    "escalation": "Los golpes se detienen; silencio; la puerta del dormitorio se abre sola.",
+    "climax": "Desde el dormitorio, su propia voz susurra «No le abras»; desde afuera, la otra suplica «¡Está contigo!».",
+    "reveal": "Una de las dos es Lucía. La otra lleva días viviendo en su casa.",
+    "resolution": "Lucía queda en medio, sin saber cuál es real; la imagen se congela.",
+    "cta": "¿Qué harías tú? Escribe A o B: lo que elijas decide el próximo capítulo.",
+    "continuation": "El capítulo 2 sigue la opción más votada: abrir la puerta o entrar al cuarto."
+  },
+  "hookVariants": [
+    {
+      "id": "h_hora",
+      "technique": "hora concreta + transgresión de lo cotidiano",
+      "text": "A las tres y diecisiete, alguien tocó la puerta de Lucía."
+    },
+    {
+      "id": "h_yo",
+      "technique": "imposibilidad visual (brecha de información)",
+      "text": "Por la mirilla, Lucía vio a alguien tocando su puerta. Era ella misma."
+    },
+    {
+      "id": "h_nota",
+      "technique": "objeto inquietante en primer plano",
+      "text": "La nota tenía su letra. Y ella no la había escrito."
+    }
+  ],
+  "sets": [
+    {
+      "id": "casa",
+      "type": "apartment_night",
+      "state": {
+        "lights": 0,
+        "lamp": 0.55,
+        "clock": "3:17",
+        "doorGap": 1,
+        "feet": 0,
+        "chain": 1,
+        "bedroom": 0.08,
+        "eyes": 0,
+        "note": 1,
+        "rain": 1
+      }
+    },
+    {
+      "id": "mirilla",
+      "type": "peephole_view",
+      "state": {
+        "light": 1,
+        "flicker": 0,
+        "blackout": 0,
+        "breath": 0
+      }
+    }
+  ],
+  "actors": [
+    {
+      "id": "lucia",
+      "character": "lucia",
+      "set": "casa",
+      "mark": "sofa",
+      "scale": 0.8,
+      "facing": -1,
+      "z": 30
+    },
+    {
+      "id": "otra",
+      "character": "lucia_otra",
+      "set": "mirilla",
+      "mark": "fondo",
+      "scale": 1,
+      "facing": 1,
+      "z": 40
+    }
+  ],
+  "sfx": {
+    "lluvia": {
+      "prompt": "Steady night rain against an apartment window, muffled city far away, indoor",
+      "duration": 8
+    },
+    "refri": {
+      "prompt": "Quiet refrigerator electrical hum in a dark silent apartment at night",
+      "duration": 6
+    },
+    "toques": {
+      "prompt": "Three slow firm knocks on a wooden apartment door, indoors, close",
+      "duration": 2.5
+    },
+    "golpes": {
+      "prompt": "Frantic loud pounding with fists on a wooden apartment door, panicked",
+      "duration": 3
+    },
+    "pantuflas": {
+      "prompt": "Soft slow footsteps of slippers on a wooden floor",
+      "duration": 2
+    },
+    "fluorescente": {
+      "prompt": "Flickering fluorescent tube light buzzing and clicking in an empty building hallway",
+      "duration": 4
+    },
+    "puerta_cuarto": {
+      "prompt": "Slow long creak of a wooden bedroom door opening by itself in silence",
+      "duration": 3
+    },
+    "jadeo": {
+      "prompt": "Young woman gasping sharply in fear, close to the microphone",
+      "duration": 1
+    },
+    "latido": {
+      "prompt": "Slow heavy heartbeat thumping, horror tension",
+      "duration": 8
+    },
+    "impacto": {
+      "prompt": "Horror jump scare stinger: deep impact boom with screeching dissonant strings",
+      "duration": 2.5
+    },
+    "golpe": {
+      "prompt": "Dark cinematic boom hit with long reverb tail",
+      "duration": 2.5
+    },
+    "whoosh": {
+      "prompt": "Dark fast cinematic whoosh transition",
+      "duration": 1
+    }
+  },
+  "music": [
+    {
+      "id": "m1_insomnio",
+      "prompt": "Minimal psychological horror underscore: a lonely detuned piano note repeating, soft sub bass pulse, faint rain-like texture, cold and intimate, slowly building unease, instrumental",
+      "from": "s1.start",
+      "to": "s4.end",
+      "volume": 0.32,
+      "fadeIn": 1.5,
+      "fadeOut": 0.4
+    },
+    {
+      "id": "m2_doble",
+      "prompt": "Psychological horror climax: rising dissonant strings, pounding low heartbeat percussion, unsettling reversed whispers texture, then a suspended cliffhanger drone with a ticking clock, instrumental",
+      "from": "s6.start",
+      "to": "s8.end",
+      "volume": 0.34,
+      "fadeIn": 0.3,
+      "fadeOut": 1.2
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "function": "gancho",
+      "emotion": "inquietud súbita",
+      "set": "casa",
+      "lighting": "noche azul fría; brillo rojo del reloj; rendija cálida bajo la puerta",
+      "lines": [
+        {
+          "id": "n1",
+          "speaker": "narrador",
+          "text": "A las tres y diecisiete, alguien tocó la puerta de Lucía.",
+          "tts": "[whispers] A las tres y diecisiete... alguien tocó la puerta de Lucía.",
+          "emphasis": [
+            "diecisiete",
+            "tocó",
+            "Lucía"
+          ],
+          "gap": 0.5
+        }
+      ],
+      "blocking": {
+        "lucia": {
+          "mark": "sofa",
+          "action": "hugSelf",
+          "expression": "tired",
+          "facing": -1
+        }
+      },
+      "beats": [
+        {
+          "at": "n1[alguien].start",
+          "state": {
+            "feet": 1,
+            "blend": 0.4
+          }
+        },
+        {
+          "at": "n1[tocó].start",
+          "state": {
+            "knock": true
+          }
+        },
+        {
+          "at": "n1[tocó].start+0.45",
+          "state": {
+            "knock": true
+          }
+        },
+        {
+          "at": "n1[tocó].start+0.9",
+          "state": {
+            "knock": true
+          }
+        },
+        {
+          "at": "n1[Lucía].start",
+          "actor": "lucia",
+          "action": "startle",
+          "expression": "scared",
+          "look": "puerta"
+        }
+      ],
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "reloj",
+          "move": "pushIn"
+        },
+        {
+          "at": "n1[alguien]",
+          "framing": "set",
+          "subject": "rendija",
+          "move": "pushIn"
+        },
+        {
+          "at": "n1[tocó]",
+          "framing": "set",
+          "subject": "puerta",
+          "move": "pushInFast",
+          "shake": 0.6
+        },
+        {
+          "at": "n1[Lucía]",
+          "framing": "medium",
+          "subject": "lucia",
+          "move": "pushIn",
+          "transitionIn": "whip"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "lluvia",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.35,
+          "fadeIn": 0.5
+        },
+        {
+          "sound": "toques",
+          "at": "n1[tocó].start",
+          "volume": 0.9
+        },
+        {
+          "sound": "jadeo",
+          "at": "n1[Lucía].start+0.1",
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "function": "contexto",
+      "emotion": "soledad, alerta",
+      "set": "casa",
+      "lighting": "lámpara cálida que no alcanza la puerta",
+      "lines": [
+        {
+          "id": "n2",
+          "speaker": "narrador",
+          "text": "Vivía sola, en un cuarto piso. Nadie subía a esa hora.",
+          "tts": "Vivía sola... en un cuarto piso. Nadie subía a esa hora.",
+          "emphasis": [
+            "sola",
+            "Nadie"
+          ],
+          "gap": 0.2
+        },
+        {
+          "id": "l1",
+          "speaker": "lucia",
+          "text": "¿Quién es?",
+          "tts": "[whispers, scared] ¿Quién es?",
+          "gap": 0.3
+        }
+      ],
+      "blocking": {
+        "lucia": {
+          "mark": "sofa",
+          "action": "walk",
+          "params": {
+            "speed": 0.6
+          },
+          "expression": "worried",
+          "facing": -1,
+          "look": "puerta"
+        }
+      },
+      "beats": [
+        {
+          "at": 0.1,
+          "actor": "lucia",
+          "moveTo": "puerta",
+          "duration": 2.6
+        },
+        {
+          "at": 2.75,
+          "actor": "lucia",
+          "action": "idle",
+          "expression": "scared"
+        }
+      ],
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "general",
+          "move": "drift",
+          "transitionIn": "fade"
+        },
+        {
+          "at": "n2[Nadie]",
+          "framing": "set",
+          "subject": "puerta",
+          "move": "pushIn"
+        },
+        {
+          "at": "l1",
+          "framing": "closeup",
+          "subject": "lucia@puerta",
+          "move": "static"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "lluvia",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.3
+        },
+        {
+          "sound": "pantuflas",
+          "at": 0.2,
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "function": "conflicto",
+      "emotion": "escalofrío",
+      "set": "casa",
+      "lighting": "rendija de luz con dos sombras de pies",
+      "lines": [
+        {
+          "id": "o1",
+          "speaker": "otra",
+          "text": "Soy yo, Lucía. Ábreme.",
+          "tts": "[softly, sweetly] Soy yo, Lucía... Ábreme.",
+          "gap": 0.6
+        },
+        {
+          "id": "n3",
+          "speaker": "narrador",
+          "text": "Era su propia voz.",
+          "tts": "[whispers] Era su propia voz.",
+          "emphasis": [
+            "propia",
+            "voz"
+          ],
+          "gap": 0.35
+        }
+      ],
+      "blocking": {
+        "lucia": {
+          "mark": "puerta",
+          "action": "frozen",
+          "expression": "frozen",
+          "facing": -1,
+          "look": "puerta"
+        }
+      },
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "rendija",
+          "move": "pushIn"
+        },
+        {
+          "at": "o1[Ábreme]",
+          "framing": "medium",
+          "subject": "lucia",
+          "move": "pushIn",
+          "dutch": -3
+        },
+        {
+          "at": "n3",
+          "framing": "extreme",
+          "subject": "lucia",
+          "move": "pushInFast",
+          "grade": "cold"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "refri",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.3
+        },
+        {
+          "sound": "latido",
+          "at": "n3.start",
+          "volume": 0.5,
+          "fadeIn": 0.3
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "function": "desarrollo",
+      "emotion": "terror contenido",
+      "set": "mirilla",
+      "lighting": "fluorescente verdoso que parpadea",
+      "lines": [
+        {
+          "id": "n4",
+          "speaker": "narrador",
+          "text": "Por la mirilla, el pasillo parecía vacío.",
+          "tts": "Por la mirilla... el pasillo parecía vacío.",
+          "emphasis": [
+            "mirilla",
+            "vacío"
+          ],
+          "gap": 0.9
+        },
+        {
+          "id": "n5",
+          "speaker": "narrador",
+          "text": "Hasta que la luz parpadeó.",
+          "tts": "[whispers] Hasta que la luz... parpadeó.",
+          "emphasis": [
+            "parpadeó"
+          ],
+          "gap": 0.2
+        },
+        {
+          "id": "o2",
+          "speaker": "otra",
+          "text": "¿Por qué no me abres?",
+          "tts": "[whispers, smiling] ¿Por qué no me abres?",
+          "gap": 0.5
+        }
+      ],
+      "blocking": {
+        "lucia": {
+          "mark": "contraPuerta",
+          "action": "peephole",
+          "expression": "suspicious",
+          "facing": -1
+        },
+        "otra": {
+          "offstage": true,
+          "action": "idle",
+          "expression": "neutral"
+        }
+      },
+      "beats": [
+        {
+          "at": "n5.start",
+          "set": "mirilla",
+          "state": {
+            "flicker": 1
+          }
+        },
+        {
+          "at": "n5[parpadeó].start+0.2",
+          "set": "mirilla",
+          "state": {
+            "blackout": 1
+          }
+        },
+        {
+          "at": "n5[parpadeó].start+0.3",
+          "actor": "otra",
+          "moveTo": "cerca",
+          "duration": 0.02,
+          "look": "camera"
+        },
+        {
+          "at": "n5.end+0.12",
+          "set": "mirilla",
+          "state": {
+            "blackout": 0,
+            "flicker": 0.25,
+            "breath": 1
+          }
+        }
+      ],
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "mirilla",
+          "set": "casa",
+          "move": "pushInFast",
+          "transitionIn": "iris"
+        },
+        {
+          "at": "n4[pasillo]",
+          "framing": "set",
+          "subject": "mirilla",
+          "move": "drift",
+          "transitionIn": "fade"
+        },
+        {
+          "at": "n5.end+0.1",
+          "framing": "set",
+          "subject": "mirilla",
+          "move": "pushInFast",
+          "shake": 0.5
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "fluorescente",
+          "at": 0.3,
+          "until": "n5.end",
+          "loop": true,
+          "volume": 0.5
+        },
+        {
+          "sound": "impacto",
+          "at": "n5.end+0.1",
+          "volume": 0.95
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "function": "escalada",
+      "emotion": "horror de reconocerse",
+      "set": "mirilla",
+      "lighting": "pasillo verdoso; su cara pegada al lente",
+      "lines": [
+        {
+          "id": "n6",
+          "speaker": "narrador",
+          "text": "Tenía su cara. Su pijama. Su sonrisa… pero no parpadeaba.",
+          "tts": "Tenía su cara. Su pijama. Su sonrisa... [whispers] pero no parpadeaba.",
+          "emphasis": [
+            "cara",
+            "sonrisa",
+            "parpadeaba"
+          ],
+          "gap": 0.2
+        }
+      ],
+      "blocking": {
+        "otra": {
+          "mark": "cerca",
+          "action": "idle",
+          "expression": "neutral",
+          "look": "camera"
+        },
+        "lucia": {
+          "mark": "puerta",
+          "action": "handOverMouth",
+          "expression": "terrified",
+          "facing": -1
+        }
+      },
+      "beats": [
+        {
+          "at": "n6[sonrisa].start",
+          "actor": "lucia",
+          "action": "backstep",
+          "params": {
+            "speed": 0.5
+          },
+          "moveTo": "centro",
+          "duration": 2.4
+        }
+      ],
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "cerca",
+          "move": "pushIn"
+        },
+        {
+          "at": "n6[pijama]",
+          "framing": "closeup",
+          "subject": "lucia@puerta",
+          "set": "casa",
+          "move": "pushInFast",
+          "dutch": 4
+        },
+        {
+          "at": "n6[sonrisa]",
+          "framing": "set",
+          "subject": "cerca",
+          "move": "pushIn",
+          "grade": "eerie"
+        },
+        {
+          "at": "n6[pero]",
+          "framing": "set",
+          "subject": "general",
+          "set": "casa",
+          "move": "pullOut"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "latido",
+          "at": 0,
+          "volume": 0.55
+        },
+        {
+          "sound": "whoosh",
+          "at": "n6[pijama].start-0.1",
+          "volume": 0.5
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "function": "desarrollo (misterio)",
+      "emotion": "extrañeza, duda de sí misma",
+      "set": "casa",
+      "lighting": "luz fría de la ventana sobre la refrigeradora",
+      "lines": [
+        {
+          "id": "n7",
+          "speaker": "narrador",
+          "text": "Entonces vio la nota en la refrigeradora. Era su letra.",
+          "tts": "Entonces vio la nota en la refrigeradora... Era su letra.",
+          "emphasis": [
+            "nota",
+            "letra"
+          ],
+          "gap": 0.3
+        },
+        {
+          "id": "l2",
+          "speaker": "lucia",
+          "text": "Yo no escribí esto…",
+          "tts": "[whispers, trembling] Yo no escribí esto...",
+          "gap": 0.5
+        }
+      ],
+      "blocking": {
+        "lucia": {
+          "mark": "centro",
+          "action": "walk",
+          "params": {
+            "speed": 0.6
+          },
+          "expression": "worried",
+          "facing": 1,
+          "look": "refri"
+        }
+      },
+      "beats": [
+        {
+          "at": 0.1,
+          "actor": "lucia",
+          "moveTo": "refri",
+          "duration": 2.2
+        },
+        {
+          "at": 2.35,
+          "actor": "lucia",
+          "action": "leanIn",
+          "expression": "scared",
+          "look": "refri"
+        }
+      ],
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "refri",
+          "move": "drift"
+        },
+        {
+          "at": "n7[nota]",
+          "framing": "set",
+          "subject": "nota",
+          "move": "pushIn"
+        },
+        {
+          "at": "l2",
+          "framing": "closeup",
+          "subject": "lucia@refri",
+          "move": "pushIn"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "refri",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.35
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "function": "clímax",
+      "emotion": "pánico entre dos voces",
+      "set": "casa",
+      "lighting": "silencio total; luego oscuridad del dormitorio",
+      "lines": [
+        {
+          "id": "o3",
+          "speaker": "otra",
+          "text": "No le abras.",
+          "tts": "[whispers] No le abras.",
+          "fx": "whisper_close",
+          "gap": 2.4
+        },
+        {
+          "id": "o4",
+          "speaker": "otra",
+          "text": "¡Lucía, ábreme! ¡Está contigo!",
+          "tts": "[desperate, shouting] ¡Lucía, ábreme! ¡Está contigo!",
+          "emphasis": [
+            "contigo"
+          ],
+          "gap": 0.35
+        }
+      ],
+      "blocking": {
+        "lucia": {
+          "mark": "refri",
+          "action": "frozen",
+          "expression": "frozen",
+          "facing": -1,
+          "look": "dormitorio"
+        }
+      },
+      "beats": [
+        {
+          "at": 0.2,
+          "state": {
+            "bedroom": 0.55,
+            "blend": 2.2
+          }
+        },
+        {
+          "at": "o3.start-0.3",
+          "state": {
+            "eyes": 1,
+            "blend": 0.4
+          }
+        },
+        {
+          "at": "o4.start",
+          "state": {
+            "knock": true
+          }
+        },
+        {
+          "at": "o4.start+0.3",
+          "state": {
+            "knock": true
+          }
+        },
+        {
+          "at": "o4.start+0.6",
+          "state": {
+            "knock": true
+          }
+        },
+        {
+          "at": "o4.start+0.9",
+          "state": {
+            "knock": true
+          }
+        },
+        {
+          "at": "o4.start",
+          "actor": "lucia",
+          "action": "flinch",
+          "expression": "terrified",
+          "look": "puerta"
+        }
+      ],
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "dormitorio",
+          "move": "pushIn",
+          "transitionIn": "fade"
+        },
+        {
+          "at": "o3.start-0.3",
+          "framing": "set",
+          "subject": "ojos",
+          "move": "pushIn"
+        },
+        {
+          "at": "o4",
+          "framing": "set",
+          "subject": "puerta",
+          "move": "pushInFast",
+          "shake": 0.8
+        },
+        {
+          "at": "o4[Está]",
+          "framing": "closeup",
+          "subject": "lucia",
+          "move": "static",
+          "dutch": -5
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "puerta_cuarto",
+          "at": 0.3,
+          "volume": 0.8
+        },
+        {
+          "sound": "golpes",
+          "at": "o4.start",
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "function": "revelación",
+      "emotion": "vértigo",
+      "set": "casa",
+      "lighting": "Lucía en el centro, entre la puerta y el dormitorio",
+      "lines": [
+        {
+          "id": "n8",
+          "speaker": "narrador",
+          "text": "Una de las dos es Lucía.",
+          "tts": "Una de las dos... es Lucía.",
+          "emphasis": [
+            "dos"
+          ],
+          "gap": 0.3
+        },
+        {
+          "id": "n9",
+          "speaker": "narrador",
+          "text": "La otra lleva días viviendo en su casa.",
+          "tts": "[whispers] La otra... lleva días viviendo en su casa.",
+          "emphasis": [
+            "días",
+            "casa"
+          ],
+          "gap": 0.35
+        }
+      ],
+      "endPad": 0.6,
+      "blocking": {
+        "lucia": {
+          "mark": "centro",
+          "action": "hugSelf",
+          "expression": "terrified",
+          "facing": 1,
+          "look": "puerta"
+        }
+      },
+      "beats": [
+        {
+          "at": "n9.start",
+          "actor": "lucia",
+          "look": "dormitorio"
+        }
+      ],
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "general",
+          "move": "pushIn",
+          "transitionIn": "flash"
+        },
+        {
+          "at": "n9",
+          "framing": "set",
+          "subject": "ojos",
+          "move": "pushInFast"
+        },
+        {
+          "at": "n9[casa]",
+          "framing": "closeup",
+          "subject": "lucia",
+          "move": "static",
+          "grade": "freeze",
+          "freezeAt": "n9.end"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "golpe",
+          "at": "n9[casa].start",
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "function": "decisión (CTA contextual)",
+      "emotion": "participación",
+      "set": "casa",
+      "lighting": "imagen congelada y oscurecida",
+      "lines": [
+        {
+          "id": "cta",
+          "speaker": "narrador",
+          "text": "¿Qué harías tú? Escribe A o B. Lo que elijas decide el próximo capítulo.",
+          "tts": "¿Qué harías tú? Escribe A o B. Lo que elijas... decide el próximo capítulo.",
+          "emphasis": [
+            "A",
+            "B"
+          ],
+          "gap": 0.6
+        }
+      ],
+      "endPad": 1.0,
+      "choice": {
+        "ctaLine": "cta",
+        "ctaWord": "Escribe",
+        "like": false
+      },
+      "shots": [
+        {
+          "framing": "set",
+          "subject": "general",
+          "move": "pushIn",
+          "transitionIn": "fade",
+          "grade": "void"
+        },
+        {
+          "at": "cta[Lo]",
+          "framing": "set",
+          "subject": "dormitorio",
+          "move": "pushIn",
+          "grade": "void"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "refri",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.25
+        },
+        {
+          "sound": "golpe",
+          "at": 0.05,
+          "volume": 0.7
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "question": "¿Qué harías tú?\nSON LAS 3:17",
+    "options": [
+      {
+        "key": "A",
+        "label": "Abrir la\npuerta",
+        "icon": "door"
+      },
+      {
+        "key": "B",
+        "label": "Entrar al\ncuarto",
+        "icon": "room"
+      }
+    ],
+    "cta": "ESCRIBE A o B"
+  }
+}

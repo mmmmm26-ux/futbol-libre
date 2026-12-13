@@ -68,7 +68,9 @@ export function detectFreeze(file: string, minDur = 4): { start: number; end: nu
 export function textIssues(text: string): string[] {
   const out: string[] = [];
   if (/\s{2,}/.test(text)) out.push('espacios dobles');
-  if (/\b(\w+)\s+\1\b/i.test(text)) out.push(`palabra repetida "${text.match(/\b(\w+)\s+\1\b/i)![1]}"`);
+  // \p{L} en vez de \w: con \w, "subía a" se leía como "a a" (la í no es letra para \w)
+  const rep = text.match(/(?<![\p{L}\p{N}])([\p{L}\p{N}]+)\s+\1(?![\p{L}\p{N}])/iu);
+  if (rep) out.push(`palabra repetida "${rep[1]}"`);
   const q = (text.match(/¿/g) ?? []).length - (text.match(/\?/g) ?? []).length;
   if (q !== 0) out.push('signos ¿? desbalanceados');
   const e = (text.match(/¡/g) ?? []).length - (text.match(/!/g) ?? []).length;

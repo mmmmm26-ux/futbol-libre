@@ -136,6 +136,8 @@ function transitionStyle(shot: ResolvedShot, t: number): { style: React.CSSPrope
 export const LOOKS: Record<string, string> = {
   cartoon: '',
   noir1920: 'saturate(0.38) contrast(1.28) brightness(0.9) sepia(0.22)',
+  /** Cartoon cinematográfico nocturno: color plano algo desaturado y más contraste. */
+  cinematic: 'saturate(0.78) contrast(1.12) brightness(0.97)',
 };
 
 function gradeFilter(shot: ResolvedShot, t: number, look = 'cartoon'): string | undefined {

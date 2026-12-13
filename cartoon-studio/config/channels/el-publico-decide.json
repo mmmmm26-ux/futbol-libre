@@ -1,31 +1,34 @@
 {
   "id": "el-publico-decide",
   "name": "Historias donde el público decide",
-  "status": "template",
+  "status": "active",
   "description": "Historias por capítulos donde el voto del público en comentarios decide el siguiente episodio.",
-  "series": [],
+  "series": [
+    "tres-diecisiete"
+  ],
   "audience": "Jóvenes adultos que disfrutan participar en historias.",
   "topics": [
+    "terror psicológico",
+    "misterio",
     "ficción interactiva",
-    "dilemas",
-    "suspenso"
+    "dilemas"
   ],
   "language": "es",
   "timezone": "America/El_Salvador",
   "identity": {
-    "look": "cartoon",
+    "look": "cinematic",
     "palette": [
-      "#111827",
-      "#F59E0B",
-      "#10B981",
-      "#EF4444"
+      "#05070D",
+      "#2D3546",
+      "#C79A3C",
+      "#E8433A"
     ],
     "fonts": {
       "subtitles": "Oswald",
       "captions": "Oswald"
     },
     "logo": null,
-    "narratorVoice": null
+    "narratorVoice": "ji5tAyfeTqxJsvOg94Jf"
   },
   "accounts": {
     "tiktok": {
@@ -60,7 +63,7 @@
   },
   "monetization": {
     "strategies": [],
-    "notes": "Plantilla: definir al activar."
+    "notes": "Piloto en validación. Sin estrategia activa: decidir tras resultados reales."
   },
   "contentTypes": [
     "ficcion_original"

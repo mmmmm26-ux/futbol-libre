@@ -430,6 +430,106 @@ export const ACTIONS: Record<string, ActionFn> = {
     };
   },
 
+  /** Mirar por la mirilla: mano abierta sobre la puerta, cuerpo inclinado, un ojo entrecerrado. */
+  peephole: (t) => {
+    const k = ease('out', clamp(t / 0.5));
+    return {
+      pose: {
+        lean: 9 * k,
+        bob: 8 * k + breath(t, 1.5),
+        kneeR: 6,
+        kneeL: 4,
+        shoulderR: -10 - 92 * k,
+        elbowR: 12 + 4 * k,
+        wristR: -55 * k,
+        handR: 'open',
+        shoulderL: -16,
+        elbowL: 120,
+        handL: 'fist',
+        headTilt: -6 * k,
+        headUp: 0.08,
+        tremble: 0.25,
+      },
+      face: { lidL: 1 - 0.75 * k, pupilX: 0.6 * k },
+    };
+  },
+
+  /** Taparse la boca para no gritar. */
+  handOverMouth: (t) => {
+    const k = ease('out', clamp(t / 0.22));
+    return {
+      pose: {
+        shoulderR: -10 - 34 * k,
+        elbowR: 20 + 158 * k,
+        wristR: -30 * k,
+        handR: 'open',
+        shoulderL: -16,
+        elbowL: 20 + 100 * k,
+        handL: 'fist',
+        lean: -5 * k,
+        headUp: -0.1 * k,
+        tremble: 0.7,
+      },
+    };
+  },
+
+  /** Espalda contra la puerta, brazos abiertos atrás, temblando. */
+  backAgainstDoor: (t) => {
+    const k = ease('out', clamp(t / 0.3));
+    return {
+      pose: {
+        shoulderR: -10 - 34 * k,
+        elbowR: 12 - 30 * k,
+        shoulderL: -10 - 34 * k,
+        elbowL: 12 - 30 * k,
+        handR: 'open',
+        handL: 'open',
+        armRFront: 0,
+        armLFront: 0,
+        lean: -5 * k,
+        bob: Math.sin(t * 9) * 2,
+        headUp: 0.18 * k,
+        tremble: 0.9,
+      },
+    };
+  },
+
+  /** Acercarse a leer algo de cerca, con la mano en el pecho. */
+  leanIn: (t) => {
+    const k = ease('inOut', clamp(t / 0.8));
+    return {
+      pose: {
+        lean: 8 * k,
+        bob: 6 * k + breath(t, 1.5),
+        shoulderL: -16,
+        elbowL: 135,
+        handL: 'relaxed',
+        shoulderR: -14,
+        elbowR: 40,
+        headTilt: -5 * k,
+        headUp: 0.05,
+        tremble: 0.3,
+      },
+    };
+  },
+
+  /** Abrazarse a sí misma (frío, miedo contenido). */
+  hugSelf: (t) => ({
+    pose: {
+      shoulderR: -18,
+      elbowR: 128,
+      wristR: 10,
+      shoulderL: -18,
+      elbowL: 128,
+      wristL: 10,
+      handR: 'relaxed',
+      handL: 'relaxed',
+      bob: breath(t, 3),
+      headTilt: noise(t * 0.5, 4) * 4,
+      tremble: 0.45,
+    },
+  }),
+
   /** Asomarse hacia abajo con cautela (sosteniendo algo en la mano derecha). */
   peer: (t) => ({
     pose: {
