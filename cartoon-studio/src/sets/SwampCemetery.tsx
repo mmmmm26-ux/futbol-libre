@@ -555,6 +555,11 @@ export const SwampCemetery: SetModule = {
   id: 'swamp_cemetery',
   width: W,
   height: H,
+  description: 'Cementerio olvidado en un pantano de Florida, 1920: tumba con losa, escalera, carrete de cable, niebla, tormenta.',
+  stateKeys: ['slab', 'holeLight', 'spool', 'wireTaut', 'cordX', 'cordY', 'fog', 'moon', 'lightning', 'crows'],
+  eventKeys: ['lightning', 'crows'],
+  marks: { entradaIzq: { x: 40, y: 2640 }, centro: { x: 700, y: 2700 }, losa: { x: 860, y: 2600 }, tumba: { x: 1200, y: 2560 }, telefono: { x: 1850, y: 2720 } },
+  cameras: { general: { x: 1200, y: 2000, zoom: 0.55 }, establecer: { x: 1300, y: 1500, zoom: 0.62 }, tumba: { x: 1200, y: 2520, zoom: 2.4 }, cielo: { x: 1650, y: 900, zoom: 1.0 }, arbol: { x: 1950, y: 1650, zoom: 1.25 }, pantano: { x: 1650, y: 1880, zoom: 1.8 } },
   depthScale: (y) => 1 + (Math.min(y, 2740) - 2700) * 0.0009,
   layers: [
     { z: 0, render: Sky },

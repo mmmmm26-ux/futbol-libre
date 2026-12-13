@@ -235,6 +235,11 @@ export const VillageNight: SetModule = {
   id: 'village_night',
   width: W,
   height: H,
+  description: 'Pueblo de Morazán de noche: cielo estrellado, luna, iglesia, calle empedrada y fachada de la pupusería.',
+  stateKeys: ['windowLight'],
+  eventKeys: [],
+  marks: { calle: { x: 650, y: 3200 } },
+  cameras: { cielo: { x: 650, y: 960, zoom: 1.0 }, fachada: { x: 650, y: 2700, zoom: 1.0 }, ventana: { x: 430, y: 2840, zoom: 2.6 } },
   layers: [
     { z: 0, render: Sky },
     { z: 1, render: Clouds },

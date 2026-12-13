@@ -679,6 +679,11 @@ export const PupuseriaInterior: SetModule = {
   id: 'pupuseria_interior',
   width: W,
   height: H,
+  description: 'Interior de pupusería salvadoreña de noche (plancha, mostrador, teléfono rojo, baldosas).',
+  stateKeys: ['lights', 'embers', 'steam', 'dirt', 'coins', 'phoneRing', 'receiverOn', 'receiverDangle', 'ghost', 'ghostX', 'ghostY', 'tileCount', 'tileGlow', 'tileCrack', 'knock', 'photoEyes', 'candles', 'cordX', 'cordY'],
+  eventKeys: ['knock'],
+  marks: { plancha: { x: 520, y: 1880 }, caja: { x: 930, y: 1880 }, apagador: { x: 1235, y: 1880 }, telefono: { x: 1300, y: 1880 }, baldosa: { x: 1540, y: 2120 } },
+  cameras: { general: { x: 1100, y: 1500, zoom: 0.9 }, plancha: { x: 560, y: 1240, zoom: 1.45 }, telefono: { x: 1330, y: 1300, zoom: 1.6 }, baldosa: { x: 1540, y: 2120, zoom: 2.7 } },
   depthScale: (y) => 1 + (y - 1880) * 0.00055,
   layers: [
     { z: 0, render: BackWall },

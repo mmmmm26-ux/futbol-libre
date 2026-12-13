@@ -22,6 +22,16 @@ export interface SetModule {
   layers: SetLayer[];
   /** Escala de los actores según profundidad (y en el piso). */
   depthScale?: (y: number) => number;
+  /** Descripción para la biblioteca y el panel. */
+  description?: string;
+  /** Claves de estado que entiende el set (el validador avisa de claves desconocidas). */
+  stateKeys?: string[];
+  /** Claves de estado que funcionan como evento (valor true en un instante). */
+  eventKeys?: string[];
+  /** Posiciones con nombre en el piso para colocar actores (coordenadas del mundo). */
+  marks?: Record<string, { x: number; y: number }>;
+  /** Encuadres con nombre (centro y zoom de cámara) para el compilador de guiones. */
+  cameras?: Record<string, { x: number; y: number; zoom: number }>;
 }
 
 type P = [number, number];

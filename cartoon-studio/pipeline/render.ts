@@ -12,16 +12,30 @@ import { ffmpeg, ffprobeDuration } from './lib/ffmpeg';
 import { browserExecutable } from './lib/browser';
 import { ROOT, loadProject } from './lib/project';
 
-export async function renderEpisode(episodeArg?: string) {
+export interface RenderOptions {
+  /** Carpeta de public/generated con el timeline (por defecto el id del episodio; "<id>__preview" para animatics). */
+  timelineId?: string;
+  /** Escala de salida: 1 = 1080x1920 (final), 0.5 = 540x960 (prueba barata). */
+  scale?: number;
+  crf?: number;
+  /** Sin masterizado de audio (animatic sin voces). */
+  skipMaster?: boolean;
+  outFile?: string;
+  onProgress?: (pct: number) => void;
+}
+
+export async function renderEpisode(episodeArg?: string, opts: RenderOptions = {}) {
   const p = loadProject(episodeArg);
   const outDir = path.join(ROOT, 'out');
   fs.mkdirSync(outDir, { recursive: true });
-  const raw = path.join(outDir, `${p.episode.id}.raw.mp4`);
-  const final = path.join(outDir, `${p.episode.id}.mp4`);
+  const tlId = opts.timelineId ?? p.episode.id;
+  const final = opts.outFile ?? path.join(outDir, `${tlId}.mp4`);
+  fs.mkdirSync(path.dirname(final), { recursive: true });
+  const raw = final.replace(/\.mp4$/, '.raw.mp4');
 
   console.log('Empaquetando proyecto Remotion...');
   const serveUrl = await bundle({ entryPoint: path.join(ROOT, 'src/index.ts') });
-  const inputProps = { episodeId: p.episode.id, timeline: null };
+  const inputProps = { episodeId: tlId, timeline: null };
   const composition = await selectComposition({ serveUrl, id: 'Episode', inputProps, browserExecutable: browserExecutable() });
   console.log(`Renderizando ${composition.durationInFrames} frames (${(composition.durationInFrames / composition.fps).toFixed(1)}s) a ${composition.width}x${composition.height}...`);
   let last = -1;
@@ -29,7 +43,8 @@ export async function renderEpisode(episodeArg?: string) {
     composition,
     serveUrl,
     codec: 'h264',
-    crf: 18,
+    crf: opts.crf ?? 18,
+    scale: opts.scale ?? 1,
     pixelFormat: 'yuv420p',
     audioCodec: 'aac',
     audioBitrate: '256k',
@@ -44,10 +59,16 @@ export async function renderEpisode(episodeArg?: string) {
       if (pct % 5 === 0 && pct !== last) {
         last = pct;
         console.log(`  ${pct}%`);
+        opts.onProgress?.(pct);
       }
     },
   });
 
+  if (opts.skipMaster) {
+    fs.renameSync(raw, final);
+    console.log(`Listo (sin masterizar): ${final}`);
+    return final;
+  }
   console.log('Masterizando audio con FFmpeg (loudnorm -14 LUFS)...');
   ffmpeg([
     '-i', raw,

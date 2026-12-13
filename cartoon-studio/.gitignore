@@ -3,3 +3,14 @@ out/stills/
 out/*.raw.mp4
 public/generated/**/*.raw.mp3
 out/
+
+# Política de almacenamiento (ver docs/auditoria.md): los medios pesados nuevos NO van a Git.
+# Lo ya versionado se conserva; lo nuevo queda en disco local / almacenamiento de objetos.
+data/*.db
+data/*.db-*
+data/backups/
+data/secrets/
+productions/*/work/
+public/generated/*__preview/
+.env
+.env.*

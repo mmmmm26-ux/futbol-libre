@@ -22,7 +22,9 @@ export function loadProject(episodeArg?: string): Project {
     episodeArg ?? process.env.EPISODE ?? 'series/dona-tere/episodes/ep01-dos-de-queso.json',
   );
   const episode = JSON.parse(fs.readFileSync(episodePath, 'utf8')) as EpisodeDef;
-  const seriesPath = path.join(path.dirname(episodePath), '..', 'series.json');
+  // la serie está junto al episodio (series/<id>/episodes/..) o se busca por su id
+  const besides = path.join(path.dirname(episodePath), '..', 'series.json');
+  const seriesPath = fs.existsSync(besides) ? besides : path.join(ROOT, 'series', episode.series, 'series.json');
   const series = JSON.parse(fs.readFileSync(seriesPath, 'utf8')) as SeriesDef;
   if (episode.series !== series.id) {
     throw new Error(`El episodio pertenece a "${episode.series}" pero la serie es "${series.id}"`);

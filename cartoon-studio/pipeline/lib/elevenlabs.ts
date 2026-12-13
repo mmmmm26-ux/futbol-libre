@@ -6,6 +6,29 @@ setGlobalDispatcher(new EnvHttpProxyAgent());
 
 const API = 'https://api.elevenlabs.io/v1';
 
+/**
+ * Cabeceras de consumo que ElevenLabs devuelve en cada respuesta (p. ej. "character-cost").
+ * Se guardan tal cual para el libro de costos: lo que diga la API es el costo real; si no
+ * viene ninguna, el costo queda como estimado.
+ */
+export interface UsageMeta {
+  endpoint: string;
+  headers: Record<string, string>;
+  requestId?: string;
+}
+let usageListener: ((u: UsageMeta) => void) | null = null;
+export function onUsage(fn: ((u: UsageMeta) => void) | null) {
+  usageListener = fn;
+}
+function reportUsage(path: string, res: Response) {
+  if (!usageListener) return;
+  const headers: Record<string, string> = {};
+  res.headers.forEach((v, k) => {
+    if (/cost|character|credit|request-id/i.test(k)) headers[k] = v;
+  });
+  usageListener({ endpoint: path.split('?')[0], headers, requestId: headers['request-id'] ?? headers['x-request-id'] });
+}
+
 function apiKey(): string {
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) {
@@ -17,12 +40,18 @@ function apiKey(): string {
 }
 
 async function post(path: string, body: unknown, attempt = 1): Promise<Response> {
+  if (process.env.FACTORY_OFFLINE === '1') {
+    throw new Error(`Modo sin gasto (FACTORY_OFFLINE=1): se bloqueó la llamada a ElevenLabs ${path.split('?')[0]}.`);
+  }
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'xi-api-key': apiKey(), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (res.ok) return res;
+  if (res.ok) {
+    reportUsage(path, res);
+    return res;
+  }
   const text = await res.text();
   if ((res.status === 429 || res.status >= 500) && attempt < 5) {
     const wait = 1500 * attempt;

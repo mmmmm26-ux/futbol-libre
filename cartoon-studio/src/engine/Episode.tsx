@@ -133,7 +133,7 @@ function transitionStyle(shot: ResolvedShot, t: number): { style: React.CSSPrope
 }
 
 /** Etalonaje base de la serie. */
-const LOOKS: Record<string, string> = {
+export const LOOKS: Record<string, string> = {
   cartoon: '',
   noir1920: 'saturate(0.38) contrast(1.28) brightness(0.9) sepia(0.22)',
 };
@@ -224,12 +224,15 @@ const SoundTrack: React.FC<{ tl: Timeline }> = ({ tl }) => {
   };
   return (
     <>
-      {tl.lines.map((l) => (
-        <Sequence key={l.id} from={Math.round(l.start * fps)} name={`voz ${l.id}`} layout="none">
-          <Audio src={staticFile(l.src)} volume={l.volume} />
-        </Sequence>
-      ))}
-      {tl.sounds.map((s) => {
+      {/* en previsualización sin audio (animatic) las líneas no tienen archivo */}
+      {tl.lines
+        .filter((l) => l.src)
+        .map((l) => (
+          <Sequence key={l.id} from={Math.round(l.start * fps)} name={`voz ${l.id}`} layout="none">
+            <Audio src={staticFile(l.src)} volume={l.volume} />
+          </Sequence>
+        ))}
+      {tl.sounds.filter((s) => s.src).map((s) => {
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round((s.end - s.start) * fps));
         return (

@@ -245,6 +245,11 @@ export const TombStairs: SetModule = {
   id: 'tomb_stairs',
   width: W,
   height: H,
+  description: 'Escalera de una cripta vista desde abajo, hacia la boca iluminada por la luna (punto de vista de lo que espera abajo).',
+  stateKeys: ['moonLight', 'lamp', 'lampX', 'lampY', 'lampFloor', 'floorX', 'floorY', 'flame', 'shadow', 'wireX', 'wireY', 'dust', 'tremor'],
+  eventKeys: ['tremor'],
+  marks: { boca: { x: 700, y: 600 }, mitad: { x: 740, y: 1300 }, fondo: { x: 760, y: 2200 } },
+  cameras: { desdeAbajo: { x: 700, y: 1300, zoom: 0.85 }, boca: { x: 700, y: 700, zoom: 1.3 }, fondo: { x: 900, y: 2150, zoom: 2.2 } },
   depthScale: (y) => 0.22 + ((y - 560) / (2480 - 560)) * 1.05,
   layers: [
     { z: 0, render: Opening },

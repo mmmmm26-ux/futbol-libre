@@ -107,3 +107,6 @@ export const Lantern: React.FC<{ flame?: boolean; t?: number }> = ({ flame = tru
     <rect x={-46} y={150} width={92} height={24} rx={6} fill="#3d3a35" stroke={INK} strokeWidth={6} />
   </g>
 );
+
+/** Nombres de objetos disponibles para "hold" (el validador los usa). Formato: "nombre" o "nombre@transform". */
+export const PROP_NAMES = ['rag', 'receiver', 'handset', 'lantern', 'spool', 'coin', 'spatula'] as const;

@@ -8,74 +8,125 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { music, soundEffect, textToSpeech } from './lib/elevenlabs';
-import { VOICE_FX, ffprobeDuration, processAudio } from './lib/ffmpeg';
-import { hashOf, loadManifest, loadProject, saveManifest, type Project } from './lib/project';
+import { ffprobeDuration, processAudio } from './lib/ffmpeg';
+import { loadManifest, loadProject, saveManifest, type Project } from './lib/project';
 import { musicCueSpans } from './lib/build-timeline';
 import type { AudioManifest } from '../src/engine/types';
 
-const MIN_MUSIC_MS = 10_000;
+import { appendLedger } from './lib/ledger';
+import { estimateCredits, loadPricing } from './lib/pricing';
+import { lineJob, MIN_MUSIC_MS, musicHash, planAudio, sfxHash, type PlanItem } from './lib/audio-plan';
+import { onUsage, type UsageMeta } from './lib/elevenlabs';
+import { PUBLIC } from './lib/project';
 
-async function generateLines(p: Project, m: AudioManifest) {
-  const dir = path.join(p.genAbs, 'voice');
+let lastUsage: UsageMeta | null = null;
+onUsage((u) => (lastUsage = u));
+
+/** Copia un audio ya pagado de otro episodio (mismo hash) en vez de regenerarlo. */
+function reuse(p: Project, m: AudioManifest, item: PlanItem): boolean {
+  if (item.status !== 'reuse' || !item.reuseFrom) return false;
+  const [ep, file] = item.reuseFrom.split('/');
+  const src = path.join(PUBLIC, 'generated', ep, item.kind === 'lines' ? 'voice' : item.kind, file);
+  const other = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'generated', ep, 'manifest.json'), 'utf8')) as AudioManifest;
+  const prev = Object.values(other[item.kind]).find((a) => a.hash === item.hash);
+  if (!prev || !fs.existsSync(src)) return false;
+  const dir = path.join(p.genAbs, item.kind === 'lines' ? 'voice' : item.kind);
   fs.mkdirSync(dir, { recursive: true });
-  for (const [id, line] of Object.entries(p.episode.lines)) {
-    const cast = p.series.cast[line.speaker];
-    if (!cast) throw new Error(`Hablante desconocido: ${line.speaker}`);
-    const fx = line.fx ?? cast.fx ?? 'clean';
-    const req = {
-      voiceId: cast.voice.voiceId,
-      model: cast.voice.model ?? 'eleven_multilingual_v2',
-      settings: { ...cast.voice.settings, ...line.settings },
-      text: line.ttsText ?? line.text,
-    };
-    const tempo = line.tempo ?? cast.tempo ?? 1;
-    const chain = [tempo !== 1 ? `atempo=${tempo}` : '', VOICE_FX[fx] ?? ''].filter(Boolean).join(',');
-    const hash = hashOf({ req, fx: VOICE_FX[fx], tempo });
-    const prev = m.lines[id];
-    if (prev && prev.hash === hash && fs.existsSync(path.join(p.genAbs, '..', '..', prev.file))) {
-      console.log(`  voz ${id}: en caché (${prev.duration.toFixed(2)}s)`);
-      continue;
-    }
-    console.log(`  voz ${id}: generando con ElevenLabs (${cast.name})...`);
-    const { audio, chars } = await textToSpeech(req);
-    const raw = path.join(dir, `${id}.raw.mp3`);
-    fs.writeFileSync(raw, audio);
-    const out = path.join(dir, `${id}-${hash}.wav`);
-    processAudio({
-      input: raw,
-      output: out,
-      chain,
-      lufs: -16,
-      padEnd: fx === 'phone_ghost' || fx === 'tomb_voice' ? 1.0 : fx === 'field_phone' ? 0.4 : 0,
-    });
-    const duration = ffprobeDuration(out);
-    const scaled = tempo === 1 ? chars : chars.map((c) => ({ ...c, s: c.s / tempo, e: c.e / tempo }));
-    m.lines[id] = { file: `${p.genRel}/voice/${path.basename(out)}`, duration, hash, chars: scaled };
-    console.log(`    -> ${duration.toFixed(2)}s`);
+  const out = path.join(dir, `${item.id}-${item.hash}.wav`);
+  fs.copyFileSync(src, out);
+  m[item.kind][item.id] = { ...prev, file: `${p.genRel}/${path.basename(dir)}/${path.basename(out)}` };
+  appendLedger({ provider: 'local', episode: p.episode.id, kind: item.kind, item: item.id, action: 'reuse', units: item.units, unitType: item.unitType });
+  console.log(`  ${item.kind} ${item.id}: reutilizado de ${item.reuseFrom} (sin costo)`);
+  return true;
+}
+
+function record(p: Project, item: PlanItem, model?: string) {
+  const pricing = loadPricing();
+  appendLedger({
+    provider: 'elevenlabs',
+    episode: p.episode.id,
+    kind: item.kind,
+    item: item.id,
+    action: 'generate',
+    units: item.units,
+    unitType: item.unitType,
+    model,
+    apiHeaders: lastUsage?.headers,
+    estimatedCredits: estimateCredits(pricing, item),
+  });
+  lastUsage = null;
+}
+
+/**
+ * Límite de gasto: si FACTORY_MAX_CREDITS está definido y lo pendiente lo supera,
+ * no se hace ninguna llamada de pago.
+ */
+function enforceBudget(p: Project, plan: PlanItem[], kinds: string[]) {
+  const max = process.env.FACTORY_MAX_CREDITS ? Number(process.env.FACTORY_MAX_CREDITS) : null;
+  const pricing = loadPricing();
+  const pending = plan.filter((i) => i.status === 'generate' && kinds.includes(i.kind));
+  const credits = pending.reduce((a, i) => a + estimateCredits(pricing, i), 0);
+  if (pending.length) console.log(`  pendiente de generar: ${pending.length} audios, ~${Math.round(credits)} créditos estimados`);
+  if (max !== null && credits > max) {
+    throw new Error(
+      `Presupuesto excedido: se necesitan ~${Math.round(credits)} créditos y el límite aprobado es ${max}. ` +
+        'No se hizo ninguna llamada de pago. Aprueba más presupuesto o recorta el episodio.',
+    );
   }
 }
 
-async function generateSfx(p: Project, m: AudioManifest) {
-  const dir = path.join(p.genAbs, 'sfx');
+async function generateLines(p: Project, m: AudioManifest, plan: PlanItem[]) {
+  const dir = path.join(p.genAbs, 'voice');
   fs.mkdirSync(dir, { recursive: true });
-  for (const [id, sfx] of Object.entries(p.episode.sfx)) {
-    const hash = hashOf(sfx);
-    const prev = m.sfx[id];
-    if (prev && prev.hash === hash && fs.existsSync(path.join(p.genAbs, '..', '..', prev.file))) {
-      console.log(`  sfx ${id}: en caché`);
+  for (const item of plan.filter((i) => i.kind === 'lines')) {
+    const line = p.episode.lines[item.id];
+    const j = lineJob(p, item.id, line);
+    if (item.status === 'cached') {
+      console.log(`  voz ${item.id}: en caché (${m.lines[item.id].duration.toFixed(2)}s)`);
       continue;
     }
-    console.log(`  sfx ${id}: generando...`);
-    const buf = await soundEffect({
-      prompt: sfx.prompt,
-      duration: sfx.duration,
-      promptInfluence: sfx.promptInfluence,
+    if (reuse(p, m, item)) continue;
+    console.log(`  voz ${item.id}: generando con ElevenLabs (${p.series.cast[line.speaker].name})...`);
+    const { audio, chars } = await textToSpeech(j.req);
+    record(p, item, j.req.model);
+    const raw = path.join(dir, `${item.id}.raw.mp3`);
+    fs.writeFileSync(raw, audio);
+    const out = path.join(dir, `${item.id}-${j.hash}.wav`);
+    processAudio({
+      input: raw,
+      output: out,
+      chain: j.chain,
+      lufs: -16,
+      padEnd: j.fx === 'phone_ghost' || j.fx === 'tomb_voice' ? 1.0 : j.fx === 'field_phone' ? 0.4 : 0,
     });
-    const raw = path.join(dir, `${id}.raw.mp3`);
+    const duration = ffprobeDuration(out);
+    const scaled = j.tempo === 1 ? chars : chars.map((c) => ({ ...c, s: c.s / j.tempo, e: c.e / j.tempo }));
+    m.lines[item.id] = { file: `${p.genRel}/voice/${path.basename(out)}`, duration, hash: j.hash, chars: scaled };
+    console.log(`    -> ${duration.toFixed(2)}s`);
+    saveManifest(p, m);
+  }
+}
+
+async function generateSfx(p: Project, m: AudioManifest, plan: PlanItem[]) {
+  const dir = path.join(p.genAbs, 'sfx');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const item of plan.filter((i) => i.kind === 'sfx')) {
+    const sfx = p.episode.sfx[item.id];
+    const hash = sfxHash(sfx);
+    if (item.status === 'cached') {
+      console.log(`  sfx ${item.id}: en caché`);
+      continue;
+    }
+    if (reuse(p, m, item)) continue;
+    console.log(`  sfx ${item.id}: generando...`);
+    const buf = await soundEffect({ prompt: sfx.prompt, duration: sfx.duration, promptInfluence: sfx.promptInfluence });
+    record(p, item);
+    const raw = path.join(dir, `${item.id}.raw.mp3`);
     fs.writeFileSync(raw, buf);
-    const out = path.join(dir, `${id}-${hash}.wav`);
+    const out = path.join(dir, `${item.id}-${hash}.wav`);
     processAudio({ input: raw, output: out, chain: sfx.ffmpeg, lufs: -20 });
-    m.sfx[id] = { file: `${p.genRel}/sfx/${path.basename(out)}`, duration: ffprobeDuration(out), hash };
+    m.sfx[item.id] = { file: `${p.genRel}/sfx/${path.basename(out)}`, duration: ffprobeDuration(out), hash };
+    saveManifest(p, m);
   }
 }
 
@@ -84,22 +135,27 @@ async function generateMusic(p: Project, m: AudioManifest) {
   fs.mkdirSync(dir, { recursive: true });
   const { cues, timeline } = musicCueSpans(p.series, p.episode, m);
   console.log(`  duración del episodio según audios reales: ${timeline.duration.toFixed(2)}s`);
+  const plan = planAudio(p, m).filter((i) => i.kind === 'music');
+  enforceBudget(p, plan, ['music']);
   for (const cue of cues) {
     // 1.5 s extra de cola para el fundido de salida
     const lengthMs = Math.max(MIN_MUSIC_MS, Math.round((cue.to - cue.from + 1.5) * 1000));
-    const hash = hashOf({ prompt: cue.prompt, lengthMs: Math.round(lengthMs / 500) });
-    const prev = m.music[cue.id];
-    if (prev && prev.hash === hash && fs.existsSync(path.join(p.genAbs, '..', '..', prev.file))) {
+    const hash = musicHash(cue.prompt, lengthMs);
+    const item = plan.find((i) => i.id === cue.id)!;
+    if (item.status === 'cached') {
       console.log(`  música ${cue.id}: en caché`);
       continue;
     }
+    if (reuse(p, m, item)) continue;
     console.log(`  música ${cue.id}: componiendo ${(lengthMs / 1000).toFixed(1)}s...`);
     const buf = await music({ prompt: cue.prompt, lengthMs });
+    record(p, item);
     const raw = path.join(dir, `${cue.id}.raw.mp3`);
     fs.writeFileSync(raw, buf);
     const out = path.join(dir, `${cue.id}-${hash}.wav`);
     processAudio({ input: raw, output: out, lufs: -18 });
     m.music[cue.id] = { file: `${p.genRel}/music/${path.basename(out)}`, duration: ffprobeDuration(out), hash };
+    saveManifest(p, m);
   }
 }
 
@@ -108,9 +164,11 @@ export async function generateAudio(episodeArg?: string, only?: string[]) {
   const m = loadManifest(p);
   console.log(`Audio de "${p.episode.title}"`);
   const want = (k: string) => !only || only.length === 0 || only.includes(k);
-  if (want('voices')) await generateLines(p, m);
+  const plan = planAudio(p, m);
+  enforceBudget(p, plan, [want('voices') ? 'lines' : '', want('sfx') ? 'sfx' : ''].filter(Boolean));
+  if (want('voices')) await generateLines(p, m, plan);
   saveManifest(p, m);
-  if (want('sfx')) await generateSfx(p, m);
+  if (want('sfx')) await generateSfx(p, m, plan);
   saveManifest(p, m);
   if (want('music')) await generateMusic(p, m);
   saveManifest(p, m);

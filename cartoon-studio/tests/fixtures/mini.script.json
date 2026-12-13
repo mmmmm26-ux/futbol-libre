@@ -1,0 +1,56 @@
+{
+  "id": "voz-tumba-prueba",
+  "series": "voz-tumba",
+  "number": 99,
+  "workingTitle": "Prueba del compilador",
+  "contentType": "ficcion_original",
+  "targetDuration": 14,
+  "logline": "Carter escucha a Warren por el teléfono de campaña y el hilo queda en silencio.",
+  "structure": {
+    "hook": "Un teléfono que suena desde dentro de una tumba.",
+    "premise": "Dos hombres abren una cripta prohibida.",
+    "context": "Florida, 1920, de noche.",
+    "conflict": "Warren baja; Carter debe esperar arriba.",
+    "development": "La voz de Warren se vuelve frenética.",
+    "escalation": "Warren pide que cierre la losa.",
+    "climax": "Silencio en la línea.",
+    "reveal": "Otra voz responde.",
+    "resolution": "Carter queda solo con el auricular.",
+    "cta": "¿Qué harías tú?",
+    "continuation": "¿Quién habla desde abajo?"
+  },
+  "sets": [{ "id": "cementerio", "type": "swamp_cemetery", "state": { "slab": 1, "fog": 0.9, "moon": 0.55, "spool": 6, "cordX": 1785, "cordY": 2150 } }],
+  "actors": [{ "id": "carter", "character": "carter", "set": "cementerio", "mark": "telefono", "scale": 0.55, "facing": -1, "z": 40 }],
+  "sfx": { "viento": { "prompt": "Cold night wind over a swamp cemetery", "duration": 8 } },
+  "music": [{ "id": "m1", "prompt": "Slow dark cello drone, suspense, 1920s noir", "from": "s1", "to": "s2", "volume": 0.4 }],
+  "scenes": [
+    {
+      "id": "s1",
+      "function": "gancho",
+      "emotion": "inquietud",
+      "set": "cementerio",
+      "lighting": "luna fría tras la niebla",
+      "lines": [{ "id": "n1", "speaker": "narrador", "text": "Esa noche, el teléfono sonó desde dentro de la tumba.", "emphasis": ["tumba"] }],
+      "blocking": { "carter": { "expression": "worried", "look": "tumba" } },
+      "beats": [{ "at": "n1[tumba]", "actor": "carter", "expression": "scared" }],
+      "shots": [
+        { "framing": "set", "subject": "establecer", "move": "pushIn", "transitionIn": "fade" },
+        { "at": "n1[teléfono]", "framing": "closeup", "subject": "carter", "move": "pushIn" },
+        { "at": "n1[tumba]", "framing": "set", "subject": "tumba", "move": "pushInFast", "dutch": 4 }
+      ],
+      "sfx": [{ "sound": "viento", "at": 0, "until": "scene.end", "loop": true, "volume": 0.4 }]
+    },
+    {
+      "id": "s2",
+      "function": "revelación",
+      "emotion": "terror",
+      "set": "cementerio",
+      "lines": [{ "id": "c1", "speaker": "carter", "text": "¿Warren? ¿Sigues ahí?", "gap": 0.4 }],
+      "endPad": 1.2,
+      "shots": [
+        { "framing": "medium", "subject": "carter", "move": "drift" },
+        { "at": "c1.end+0.2", "framing": "extreme", "subject": "carter", "move": "static", "grade": "cold" }
+      ]
+    }
+  ]
+}

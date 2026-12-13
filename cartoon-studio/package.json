@@ -11,7 +11,9 @@
     "render": "tsx pipeline/render.ts",
     "produce": "tsx pipeline/produce.ts",
     "still": "tsx pipeline/still.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "factory": "tsx factory/cli.ts",
+    "validate": "tsx factory/cli.ts validate"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.549",

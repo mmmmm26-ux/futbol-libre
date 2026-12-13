@@ -31,7 +31,7 @@ class Anchors {
 
 class Unresolved extends Error {}
 
-const EXPR = /^\s*([A-Za-z_][\w-]*(?:\[[^\]]+\])?)\.(start|end|mid)\s*(?:([+-])\s*(\d+(?:\.\d+)?))?\s*$/;
+export const EXPR = /^\s*([A-Za-z_][\w-]*(?:\[[^\]]+\])?)\.(start|end|mid)\s*(?:([+-])\s*(\d+(?:\.\d+)?))?\s*$/;
 
 /** Normaliza una palabra para usarla como ancla: "¿Mamá?" -> "mama" */
 export const normWord = (w: string) =>

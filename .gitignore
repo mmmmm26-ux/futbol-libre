@@ -1,0 +1,4 @@
+# Skills oficiales de Remotion: se instalan con `npx remotion skills add` (ver skills-lock.json).
+# El repositorio remotion-dev/skills no publica archivo de licencia, así que no se redistribuyen aquí.
+.agents/
+.claude/skills/remotion-*
