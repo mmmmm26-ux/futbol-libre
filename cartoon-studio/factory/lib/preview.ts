@@ -37,7 +37,7 @@ export function previewManifest(p: Project): { manifest: AudioManifest; syntheti
   for (const [id, line] of Object.entries(p.episode.lines)) {
     const job = lineJob(p, id, line);
     const prev = real.lines[id];
-    if (prev && prev.hash === job.hash && fs.existsSync(path.join(PUBLIC, prev.file))) {
+    if (prev && (prev.hash === job.hash || job.legacyHashes.includes(prev.hash)) && fs.existsSync(path.join(PUBLIC, prev.file))) {
       m.lines[id] = prev;
       continue;
     }

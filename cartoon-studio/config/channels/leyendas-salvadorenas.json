@@ -1,0 +1,69 @@
+{
+  "id": "leyendas-salvadorenas",
+  "name": "Leyendas salvadoreñas",
+  "status": "template",
+  "description": "Leyendas y relatos de tradición oral salvadoreña, presentados como leyenda (no como hecho).",
+  "series": [],
+  "audience": "Público salvadoreño y centroamericano.",
+  "topics": [
+    "leyendas",
+    "folclor",
+    "tradición oral"
+  ],
+  "language": "es",
+  "timezone": "America/El_Salvador",
+  "identity": {
+    "look": "cartoon",
+    "palette": [
+      "#14213D",
+      "#FCA311",
+      "#E5E5E5",
+      "#5C2E7E"
+    ],
+    "fonts": {
+      "subtitles": "Baloo",
+      "captions": "Special Elite"
+    },
+    "logo": null,
+    "narratorVoice": null
+  },
+  "accounts": {
+    "tiktok": {
+      "handle": null,
+      "tokenEnv": "LEYENDAS_SALVADORE_TIKTOK_TOKEN",
+      "connected": false
+    },
+    "facebook": {
+      "handle": null,
+      "tokenEnv": "LEYENDAS_SALVADORE_FACEBOOK_TOKEN",
+      "connected": false
+    },
+    "instagram": {
+      "handle": null,
+      "tokenEnv": "LEYENDAS_SALVADORE_INSTAGRAM_TOKEN",
+      "connected": false
+    },
+    "youtube": {
+      "handle": null,
+      "tokenEnv": "LEYENDAS_SALVADORE_YOUTUBE_TOKEN",
+      "connected": false
+    }
+  },
+  "budget": {
+    "monthlyCredits": 0,
+    "perEpisodeCredits": 0,
+    "monthlyUsd": null
+  },
+  "calendar": {
+    "episodesPerWeek": 0,
+    "preferredDays": []
+  },
+  "monetization": {
+    "strategies": [],
+    "notes": "Plantilla: definir al activar."
+  },
+  "contentTypes": [
+    "leyenda"
+  ],
+  "_doc": "budget en 0 = sin presupuesto preaprobado: cada gasto de créditos requiere 'factory approve'. accounts guarda solo el NOMBRE de la variable de entorno del token."
+}

@@ -14,3 +14,5 @@ productions/*/work/
 public/generated/*__preview/
 .env
 .env.*
+productions/*/.lock
+data/reports/

@@ -152,3 +152,178 @@ export async function buildStoryboard(ep: string) {
 function esc(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
+
+command('catalog', 'catalog [--json]  Personajes, acciones, expresiones, sets (marcas, encuadres, estados), transiciones y looks disponibles.', async (args) => {
+  const { catalog } = await import('./lib/catalog');
+  const c = catalog();
+  if (args.includes('--json')) {
+    console.log(JSON.stringify(c, null, 2));
+    return 0;
+  }
+  const list = (v: unknown) => (Array.isArray(v) ? v.join(', ') : Object.keys(v as object).join(', '));
+  for (const [k, v] of Object.entries(c)) {
+    if (k === 'sets' || k === 'characters') {
+      console.log(`${k}:`);
+      for (const it of v as Record<string, unknown>[]) console.log('  ' + JSON.stringify(it));
+    } else console.log(`${k}: ${list(v)}`);
+  }
+  return 0;
+});
+
+// ---------------------------------------------------------------------------
+// Propuestas, producciones, aprobaciones
+// ---------------------------------------------------------------------------
+import type { Brief, Stage } from './lib/production';
+
+command('proposal', 'proposal check <propuesta.json>  Valida una propuesta editorial (campos, fuentes, derechos).', async (args) => {
+  const { checkProposal } = await import('./lib/proposal');
+  if (args[0] !== 'check') throw new Error('Uso: proposal check <archivo>');
+  const r = checkProposal(readJson(path.resolve(ROOT, fileArg(args))));
+  for (const e of r.errors) console.log(`  ✖ ${e}`);
+  for (const w of r.warnings) console.log(`  ⚠ ${w}`);
+  console.log(r.ok ? 'Propuesta válida.' : 'Propuesta inválida.');
+  return r.ok ? 0 : 1;
+});
+
+const STAGE_ICON: Record<string, string> = { done: '✔', skipped: '·', pending: ' ', running: '▶', failed: '✖', waiting_input: '✎', waiting_approval: '⏸', waiting_data: '…' };
+
+async function printStatus(id: string) {
+  const { loadState, STAGES, STAGE_LABELS } = await import('./lib/production');
+  const st = loadState(id);
+  console.log(`${st.id} — ${st.status}${st.currentStage ? ` (etapa: ${STAGE_LABELS[st.currentStage]})` : ''}`);
+  for (const s of STAGES) {
+    const x = st.stages[s];
+    console.log(`  ${STAGE_ICON[x.status] ?? '?'} ${STAGE_LABELS[s].padEnd(26)} ${x.status.padEnd(16)} ${x.note ? x.note.slice(0, 140) : ''}`);
+  }
+}
+
+command('produce', 'produce <brief.json> [más briefs...] [--until etapa]  Crea producciones (lote) y avanza cada una hasta su próxima aprobación.', async (args) => {
+  const { createProduction, runProduction } = await import('./lib/production');
+  const briefs = args.filter((a) => a.endsWith('.json'));
+  if (!briefs.length) throw new Error('Indica uno o más brief.json');
+  let code = 0;
+  for (const b of briefs) {
+    try {
+      const brief = readJson<Brief>(path.resolve(ROOT, b));
+      const st = createProduction(brief);
+      await runProduction(st.id, { until: flag(args, 'until') as Stage | undefined });
+      await printStatus(st.id);
+    } catch (e) {
+      console.error(`✖ ${b}: ${(e as Error).message}`);
+      code = 1; // en lote, un fallo no detiene las demás producciones
+    }
+  }
+  return code;
+});
+
+command('run', 'run <producción> [--from etapa] [--until etapa] [--force]  Reanuda una producción desde la primera etapa sin terminar.', async (args) => {
+  const { runProduction } = await import('./lib/production');
+  const id = args[0];
+  if (!id) throw new Error('Indica la producción');
+  await runProduction(id, { from: flag(args, 'from') as Stage | undefined, until: flag(args, 'until') as Stage | undefined, force: args.includes('--force') });
+  await printStatus(id);
+  return 0;
+});
+
+command('status', 'status [producción]  Estado de una producción o de todas.', async (args) => {
+  const { listProductions } = await import('./lib/production');
+  if (args[0]) await printStatus(args[0]);
+  else for (const st of listProductions()) console.log(`${st.id.padEnd(36)} ${st.status.padEnd(9)} ${st.currentStage ?? '—'}  (${st.brief.channel})`);
+  return 0;
+});
+
+command('approve', 'approve <producción> presupuesto|publicacion [--credits N] [--by nombre]  Registra una aprobación humana.', async (args) => {
+  const { approve } = await import('./lib/production');
+  const [id, what] = args;
+  if (what !== 'presupuesto' && what !== 'publicacion') throw new Error('Qué aprobar: presupuesto | publicacion');
+  const credits = flag(args, 'credits');
+  approve(id, what, flag(args, 'by') ?? process.env.USER ?? 'operador', credits ? Number(credits) : undefined);
+  console.log(`Aprobación registrada. Continúa con: npm run factory -- run ${id}`);
+  return 0;
+});
+
+command('attach', 'attach <producción> proposal|script|episode <archivo>  Asocia material creativo y reabre sus etapas.', async (args) => {
+  const { attach } = await import('./lib/production');
+  const [id, kind, file] = args;
+  if (!['proposal', 'script', 'episode'].includes(kind)) throw new Error('Tipo: proposal | script | episode');
+  attach(id, kind as 'proposal' | 'script' | 'episode', file);
+  console.log('Material asociado.');
+  return 0;
+});
+
+command('qc', 'qc <episodio.json> --video <mp4>  Control de calidad de un MP4 fuera de una producción.', async (args) => {
+  const { runQc, qcMarkdown } = await import('./lib/qc');
+  const ep = fileArg(args);
+  const p = loadProject(ep);
+  const video = flag(args, 'video') ?? path.join(ROOT, 'out', `${p.episode.id}.mp4`);
+  const tlFile = path.join(p.genAbs, 'timeline.json');
+  const timeline = fs.existsSync(tlFile) ? JSON.parse(fs.readFileSync(tlFile, 'utf8')) : undefined;
+  const r = runQc({ project: p, videoFile: path.resolve(ROOT, video), timeline });
+  console.log(args.includes('--json') ? JSON.stringify(r, null, 2) : qcMarkdown(r));
+  return r.ok ? 0 : 1;
+});
+
+command('published', 'published <producción> <plataforma> <url>  Registra una publicación hecha a mano (evita duplicados y enlaza estadísticas).', async (args) => {
+  const { markPublished } = await import('./lib/publish');
+  const [id, platform, url] = args;
+  await markPublished(id, platform as never, url, process.env.USER ?? 'operador');
+  console.log('Publicación registrada.');
+  return 0;
+});
+
+command('metrics', 'metrics import <csv> --platform <p> [--source texto]  Importa métricas reales exportadas de una plataforma.', async (args) => {
+  const { importMetrics } = await import('./lib/analytics');
+  if (args[0] !== 'import' || !args[1]) throw new Error('Uso: metrics import <csv> --platform <tiktok|facebook|instagram|youtube>');
+  const r = importMetrics(path.resolve(ROOT, args[1]), flag(args, 'platform') as never, flag(args, 'source') ?? `csv:${path.basename(args[1])}`);
+  console.log(`Importadas ${r.imported} filas.`);
+  for (const s of r.skipped) console.log(`  ⚠ ${s}`);
+  if (r.unknownColumns.length) console.log(`  Columnas ignoradas (sin correspondencia segura): ${r.unknownColumns.join(', ')}`);
+  return 0;
+});
+
+command('analyze', 'analyze [--channel c] [--window 7d]  Compara rendimiento dentro de cada plataforma y propone hipótesis con su muestra.', async (args) => {
+  const { analyzeChannel } = await import('./lib/analytics');
+  const r = analyzeChannel(flag(args, 'channel'), (flag(args, 'window') as never) ?? '7d');
+  console.log(`Publicaciones con métricas (${r.window}): ${r.publicationsWithMetrics}. ${r.note}`);
+  for (const f of r.findings) console.log(`  ${f.platform.padEnd(9)} ${f.dimension.padEnd(18)} ${f.group.padEnd(14)} n=${f.n}${f.enough ? '' : ' (muestra insuficiente)'} vis=${f.avgWatchPct ?? 's/d'}% comp=${f.sharesPer100 ?? 's/d'}/100`);
+  for (const l of r.learnings) console.log(`  → ${l}`);
+  return 0;
+});
+
+command('finance', 'finance [--channel c] [--json]  Créditos gastados (ledger), ingresos verificados y rentabilidad.', async (args) => {
+  const { importLedger } = await import('./lib/db');
+  const { finance } = await import('./lib/analytics');
+  importLedger();
+  const r = finance(flag(args, 'channel'));
+  if (args.includes('--json')) console.log(JSON.stringify(r, null, 2));
+  else {
+    console.log(`Créditos consumidos: ${r.credits}${r.costUsd !== null ? ` (~${r.costUsd} USD)` : ' (configura usdPerCredit en config/pricing.json para verlo en USD)'}`);
+    console.log(`Ingresos verificados: ${r.verifiedRevenueUsd} USD · Beneficio: ${r.profitUsd ?? 'no calculable sin costo en USD'}`);
+    console.log(r.note);
+  }
+  return 0;
+});
+
+command('revenue', 'revenue add --platform p --channel c --amount n --currency USD --from AAAA-MM-DD --to AAAA-MM-DD --source texto [--verified]  Registra ingresos reales.', async (args) => {
+  const { addRevenue } = await import('./lib/analytics');
+  if (args[0] !== 'add') throw new Error('Uso: revenue add ...');
+  addRevenue({ platform: flag(args, 'platform')!, channel: flag(args, 'channel')!, production: flag(args, 'production'), periodStart: flag(args, 'from')!, periodEnd: flag(args, 'to')!, amount: Number(flag(args, 'amount')), currency: flag(args, 'currency') ?? 'USD', source: flag(args, 'source') ?? 'manual', verified: args.includes('--verified') });
+  console.log('Ingreso registrado.');
+  return 0;
+});
+
+command('db', 'db backup|import-ledger  Copia de seguridad de la base de datos o importación del libro de costos.', async (args) => {
+  const { backupDb, importLedger } = await import('./lib/db');
+  if (args[0] === 'backup') console.log(`Copia: ${path.relative(ROOT, backupDb())}`);
+  else if (args[0] === 'import-ledger') console.log(`Importadas ${importLedger()} entradas nuevas.`);
+  else throw new Error('Uso: db backup | db import-ledger');
+  return 0;
+});
+
+command('channels', 'channels [--json]  Canales y plantillas configurados.', async (args) => {
+  const { loadChannels, checkChannel } = await import('./lib/channels');
+  const cs = loadChannels();
+  if (args.includes('--json')) console.log(JSON.stringify(cs, null, 2));
+  else for (const c of cs) console.log(`${c.status === 'active' ? '●' : '○'} ${c.id.padEnd(36)} ${c.status.padEnd(9)} ${c.name}${checkChannel(c).length ? '  ⚠ ' + checkChannel(c).join('; ') : ''}`);
+  return 0;
+});

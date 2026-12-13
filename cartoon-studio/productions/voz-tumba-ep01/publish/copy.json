@@ -1,0 +1,59 @@
+{
+  "draft": true,
+  "source": "auto: borrador generado desde el guion; revísalo con las skills de estrategia",
+  "tiktok": {
+    "description": "La voz debajo de la tumba ¿Qué harías tú?",
+    "onScreenHook": "La voz debajo de la tumba",
+    "hashtags": [
+      "#HistoriasprohibidasdeLovecraft",
+      "#horrorcosmico",
+      "#terrorpsicologico",
+      "#literaturadedominiopublico"
+    ],
+    "cta": "¿Qué harías tú?"
+  },
+  "facebook": {
+    "title": "La voz debajo de la tumba",
+    "description": "Horror cósmico y terror noir de 1920 adaptado de relatos de H. P. Lovecraft en dominio público, con final de decisión del público.",
+    "hashtags": [
+      "#HistoriasprohibidasdeLovecraft",
+      "#horrorcosmico",
+      "#terrorpsicologico"
+    ],
+    "firstComment": "¿Qué harías tú? Cuéntanos en los comentarios.",
+    "engagementStrategy": "Responder a los primeros comentarios con preguntas abiertas sobre la decisión; no pedir likes ni compartir de forma insistente."
+  },
+  "instagram": {
+    "caption": "La voz debajo de la tumba\n\nHorror cósmico y terror noir de 1920 adaptado de relatos de H. P. Lovecraft en dominio público, con final de decisión del público.\n\n¿Qué harías tú?",
+    "hashtags": [
+      "#HistoriasprohibidasdeLovecraft",
+      "#horrorcosmico",
+      "#terrorpsicologico",
+      "#literaturadedominiopublico"
+    ],
+    "keywords": [
+      "horror cósmico",
+      "terror psicológico",
+      "literatura de dominio público",
+      "1920"
+    ],
+    "shareSaveStrategy": "Final abierto con decisión del público: invita a compartir con quien elegiría distinto (una sola invitación, sin presión)."
+  },
+  "youtube": {
+    "title": "La voz debajo de la tumba | Historias prohibidas de Lovecraft",
+    "description": "Horror cósmico y terror noir de 1920 adaptado de relatos de H. P. Lovecraft en dominio público, con final de decisión del público.\n\n¿Qué harías tú?\n\n#HistoriasprohibidasdeLovecraft #horrorcosmico #terrorpsicologico #literaturadedominiopublico",
+    "hashtags": [
+      "#HistoriasprohibidasdeLovecraft",
+      "#horrorcosmico",
+      "#terrorpsicologico"
+    ],
+    "tags": [
+      "horror cósmico",
+      "terror psicológico",
+      "literatura de dominio público",
+      "1920"
+    ],
+    "pinnedComment": "¿Qué harías tú? Lo que elija la mayoría decide el próximo capítulo.",
+    "playlist": "Historias prohibidas de Lovecraft"
+  }
+}

@@ -26,8 +26,10 @@ export function lineJob(p: Project, id: string, line: LineDef) {
   const tempo = line.tempo ?? cast.tempo ?? 1;
   const chain = [tempo !== 1 ? `atempo=${tempo}` : '', VOICE_FX[fx] ?? ''].filter(Boolean).join(',');
   const hash = hashOf({ req, fx: VOICE_FX[fx], tempo });
+  // Hash anterior (sin tempo) de los audios generados antes de existir "tempo": siguen siendo válidos si tempo = 1.
+  const legacyHashes = tempo === 1 ? [hashOf({ req, fx: VOICE_FX[fx] })] : [];
   // ElevenLabs cobra los caracteres enviados (las etiquetas v3 incluidas).
-  return { id, req, fx, tempo, chain, hash, characters: req.text.length, spokenCharacters: req.text.replace(TAG, '').length };
+  return { id, req, fx, tempo, chain, hash, legacyHashes, characters: req.text.length, spokenCharacters: req.text.replace(TAG, '').length };
 }
 
 export const sfxHash = (sfx: SfxDef) => hashOf(sfx);
@@ -72,16 +74,16 @@ export interface PlanItem {
 export function planAudio(p: Project, m: AudioManifest): PlanItem[] {
   const idx = globalAudioIndex();
   const items: PlanItem[] = [];
-  const status = (kind: PlanItem['kind'], id: string, hash: string): { status: PlanStatus; reuseFrom?: string } => {
+  const status = (kind: PlanItem['kind'], id: string, hash: string, legacy: string[] = []): { status: PlanStatus; reuseFrom?: string } => {
     const prev = m[kind][id];
-    if (prev && prev.hash === hash && exists(prev.file)) return { status: 'cached' };
+    if (prev && (prev.hash === hash || legacy.includes(prev.hash)) && exists(prev.file)) return { status: 'cached' };
     const g = idx.get(`${kind}:${hash}`);
     if (g) return { status: 'reuse', reuseFrom: `${g.episode}/${path.basename(g.file)}` };
     return { status: 'generate' };
   };
   for (const [id, line] of Object.entries(p.episode.lines)) {
     const j = lineJob(p, id, line);
-    items.push({ kind: 'lines', id, hash: j.hash, ...status('lines', id, j.hash), units: j.characters, unitType: 'characters', model: j.req.model, label: line.text.slice(0, 60) });
+    items.push({ kind: 'lines', id, hash: j.hash, ...status('lines', id, j.hash, j.legacyHashes), units: j.characters, unitType: 'characters', model: j.req.model, label: line.text.slice(0, 60) });
   }
   for (const [id, sfx] of Object.entries(p.episode.sfx ?? {})) {
     const h = sfxHash(sfx);

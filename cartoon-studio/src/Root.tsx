@@ -3,6 +3,7 @@ import { Composition, staticFile } from 'remotion';
 import { Episode } from './engine/Episode';
 import type { Timeline } from './engine/types';
 import { RigTest } from './dev/RigTest';
+import { Cover, type CoverProps } from './engine/Cover';
 
 type Props = { episodeId: string; timeline: Timeline | null };
 
@@ -26,6 +27,20 @@ export const RemotionRoot: React.FC = () => (
           height: timeline.height,
           props: { ...props, timeline },
         };
+      }}
+    />
+    <Composition
+      id="Cover"
+      component={Cover}
+      width={1080}
+      height={1920}
+      fps={30}
+      durationInFrames={1}
+      defaultProps={{ episodeId: 'dona-tere-ep01', timeline: null, frame: 0, text: 'Portada' } as CoverProps}
+      calculateMetadata={async ({ props }) => {
+        const res = await fetch(staticFile(`generated/${props.episodeId}/timeline.json`));
+        const timeline = (await res.json()) as Timeline;
+        return { props: { ...props, timeline } };
       }}
     />
     <Composition id="RigTest" component={RigTest} durationInFrames={60} fps={30} width={2160} height={1300} />

@@ -13,7 +13,8 @@
     "still": "tsx pipeline/still.ts",
     "typecheck": "tsc --noEmit",
     "factory": "tsx factory/cli.ts",
-    "validate": "tsx factory/cli.ts validate"
+    "validate": "tsx factory/cli.ts validate",
+    "dashboard": "tsx dashboard/server/server.ts"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.549",

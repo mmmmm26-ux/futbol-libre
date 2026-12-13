@@ -291,7 +291,7 @@ const FilmGrain: React.FC<{ frame: number; look?: string }> = ({ frame, look }) 
   );
 };
 
-export const Episode: React.FC<{ episodeId: string; timeline: Timeline | null }> = ({ timeline }) => {
+export const Episode: React.FC<{ episodeId: string; timeline: Timeline | null; clean?: boolean }> = ({ timeline, clean }) => {
   loadFonts();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -312,8 +312,9 @@ export const Episode: React.FC<{ episodeId: string; timeline: Timeline | null }>
         );
       })}
       <FilmGrain frame={frame} look={tl.series.style.look} />
-      <Subtitles t={t} lines={tl.lines} position={shot.subtitles} style={tl.series.style} />
-      <SoundTrack tl={tl} />
+      {/* clean: sin subtítulos ni audio (portadas y fotogramas de referencia) */}
+      {!clean && <Subtitles t={t} lines={tl.lines} position={shot.subtitles} style={tl.series.style} />}
+      {!clean && <SoundTrack tl={tl} />}
     </AbsoluteFill>
   );
 };

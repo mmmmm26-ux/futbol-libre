@@ -1,0 +1,32 @@
+{
+  "platform": "instagram",
+  "production": "voz-tumba-ep01",
+  "episode": "voz-tumba-ep01",
+  "channel": "historias-prohibidas-lovecraft",
+  "video": "productions/voz-tumba-ep01/work/master.mp4",
+  "durationSeconds": 61.6,
+  "cover": "productions/voz-tumba-ep01/publish/cover.jpg",
+  "schedule": {
+    "suggested": "19:00–21:00 (hora local del público)",
+    "timezone": "America/El_Salvador",
+    "basis": "hipotesis_sin_datos",
+    "note": "Hipótesis sin datos propios para instagram: franja nocturna, cuando el público objetivo suele tener tiempo libre. Sustitúyela por el horario que muestren las estadísticas del canal."
+  },
+  "draft": true,
+  "aiDisclosure": "Animación 2D con voces sintéticas (ElevenLabs).",
+  "caption": "La voz debajo de la tumba\n\nHorror cósmico y terror noir de 1920 adaptado de relatos de H. P. Lovecraft en dominio público, con final de decisión del público.\n\n¿Qué harías tú?",
+  "hashtags": [
+    "#HistoriasprohibidasdeLovecraft",
+    "#horrorcosmico",
+    "#terrorpsicologico",
+    "#literaturadedominiopublico"
+  ],
+  "keywords": [
+    "horror cósmico",
+    "terror psicológico",
+    "literatura de dominio público",
+    "1920"
+  ],
+  "shareSaveStrategy": "Final abierto con decisión del público: invita a compartir con quien elegiría distinto (una sola invitación, sin presión).",
+  "gridCover": "productions/voz-tumba-ep01/publish/cover-grid-3x4.jpg"
+}

@@ -1,0 +1,219 @@
+{
+  "id": "dona-tere-ep01",
+  "brief": {
+    "id": "dona-tere-ep01",
+    "channel": "dona-tere",
+    "series": "dona-tere",
+    "topic": "cartoon salvadoreño",
+    "durationTarget": 68,
+    "platforms": [
+      "tiktok",
+      "facebook",
+      "instagram",
+      "youtube"
+    ],
+    "maxCredits": 0,
+    "episode": "series/dona-tere/episodes/ep01-dos-de-queso.json",
+    "coverText": "Dos de queso",
+    "createdBy": "fábrica (episodio ya producido)"
+  },
+  "createdAt": "2026-12-13T01:49:26.284Z",
+  "updatedAt": "2026-12-13T02:02:13.651Z",
+  "status": "ready",
+  "currentStage": "approval_publish",
+  "stages": {
+    "research": {
+      "status": "skipped",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:26.284Z",
+      "note": "El brief trae guion o episodio; no hace falta investigación.",
+      "finishedAt": "2026-12-13T01:49:26.285Z"
+    },
+    "selection": {
+      "status": "skipped",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:26.291Z",
+      "note": "Sin propuesta (material aportado en el brief).",
+      "finishedAt": "2026-12-13T01:49:26.292Z"
+    },
+    "rights": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:26.293Z",
+      "outputs": {
+        "declared": true,
+        "detail": "Tipo de contenido: ficcion_original. Fuentes: ninguna (ficción original).\nVoces, efectos y música: ElevenLabs. El uso comercial exige un plan de pago activo (docs/research/plataformas-y-apis.md §ElevenLabs); el plan de la cuenta no se puede leer con la clave actual."
+      },
+      "finishedAt": "2026-12-13T01:49:26.294Z"
+    },
+    "script": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:26.295Z",
+      "outputs": {
+        "episode": "series/dona-tere/episodes/ep01-dos-de-queso.json"
+      },
+      "finishedAt": "2026-12-13T01:49:26.297Z"
+    },
+    "storyboard": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:26.299Z",
+      "outputs": {
+        "html": "out/previews/dona-tere-ep01/storyboard.html",
+        "sheet": "out/previews/dona-tere-ep01/storyboard.png",
+        "frames": 18,
+        "estimatedDuration": 65.2
+      },
+      "finishedAt": "2026-12-13T01:49:35.829Z"
+    },
+    "cast": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:35.832Z",
+      "outputs": {
+        "characters": [
+          "dona_tere"
+        ],
+        "speakers": [
+          "narrador",
+          "tere",
+          "voz_misteriosa"
+        ]
+      },
+      "finishedAt": "2026-12-13T01:49:35.833Z"
+    },
+    "sets": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:35.836Z",
+      "outputs": {
+        "sets": [
+          "village_night",
+          "pupuseria_interior"
+        ]
+      },
+      "finishedAt": "2026-12-13T01:49:35.837Z"
+    },
+    "estimate": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T01:58:21.647Z",
+      "outputs": {
+        "pendingCredits": 0,
+        "totalIfUncached": 3968,
+        "pendingUsd": null,
+        "items": 29
+      },
+      "finishedAt": "2026-12-13T01:58:21.654Z"
+    },
+    "approval_budget": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T01:58:21.663Z",
+      "note": "No hay gasto: todo el audio está en caché o se reutiliza.",
+      "outputs": {
+        "approvedCredits": 0
+      },
+      "finishedAt": "2026-12-13T01:58:21.663Z"
+    },
+    "audio": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:58:21.665Z",
+      "outputs": {
+        "generatedEstimatedCredits": 0
+      },
+      "finishedAt": "2026-12-13T01:58:21.798Z"
+    },
+    "animation": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:58:21.800Z",
+      "outputs": {
+        "duration": 67.66,
+        "shots": 18,
+        "warnings": 1
+      },
+      "finishedAt": "2026-12-13T01:58:21.808Z"
+    },
+    "render": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:58:21.810Z",
+      "progress": 100,
+      "outputs": {
+        "master": "productions/dona-tere-ep01/work/master.mp4",
+        "bytes": 56521657
+      },
+      "finishedAt": "2026-12-13T02:01:55.024Z"
+    },
+    "qc": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:01:55.028Z",
+      "note": "2 aviso(s), 7 punto(s) de revisión humana.",
+      "outputs": {
+        "ok": true,
+        "warnings": 2,
+        "manual": 7
+      },
+      "finishedAt": "2026-12-13T02:02:10.407Z"
+    },
+    "cover": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:02:10.410Z",
+      "outputs": {
+        "cover": "productions/dona-tere-ep01/publish/cover.jpg",
+        "at": 26.88
+      },
+      "finishedAt": "2026-12-13T02:02:13.637Z"
+    },
+    "packages": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:02:13.641Z",
+      "outputs": {
+        "platforms": [
+          "tiktok",
+          "facebook",
+          "instagram",
+          "youtube"
+        ],
+        "dir": "productions/dona-tere-ep01/publish"
+      },
+      "finishedAt": "2026-12-13T02:02:13.644Z"
+    },
+    "approval_publish": {
+      "status": "waiting_approval",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:02:13.647Z",
+      "note": "Revisa el video, qc.md y los paquetes; aprueba con \"factory approve dona-tere-ep01 publicacion\".",
+      "finishedAt": "2026-12-13T02:02:13.648Z"
+    },
+    "distribution": {
+      "status": "pending",
+      "attempts": 0
+    },
+    "metrics": {
+      "status": "pending",
+      "attempts": 0
+    },
+    "analysis": {
+      "status": "pending",
+      "attempts": 0
+    },
+    "learnings": {
+      "status": "pending",
+      "attempts": 0
+    }
+  },
+  "approvals": {},
+  "files": {
+    "episode": "series/dona-tere/episodes/ep01-dos-de-queso.json",
+    "master": "productions/dona-tere-ep01/work/master.mp4",
+    "qc": "productions/dona-tere-ep01/qc.md",
+    "cover": "productions/dona-tere-ep01/publish/cover.jpg"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "dona-tere",
+  "name": "Doña Tere y los pedidos de medianoche",
+  "status": "active",
+  "description": "Cartoon salvadoreño de misterio y humor oscuro: una pupusera de Morazán recibe pedidos imposibles a medianoche.",
+  "series": [
+    "dona-tere"
+  ],
+  "audience": "Público salvadoreño y centroamericano, dentro y fuera del país; familias y jóvenes adultos.",
+  "topics": [
+    "cartoon salvadoreño",
+    "misterio",
+    "humor",
+    "historias interactivas"
+  ],
+  "language": "es",
+  "timezone": "America/El_Salvador",
+  "identity": {
+    "look": "cartoon",
+    "palette": [
+      "#1B1F3B",
+      "#F2B33D",
+      "#D94F30",
+      "#F6E7C8",
+      "#2E7D5B"
+    ],
+    "fonts": {
+      "subtitles": "Baloo",
+      "captions": "Luckiest Guy"
+    },
+    "logo": null,
+    "narratorVoice": "Alberto Rodríguez (ElevenLabs, voz de biblioteca)"
+  },
+  "accounts": {
+    "tiktok": {
+      "handle": null,
+      "tokenEnv": "DONATERE_TIKTOK_TOKEN",
+      "connected": false
+    },
+    "facebook": {
+      "handle": null,
+      "tokenEnv": "DONATERE_FACEBOOK_TOKEN",
+      "connected": false
+    },
+    "instagram": {
+      "handle": null,
+      "tokenEnv": "DONATERE_INSTAGRAM_TOKEN",
+      "connected": false
+    },
+    "youtube": {
+      "handle": null,
+      "tokenEnv": "DONATERE_YOUTUBE_TOKEN",
+      "connected": false
+    }
+  },
+  "budget": {
+    "monthlyCredits": 0,
+    "perEpisodeCredits": 0,
+    "monthlyUsd": null
+  },
+  "calendar": {
+    "episodesPerWeek": 0,
+    "preferredDays": []
+  },
+  "monetization": {
+    "strategies": [
+      "publicidad de plataforma cuando sea elegible",
+      "patrocinios locales con divulgación"
+    ],
+    "notes": "El Salvador: elegibilidad no verificada en TikTok, Facebook e Instagram."
+  },
+  "contentTypes": [
+    "ficcion_original"
+  ],
+  "_doc": "budget en 0 = sin presupuesto preaprobado: cada gasto de créditos requiere 'factory approve'. accounts guarda solo el NOMBRE de la variable de entorno del token."
+}

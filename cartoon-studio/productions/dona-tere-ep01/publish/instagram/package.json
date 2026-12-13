@@ -1,0 +1,32 @@
+{
+  "platform": "instagram",
+  "production": "dona-tere-ep01",
+  "episode": "dona-tere-ep01",
+  "channel": "dona-tere",
+  "video": "productions/dona-tere-ep01/work/master.mp4",
+  "durationSeconds": 67.66,
+  "cover": "productions/dona-tere-ep01/publish/cover.jpg",
+  "schedule": {
+    "suggested": "19:00–21:00 (hora local del público)",
+    "timezone": "America/El_Salvador",
+    "basis": "hipotesis_sin_datos",
+    "note": "Hipótesis sin datos propios para instagram: franja nocturna, cuando el público objetivo suele tener tiempo libre. Sustitúyela por el horario que muestren las estadísticas del canal."
+  },
+  "draft": true,
+  "aiDisclosure": "Animación 2D con voces sintéticas (ElevenLabs).",
+  "caption": "Dos de queso\n\nCartoon salvadoreño de misterio y humor oscuro: una pupusera de Morazán recibe pedidos imposibles a medianoche.\n\n¿Qué harías tú?",
+  "hashtags": [
+    "#DonaTereylospedidosdemedianoche",
+    "#cartoonsalvadoreno",
+    "#misterio",
+    "#humor"
+  ],
+  "keywords": [
+    "cartoon salvadoreño",
+    "misterio",
+    "humor",
+    "historias interactivas"
+  ],
+  "shareSaveStrategy": "Final abierto con decisión del público: invita a compartir con quien elegiría distinto (una sola invitación, sin presión).",
+  "gridCover": "productions/dona-tere-ep01/publish/cover-grid-3x4.jpg"
+}
