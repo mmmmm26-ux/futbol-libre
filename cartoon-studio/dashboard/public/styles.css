@@ -159,3 +159,11 @@ details summary { cursor: pointer; font-family: var(--display); text-transform: 
 .status .log { max-height: 180px; overflow: auto; margin-top: 6px; }
 .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(0,0,0,.2); border-top-color: var(--ink); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -1px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Progreso por etapas del guion y estructura narrativa */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 10px 0; }
+.step { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.step.done { border-color: #7bb383; background: #eef7ef; }
+.step.waiting { border-color: #d9b44a; background: #fff8e1; }
+.step.failed { border-color: #d9776b; background: #fdecea; }
+.outline { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.45; margin: 0; max-height: 420px; overflow: auto; }

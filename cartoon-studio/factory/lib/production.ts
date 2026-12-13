@@ -280,11 +280,14 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
       for (const x of w.warnings.slice(0, 20)) c.say(`guionista: ${x}`, 'warn');
       if (!w.ok) {
         for (const e of w.errors) c.say(`guionista: ${e}`, 'error');
+        // La estructura narrativa no se aprobó: se detiene ANTES de escribir el guion audiovisual y pide a una persona.
+        if (w.structure && !w.structure.approved)
+          return { status: 'waiting_input', note: `Estructura narrativa sin aprobar${w.structure.critique ? ` (${w.structure.critique.total}/100, ${w.structure.critique.verdict})` : ''}: no se escribió el guion audiovisual. Revísala en el panel o apruébala con "factory structure approve ${w.structure.file} --by <nombre>"; al continuar se reutiliza sin volver a pagarla. ${w.errors[0] ?? ''}`, outputs: { writerUsd: w.usd, attempts: w.attempts, structure: w.structure } };
         return { status: 'failed', note: `El guionista no logró un guion válido en ${w.attempts} intento(s) (${w.usd.toFixed(3)} USD). Borrador: ${w.draftFile ?? '—'}.`, outputs: { writerUsd: w.usd, attempts: w.attempts } };
       }
       c.st.files.script = w.scriptFile;
       c.st.files.episode = w.episodeFile;
-      return { status: 'done', note: `Guion escrito automáticamente (${w.attempts} intento(s), ${w.usd.toFixed(3)} USD).`, outputs: { episode: w.episodeFile, script: w.scriptFile, writerUsd: w.usd, attempts: w.attempts, usage: w.usage } };
+      return { status: 'done', note: `Guion escrito automáticamente (${w.attempts} intento(s), ${w.usd.toFixed(3)} USD)${w.structure ? `; estructura ${w.structure.critique ? `${w.structure.critique.total}/100` : 'sin crítico'}${w.structure.by ? ` aprobada por ${w.structure.by}` : ''}` : ''}.`, outputs: { episode: w.episodeFile, script: w.scriptFile, writerUsd: w.usd, attempts: w.attempts, usage: w.usage, ...(w.structure ? { structure: w.structure } : {}) } };
     }
     return { status: 'waiting_input', note: `Falta el guion: escribe series/${c.st.brief.series}/scripts/<id>.script.json (skill scriptwriter) y añádelo con "factory attach ${c.st.id} script <archivo>".` };
   },

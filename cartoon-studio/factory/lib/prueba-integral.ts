@@ -75,7 +75,8 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
 
   // 4. Guiones: comprobaciones gratuitas y estado de la revisión
   const { freeChecks } = await import('./critic');
-  const { listCritiques } = await import('./critic');
+  const { critiqueForContent } = await import('./critic');
+  const { checkOutline, normalizeOutline } = await import('./outline');
   const { loadReview, listVersions } = await import('./review');
   const { listProductions } = await import('./production');
   const prods = listProductions();
@@ -91,12 +92,14 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
         const prod = prods.find((p) => p.files.script === file && !p.rejected);
         const rv = prod && fs.existsSync(path.join(ROOT, 'productions', prod.id, 'revision-narrativa.json')) ? loadReview(file, prod.id) : loadReview(file);
         const pend = (rv.issues ?? []).filter((i) => i.status === 'pendiente').length;
-        const last = listCritiques(sc.series, sc.id)[0];
+        // La evaluación de ESTA versión del guion (tras recuperar una versión anterior, la de esa versión).
+        const last = critiqueForContent(sc, listVersions(file));
         const best = listVersions(file).filter((v) => v.critique && !v.critique.blocking).sort((a, b) => b.critique!.total - a.critique!.total)[0];
         const detail = [
           `gratis: ${blocking.length} bloqueante(s), ${major} importante(s)`,
           rep ? `repetición ${rep.level} vs ${rep.against} (${Math.round(rep.score * 100)} %)` : 'sin repetición alta',
-          last ? `crítico ${Math.round(last.total)}/100 (${last.verdict})` : 'sin evaluación del crítico',
+          sc.outline ? `estructura: ${checkOutline(sc.outline, { series: sc.series }).filter((x) => x.severity === 'blocking').length} contradicción(es)` : 'sin estructura (guion anterior a la V1.0)',
+          last ? `crítico ${Math.round(last.total)}/100 (${last.verdict})` : 'versión actual sin evaluación del crítico',
           rv.issues?.length ? `${pend} hallazgo(s) pendiente(s) de ${rv.issues.length}` : 'sin seguimiento',
           best ? `mejor versión archivada v${best.n} (${Math.round(best.critique!.total)}/100)` : '',
           ...blocking.slice(0, 3).map((b) => `· ${b.code}: ${b.text}`),
@@ -105,6 +108,28 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
         add('Guiones', file, blocking.length ? 'aviso' : 'ok', detail);
       } catch (e) {
         add('Guiones', file, 'fallo', `no se pudo comprobar: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  // 4b. Estructuras narrativas guardadas (etapa previa al guion audiovisual)
+  const probe = normalizeOutline({
+    premise: 'p', conflict: 'c', characters: [{ id: 'a', motivation: 'm' }],
+    beats: [{ id: 'b1', event: 'uno', causes: ['b2'] }, { id: 'b2', event: 'dos' }, { id: 'b3', event: 'tres', causes: ['b2'] }],
+    resolution: { text: 'r', causes: ['b3'] },
+  });
+  const found = checkOutline(probe).some((x) => x.code === 'causa_posterior');
+  add('Estructura', 'detecta un efecto anterior a su causa (sintético)', found ? 'ok' : 'fallo');
+  const structFiles: string[] = [];
+  for (const s of seriesDirs) {
+    for (const f of files(path.join(ROOT, 'data', 'estructuras', s), '.json')) {
+      structFiles.push(rel(f));
+      try {
+        const st = readJson<{ outline: Parameters<typeof checkOutline>[0]; approvedBy?: string; critique?: { total: number; verdict: string } }>(f);
+        const b = checkOutline(st.outline, { series: s }).filter((x) => x.severity === 'blocking');
+        add('Estructura', rel(f), b.length ? 'aviso' : 'ok', [b.length ? `${b.length} contradicción(es): ${b.slice(0, 2).map((x) => x.code).join(', ')}` : 'sin contradicciones', st.critique ? `crítico ${Math.round(st.critique.total)}/100` : '', st.approvedBy ? `aprobada por ${st.approvedBy}` : ''].filter(Boolean).join(' · '));
+      } catch (e) {
+        add('Estructura', rel(f), 'fallo', `no se pudo leer: ${(e as Error).message}`);
       }
     }
   }
@@ -128,6 +153,7 @@ export async function pruebaIntegral(opts: { panel?: string; tests?: boolean; lo
         paths.push(`/api/series/${s}/plans`);
         for (const f of files(path.join(ROOT, 'series', s, 'scripts'), '.script.json')) paths.push('/api/script-detail?path=' + encodeURIComponent(rel(f)));
       }
+      for (const f of structFiles) paths.push('/api/structure?path=' + encodeURIComponent(f));
       for (const p of paths) {
         const st = await get(p);
         add('Panel', p.length > 90 ? p.slice(0, 90) + '…' : p, st === 200 ? 'ok' : 'fallo', st === 200 ? '' : `respuesta ${st}`);

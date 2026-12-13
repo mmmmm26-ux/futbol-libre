@@ -84,7 +84,33 @@ test('panel móvil: guiones, evaluación, memoria y agentes sin errores ni desbo
     assert.ok(await page.isVisible('text=identidad_ambigua'), 'muestra la identidad ambigua del caso 3:17');
     await page.waitForSelector('text=Director audiovisual');
     await page.waitForSelector('text=Guion completo');
+    await page.waitForSelector('text=1 · Estructura');
+    assert.ok(await page.isVisible('text=guion anterior a la V1.0'), 'el piloto no tiene estructura y no se le exige');
     await noOverflow('guion');
+
+    // Guion con estructura narrativa (serie temporal, se borra al terminar).
+    const tmp = `zz-panel-${process.pid}`;
+    const sdir = path.join(ROOT, 'series', tmp);
+    fs.mkdirSync(path.join(sdir, 'scripts'), { recursive: true });
+    try {
+      fs.writeFileSync(path.join(sdir, 'series.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'series/tres-diecisiete/series.json'), 'utf8')), id: tmp }));
+      const sc = JSON.parse(fs.readFileSync(path.join(ROOT, 'series/tres-diecisiete/scripts/ep01-la-mirilla.script.json'), 'utf8'));
+      sc.series = tmp;
+      sc.outline = {
+        premise: 'Lucía quiere dormir; algo con su cara quiere entrar.', conflict: 'Abrir o no.',
+        characters: [{ id: 'lucia', motivation: 'proteger su casa' }], rules: [],
+        beats: [{ id: 'b1', event: 'Tocan la puerta.' }, { id: 'b2', event: 'Ve su cara.', causes: ['b1'] }, { id: 'b3', event: 'Golpes en el dormitorio.', causes: ['b9'] }],
+        clues: [], reveals: [], knowledge: [], resolution: { text: 'Debe elegir.', causes: ['b3'] },
+      };
+      fs.writeFileSync(path.join(sdir, 'scripts', 'ep01-con-estructura.script.json'), JSON.stringify(sc));
+      await page.goto(base + `#/guion/${tmp}/ep01-con-estructura`);
+      await page.waitForSelector('text=Comprobaciones de lógica (gratis)');
+      assert.ok(await page.isVisible('text=causa_inexistente'), 'muestra la contradicción causal de la estructura');
+      assert.ok(await page.isVisible('.step.failed'), 'la etapa de estructura aparece fallida');
+      await noOverflow('estructura');
+    } finally {
+      fs.rmSync(sdir, { recursive: true, force: true });
+    }
 
     await page.goto(base + '#/series/tres-diecisiete/temporada');
     await page.waitForSelector('text=Director creativo');
@@ -119,8 +145,8 @@ test('panel móvil: guiones, evaluación, memoria y agentes sin errores ni desbo
     await page.waitForSelector('text=Agentes de IA');
     await page.check('input[name=critic-on]');
     await page.click('#f-agents button.btn');
-    await page.waitForSelector('#toast:not([hidden])');
-    assert.match((await page.textContent('#toast')) ?? '', /AUTORIZO GASTO/);
+    // Espera a ESTE aviso (el de la serie duplicada puede seguir en pantalla unos segundos).
+    await page.waitForFunction(() => /AUTORIZO GASTO/.test(document.querySelector('#toast:not([hidden])')?.textContent ?? ''), null, { timeout: 8000 });
     await noOverflow('agentes');
 
     assert.deepEqual(errors, []);

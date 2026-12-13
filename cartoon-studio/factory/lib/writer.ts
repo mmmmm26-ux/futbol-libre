@@ -30,6 +30,8 @@ import { compileScript, checkScriptEditorial, type ScriptDef } from './script';
 import { freeChecks, scriptForReview } from './critic';
 import { loadScripts } from './continuity';
 import { readJson, validateEpisode, SPANISH_CHARS_PER_SEC } from './validate';
+import crypto from 'node:crypto';
+import { checkOutline, critiqueOutline, newRules, normalizeOutline, outlineForReview, scriptFollowsOutline, structureNotes, type StoryOutline, type StructureCritique } from './outline';
 
 // ---------------------------------------------------------------------------
 // Configuración
@@ -43,6 +45,10 @@ export interface WriterConfig {
   maxUsdPerDay: number;
   /** Tope mensual (mes natural UTC). 0 = no se permite gastar. */
   maxUsdPerMonth: number;
+  /** Modelo de la etapa de estructura narrativa (sin valor = `model`). Opus si la lógica lo exige; lo elige una persona. */
+  structureModel?: string;
+  /** false = escribir sin estructura previa (no recomendado). Por defecto, true. */
+  structure?: boolean;
   pricesUsdPerMTok: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }>;
 }
 
@@ -89,6 +95,10 @@ export interface WriteRequest {
    * reintroducir problemas ya resueltos, ni subir la repetición a «alta».
    */
   guard?: { baselineCodes: Record<string, number>; resolvedCodes: string[]; maxRepetition: number };
+  /** Corrector: usar el modelo de correcciones complejas (si una persona lo configuró). */
+  complex?: boolean;
+  /** Estructura narrativa aprobada (la fija la fábrica antes del guion audiovisual). */
+  outline?: StoryOutline;
 }
 
 export interface NewCastEntry {
@@ -108,6 +118,10 @@ export interface Draft {
   notes?: string;
   /** Corrector: qué cambió para cada hallazgo (id del seguimiento). */
   fixes?: { id: string; change: string; scenes?: string[] }[];
+  /** Corrector: causas de fondo identificadas antes de cambiar nada. */
+  rootCauses?: { cause: string; issues?: string[]; level?: 'estructura' | 'escena'; fix?: string }[];
+  /** Corrector: estructura corregida cuando la causa está en la lógica. */
+  outline?: unknown;
 }
 
 export interface WriteResult {
@@ -123,6 +137,9 @@ export interface WriteResult {
   /** Errores de cada intento fallido (diagnóstico de reintentos pagados). */
   attemptErrors: string[][];
   fixes?: Draft['fixes'];
+  rootCauses?: Draft['rootCauses'];
+  /** Etapa de estructura: archivo, evaluación y si quedó aprobada. */
+  structure?: { file: string; approved: boolean; by?: string; critique?: { total: number; verdict: string; cached?: boolean } | null; skipped?: string; attempts: number; usd: number };
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -273,6 +290,11 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     if (prev.length) parts.push(`### EPISODIOS ANTERIORES (texto completo, el crítico los compara)\n${prev.map((p) => scriptForReview(p, series)).join('\n\n').slice(0, 60_000)}`);
   }
   const corrector = req.agent === 'corrector';
+  const outline = req.outline ?? (revise ? (JSON.parse(revise) as ScriptDef).outline : undefined);
+  if (outline)
+    parts.push(
+      `## ESTRUCTURA NARRATIVA APROBADA (obligatoria)\nEl guion audiovisual cuenta EXACTAMENTE esta lógica: los mismos acontecimientos, en el mismo orden, con las mismas causas, pistas, revelaciones y lo que sabe cada personaje en cada momento. No añadas hechos que la contradigan ni resuelvas lo que deja abierto a propósito. En cada escena pon "story": ["b1", …] con los acontecimientos que cuenta; entre todas las escenas deben aparecer todos, en orden. No devuelvas "outline"${corrector ? ' salvo que corrijas la lógica' : ''}: la fábrica la añade.\n${outlineForReview(outline)}${outline.decision ? `\nUsa en "decisionConsequences" las consecuencias de la estructura.` : ''}`,
+    );
   const ask = [
     `## PETICIÓN`,
     `Episodio ${number} (id "${req.series}-ep${pad2(number)}"), duración objetivo ${durationTarget} s: presupuesto de voz ≈ ${speechBudget} caracteres hablados en total.`,
@@ -281,7 +303,7 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     req.notes ? (corrector ? `OBSERVACIONES DEL CRÍTICO Y SEGUIMIENTO DE HALLAZGOS (prioridad máxima):\n${req.notes}` : `Notas de corrección de la persona responsable (prioridad máxima): ${req.notes}`) : '',
     revise
       ? corrector
-        ? `Corrige este guion con cambios MÍNIMOS y localizados: toca solo las escenas afectadas por los hallazgos, conserva igual todo lo demás (ids de escenas, líneas, actores, sets, sonidos) y lo que el crítico valoró. No uses recursos que no estén en el catálogo. Devuelve el guion completo y añade "fixes": [{"id": "c1", "change": "qué cambiaste", "scenes": ["s2"]}] con una entrada por hallazgo que resolviste.\n${revise}`
+        ? `Corrige este guion atacando las CAUSAS, no las frases. Primero agrupa los hallazgos por causa de fondo en "rootCauses": [{"cause": "…", "issues": ["c1","a2"], "level": "estructura|escena", "fix": "…"}]. Si la causa está en la lógica (orden de los acontecimientos, una pista que falta antes de una revelación, lo que sabe un personaje, una motivación), corrige primero la estructura y devuélvela completa en "outline" (mismo formato), y después el guion que la cuenta. No añadas reglas del universo nuevas ni explicaciones sobrenaturales para tapar huecos. Fuera de esas causas, conserva igual lo demás (ids, actores, sets, sonidos) y lo que el crítico valoró. Solo recursos del catálogo. Cada escena mantiene "story" con los acontecimientos que cuenta. Devuelve el guion completo y "fixes": [{"id": "c1", "change": "qué cambiaste", "scenes": ["s2"]}] con una entrada por hallazgo que resolviste.\n${revise}`
         : `Revisa este guion existente aplicando las notas y devuelve la versión corregida completa:\n${revise}`
       : '',
   ].filter(Boolean);
@@ -369,6 +391,20 @@ export function checkDraft(d: Draft, req: WriteRequest, number: number, duration
     CHARACTER_META[c.id] = { name: c.name, description: c.description, headY: -1066, height: 1240, series: [req.series] };
     added.push(c.id);
   }
+  // Estructura: la aprobada manda; el corrector puede devolver una corregida, que se comprueba igual.
+  const prevOutline = req.outline ?? (req.revise ? readJson<ScriptDef>(path.resolve(ROOT, req.revise)).outline : undefined);
+  const proposed = d.outline ?? (script.outline && req.agent === 'corrector' ? script.outline : undefined);
+  if (proposed && prevOutline && req.agent === 'corrector') {
+    const o = normalizeOutline(proposed);
+    for (const f of checkOutline(o, { series: req.series }).filter((x) => x.severity === 'blocking')) errors.push(`estructura corregida: ${f.code}: ${f.text}`);
+    for (const r of newRules(prevOutline, o)) errors.push(`estructura corregida: añade la regla nueva «${r.text}». Corrige la causa con lo que ya existe; no inventes reglas del universo.`);
+    script.outline = o;
+  } else if (prevOutline) script.outline = prevOutline;
+  else delete script.outline;
+  if (script.outline) {
+    if (script.decision && !script.decisionConsequences?.length && script.outline.decision) script.decisionConsequences = script.outline.decision.options.map((x) => ({ key: x.key, consequence: x.consequence }));
+    for (const f of scriptFollowsOutline(script)) errors.push(`${f.code}: ${f.text}`);
+  }
   try {
     errors.push(...checkScriptEditorial(script).map((e) => `guion: ${e}`));
     const { episode, warnings: w } = compileScript(script, series);
@@ -435,13 +471,193 @@ export const spentToday = () => spentSince(new Date().toISOString().slice(0, 10)
 export const spentMonth = () => spentSince(new Date().toISOString().slice(0, 7));
 
 // ---------------------------------------------------------------------------
+// Etapa 1: estructura narrativa (lógica antes que diálogos, planos y sonido)
+
+const STRUCTURE_PROMPT = `Eres el guionista jefe de Cartoon Studio. Antes de escribir diálogos, planos, luces o sonidos, fijas la LÓGICA del episodio en una estructura compacta. Escribes en español.
+
+Responde SOLO con un objeto JSON: {"outline": StoryOutline}
+StoryOutline = {
+  "premise": "quién quiere qué y qué lo impide (1 frase)",
+  "conflict": "el conflicto central",
+  "characters": [{"id": "<hablante o personaje del reparto>", "motivation": "qué quiere y por qué", "fear"?: "…", "isNew"?: true}],
+  "rules": [{"id": "r1", "text": "regla del universo", "origin": "serie|episodio"}],
+  "beats": [{"id": "b1", "event": "qué pasa", "who": ["<id>"], "causes": ["b0|r1"], "uses"?: ["k1"]}],
+  "clues": [{"id": "p1", "text": "pista concreta y visible", "plantedIn": "b2", "paysOffIn": "b6"}],
+  "reveals": [{"id": "v1", "text": "qué se descubre", "at": "b6", "clues": ["p1"]}],
+  "knowledge": [{"id": "k1", "who": "<id>|espectador", "learns": "qué aprende", "at": "b3"}],
+  "openMysteries"?: [{"id": "m1", "question": "qué queda abierto A PROPÓSITO", "why": "por qué"}],
+  "decision"?: {"question": "…", "options": [{"key": "A", "label": "…", "consequence": "qué cambia de verdad"}, {"key": "B", …}]},
+  "resolution": {"text": "cómo termina el episodio", "causes": ["b5", "b6"]}
+}
+
+Reglas de lógica:
+- "beats" va en el orden en que ocurren. Cada acontecimiento (salvo el primero) tiene "causes": acontecimientos ANTERIORES o reglas. Nada ocurre porque sí.
+- Toda revelación tiene al menos una pista sembrada ANTES, visible para el espectador.
+- Un personaje solo actúa sobre lo que ya sabe: si un acontecimiento depende de un dato, ponlo en "uses" y que ese dato se aprenda antes ("knowledge").
+- Reglas: usa las de la serie (biblia y memoria). Una regla nueva ("origin": "episodio") solo si causa algún acontecimiento; nunca para tapar un hueco.
+- La resolución la causan acontecimientos de la historia, no una coincidencia ni una explicación nueva al final.
+- Lo que quede abierto a propósito va en "openMysteries" (no es un error).
+- Decisión del público (si la serie la usa): dos opciones con consecuencias reales y distintas. Si la decisión anterior no tiene votos registrados, no la des por resuelta ni menciones votos.
+- 6–10 acontecimientos para ~60 s. Compacto: nada de diálogos ni planos todavía.`;
+
+function structureUserContext(req: WriteRequest, number: number, durationTarget: number): string {
+  const dir = path.join(ROOT, 'series', req.series);
+  const series = readJson<SeriesDef>(path.join(dir, 'series.json'));
+  const bible = fs.existsSync(path.join(dir, 'biblia.md')) ? fs.readFileSync(path.join(dir, 'biblia.md'), 'utf8') : '(sin biblia)';
+  const cast = Object.fromEntries(Object.entries(series.cast).map(([k, v]) => [k, { name: v.name, character: (v as { character?: string }).character }]));
+  const cat = catalog();
+  const prev = loadScripts(req.series).filter((p) => (p.number ?? 0) < number);
+  return [
+    `## SERIE ${series.id}: «${series.title}»`,
+    '### Reparto\n' + JSON.stringify(cast),
+    '### Lugares disponibles (sets del catálogo: la historia debe ocurrir en ellos)\n' + JSON.stringify(cat.sets.map((x) => ({ id: x.id, description: x.description }))),
+    '### Biblia\n' + bible,
+    memoryForPrompt(buildMemory(req.series)),
+    genreForPrompt(req.series),
+    episodeDirectives(req.series, number).text,
+    prev.length ? `### EPISODIOS ANTERIORES (no repitas sus situaciones ni su decisión)\n${prev.map((p) => `# ${p.id} «${p.workingTitle}»\n${p.outline ? outlineForReview(p.outline) : Object.entries(p.structure).map(([k, v]) => `${k}: ${v}`).join('\n')}`).join('\n\n')}` : '',
+    `## PETICIÓN\nEpisodio ${number}, duración ${durationTarget} s. Tipo: ${req.contentType ?? 'ficcion_original'}.\nIdea: ${req.idea}${req.notes ? `\nNotas de la persona responsable: ${req.notes}` : ''}`,
+  ].filter(Boolean).join('\n\n');
+}
+
+interface StructureFile { series: string; episode: string; idea: string; outline: StoryOutline; critique: StructureCritique | null; skipped?: string; approved: boolean; approvedBy?: string; approvedAt?: string; cycles: number; history: { at: string; total?: number; verdict?: string; blocking: number }[] }
+export const structureDir = (series: string) => path.join(ROOT, 'data', 'estructuras', series);
+export const structureFileFor = (req: Pick<WriteRequest, 'series' | 'idea' | 'notes' | 'contentType'>, number: number, durationTarget: number) =>
+  path.join(structureDir(req.series), `${req.series}-ep${pad2(number)}-${crypto.createHash('sha256').update(JSON.stringify([req.idea, req.notes ?? '', req.contentType ?? '', durationTarget])).digest('hex').slice(0, 10)}.json`);
+export const loadStructure = (file: string) => (fs.existsSync(file) ? readJson<StructureFile>(file) : null);
+const saveStructure = (file: string, st: StructureFile) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(st, null, 2) + '\n');
+};
+
+/** Una persona aprueba una estructura que el crítico no aprobó (o sin crítico). Queda registrado. */
+export function approveStructure(file: string, by: string): StructureFile {
+  if (!by || by.trim().length < 2) throw new Error('Indica quién aprueba la estructura.');
+  const st = loadStructure(path.resolve(ROOT, file));
+  if (!st) throw new Error(`No existe ${file}.`);
+  const block = checkOutline(st.outline, { series: st.series }).filter((f) => f.severity === 'blocking');
+  if (block.length) throw new Error(`La estructura tiene contradicciones bloqueantes: ${block.map((b) => b.text).join(' | ')}`);
+  st.approved = true;
+  st.approvedBy = by.trim();
+  st.approvedAt = new Date().toISOString();
+  saveStructure(path.resolve(ROOT, file), st);
+  return st;
+}
+
+/**
+ * Genera, comprueba y evalúa la estructura. Gasto: guionista (generar) y crítico (evaluar, con caché).
+ * Guarda el resultado en data/estructuras/: si la producción se reintenta, se reutiliza en vez de pagar otra.
+ */
+async function planStructure(req: WriteRequest, number: number, durationTarget: number, cfg: WriterConfig, result: WriteResult, log: (m: string) => void): Promise<StoryOutline | null> {
+  const file = structureFileFor(req, number, durationTarget);
+  const rel = path.relative(ROOT, file).split(path.sep).join('/');
+  const acfg = loadAgentsConfig();
+  const maxCycles = acfg.review.maxStructureCycles ?? 1;
+  const model = cfg.structureModel ?? cfg.model;
+  const fixture = !!process.env.FACTORY_WRITER_FIXTURE;
+  const mem = buildMemory(req.series);
+  const lastDecision = mem.decisions.filter((d) => d.episode !== `${req.series}-ep${pad2(number)}`).slice(-1)[0];
+  const hasVotes = lastDecision ? !!lastDecision.outcome && lastDecision.outcome.source === 'publico' : null;
+  let st = loadStructure(file);
+  result.structure = { file: rel, approved: false, attempts: 0, usd: 0 };
+  if (st?.approved) {
+    log(`Estructura: aprobada antes${st.approvedBy ? ` por ${st.approvedBy}` : ''} (${rel}); se reutiliza sin pagar.`);
+    Object.assign(result.structure, { approved: true, by: st.approvedBy, critique: st.critique ? { total: st.critique.total, verdict: st.critique.verdict, cached: true } : null });
+    return st.outline;
+  }
+  if (st && !st.approved && st.critique && st.cycles >= maxCycles) {
+    result.errors = [`La estructura de este episodio ya agotó sus correcciones (${maxCycles}) sin aprobarse. Revísala y apruébala una persona (factory structure approve ${rel} --by nombre) o cambia la idea.`];
+    return null;
+  }
+  const system = STRUCTURE_PROMPT;
+  const base = structureUserContext(req, number, durationTarget);
+  let notes = st ? structureNotes(checkOutline(st.outline, { series: req.series, previousDecisionHasVotes: hasVotes }), st.critique) : '';
+  for (;;) {
+    // 1) Generar (o corregir) hasta que pase las comprobaciones gratuitas.
+    const messages: Msg[] = [{ role: 'user', content: base + (st ? `\n\n## ESTRUCTURA ANTERIOR (corrígela)\n${JSON.stringify(st.outline)}\n\n## QUÉ CORREGIR\n${notes}` : '') }];
+    let outline: StoryOutline | null = null;
+    let det: ReturnType<typeof checkOutline> = [];
+    for (let attempt = 0; attempt <= cfg.maxRepairs; attempt++) {
+      if (!fixture && result.usd >= cfg.maxUsdPerScript) {
+        result.errors = [`Se alcanzó el tope por guion (${cfg.maxUsdPerScript} USD) en la estructura.`];
+        return null;
+      }
+      log(`Estructura: intento ${attempt + 1} (${fixture ? 'fixture' : model})…`);
+      const r = await callClaude({ agent: 'writer', model, effort: cfg.effort, maxTokens: Math.min(cfg.maxTokens, 12000), system, messages, attempt, episode: `${req.series}-ep${pad2(number)}`, series: req.series, production: req.production, kind: 'script', item: `structure#${result.structure.attempts + 1}` });
+      result.attempts++;
+      result.structure.attempts++;
+      for (const k of Object.keys(result.usage) as (keyof Usage)[]) result.usage[k] += r.usage[k];
+      result.usd += r.usd;
+      result.structure.usd += r.usd;
+      messages.push({ role: 'assistant', content: r.text });
+      let problems: string[] = [];
+      try {
+        const raw = parseJsonObjectLoose(r.text) as { outline?: unknown };
+        outline = normalizeOutline(raw.outline ?? raw);
+        det = checkOutline(outline, { series: req.series, previousDecisionHasVotes: hasVotes });
+        problems = det.filter((f) => f.severity === 'blocking').map((f) => `${f.code}: ${f.text}`);
+      } catch (e) {
+        outline = null;
+        problems = [`Respuesta no válida: ${(e as Error).message}`];
+      }
+      if (problems.length) result.attemptErrors.push(problems.slice(0, 20));
+      log(`  ${problems.length ? `✖ ${problems.length} contradicción(es) o error(es)` : '✔ estructura sin contradicciones'} · ${result.usd.toFixed(3)} USD`);
+      if (!problems.length) break;
+      outline = null;
+      messages.push({ role: 'user', content: `La estructura tiene contradicciones lógicas. Corrige la CAUSA de cada una y devuelve el JSON completo:\n- ${problems.join('\n- ')}` });
+    }
+    if (!outline) {
+      result.errors = [`El guionista no logró una estructura sin contradicciones en ${cfg.maxRepairs + 1} intento(s).`, ...(result.attemptErrors.at(-1) ?? [])];
+      return null;
+    }
+    // 2) Crítico (mismo agente, caché por contenido). Sin crítico: solo comprobaciones gratuitas.
+    const k = await critiqueOutline(outline, req.series, number, { production: req.production, log });
+    st = { series: req.series, episode: `${req.series}-ep${pad2(number)}`, idea: req.idea, outline, critique: k.critique, ...(k.skipped ? { skipped: k.skipped } : {}), approved: false, cycles: (st?.cycles ?? 0) + (st ? 1 : 0), history: [...(st?.history ?? []), { at: new Date().toISOString(), total: k.critique?.total, verdict: k.critique?.verdict, blocking: det.filter((f) => f.severity === 'blocking').length + (k.critique?.findings.filter((f) => f.severity === 'blocking').length ?? 0) }] };
+    result.structure.critique = k.critique ? { total: k.critique.total, verdict: k.critique.verdict, cached: k.critique.cached } : null;
+    result.structure.skipped = k.skipped;
+    if (!k.critique || k.critique.verdict === 'aprobado') {
+      st.approved = true;
+      saveStructure(file, st);
+      result.structure.approved = true;
+      log(k.critique ? `Estructura aprobada (${k.critique.total}/100).` : `Estructura sin evaluación del crítico (${k.skipped}); pasa con las comprobaciones gratuitas y la revisión final la verá completa.`);
+      return outline;
+    }
+    saveStructure(file, st);
+    if (st.cycles >= maxCycles) {
+      result.errors = [`La estructura no alcanzó el mínimo (${k.critique.total}/100, ${k.critique.verdict}) tras ${st.cycles} corrección(es). No se escribió el guion audiovisual (no se gastó en él). Revisa ${rel} y apruébala una persona o cambia la idea.`, ...k.critique.reasons];
+      return null;
+    }
+    notes = structureNotes(det, k.critique);
+    log(`Estructura: ${k.critique.total}/100 (${k.critique.verdict}); se corrige la estructura (ciclo ${st.cycles + 1} de ${maxCycles}), no el guion.`);
+  }
+}
+
+/** Como parseDraft: tolera ```json y comas finales. */
+function parseJsonObjectLoose(text: string): unknown {
+  const clean = text.replace(/```(?:json)?/gi, '');
+  const a = clean.indexOf('{');
+  const b = clean.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('La respuesta no contiene un objeto JSON.');
+  const body = clean.slice(a, b + 1);
+  try {
+    return JSON.parse(body);
+  } catch (e) {
+    try {
+      return JSON.parse(body.replace(/,(\s*[}\]])/g, '$1'));
+    } catch {
+      throw new Error(`JSON inválido (${(e as Error).message}).`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Orquestación
 
 export async function writeEpisode(req: WriteRequest, log: (m: string) => void = console.log): Promise<WriteResult> {
   const cfg = loadWriterConfig();
   const agent = req.agent ?? 'writer';
   const acfg = agent === 'corrector' ? loadAgentsConfig().agents.corrector : null;
-  const model = acfg?.model ?? cfg.model;
+  const model = (req.complex && acfg?.modelComplex) || acfg?.model || cfg.model;
   const effort = acfg?.effort ?? cfg.effort;
   const maxPerScript = acfg?.maxUsdPerCall ?? cfg.maxUsdPerScript;
   const fixture = !!process.env[agent === 'corrector' ? 'FACTORY_CORRECTOR_FIXTURE' : 'FACTORY_WRITER_FIXTURE'];
@@ -470,6 +686,13 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
     const sim = ideaSimilarity(req.series, req.idea, { excludeIdeaId: req.ideaId });
     if (sim.level === 'repetida') throw new Error(`Idea repetida: se parece en un ${Math.round(sim.best!.score * 100)} % a ${sim.best!.kind} ${sim.best!.against}. Cambia la idea o usa --allow-repeat si es una variación deliberada.`);
   }
+  // Etapa 1: estructura narrativa (solo episodios nuevos del guionista).
+  if (agent === 'writer' && !req.revise && cfg.structure !== false && !req.outline) {
+    const outline = await planStructure(req, number, durationTarget, cfg, result, log);
+    if (!outline) return result;
+    req = { ...req, outline };
+  }
+  // Etapa 2: guion audiovisual que cuenta la estructura aprobada.
   const system = stableContext(req.series);
   const messages: Msg[] = [{ role: 'user', content: seriesContext(req, number, durationTarget) }];
   let checked: Checked | null = null;
@@ -522,6 +745,7 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
 
   // Aceptado: escribir personajes, reparto, guion y episodio compilado.
   result.errors = [];
+  result.rootCauses = Array.isArray(lastDraft?.rootCauses) ? lastDraft!.rootCauses!.slice(0, 10) : undefined;
   result.fixes = Array.isArray(lastDraft?.fixes) ? lastDraft!.fixes!.filter((f) => f && f.id).map((f) => ({ id: String(f.id), change: String(f.change ?? ''), scenes: Array.isArray(f.scenes) ? f.scenes.map(String) : [] })) : [];
   if (checked.newCharacters.length) {
     const errs = addCharacters(req.series, checked.newCharacters);

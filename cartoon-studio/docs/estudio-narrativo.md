@@ -265,3 +265,65 @@ El informe queda en `data/logs/prueba-integral-*.md`. Un «aviso» en un guion s
 4. **Formato nuevo:** las revisiones antiguas sin `issues` se siguen leyendo; el seguimiento empieza con la siguiente revisión. Archivos nuevos: `historial/*.memoria.json` y `series/tres-diecisiete/identidad.json`. La base de datos no cambia.
 5. **Presupuestos y claves:** no se tocan `config/agents.json`, `writer.json` ni `schedule.json`. `cs actualizar` conserva la versión del servidor si hay conflicto.
 6. **Antes de actualizar:** `cs respaldo`. **Después:** `cs prueba`.
+
+## V1.0 final: estructura narrativa antes del guion audiovisual
+
+**Problema observado en Hetzner** (3:17 ep02: 48 → 57 → 59; «La lápida de mañana»: 57 → 54): el guionista escribía diálogos, planos, animación y sonido a la vez que la lógica. El crítico señalaba fallos causales y el corrector cambiaba frases sin arreglar la causa, porque cada corrección rehacía todo el guion audiovisual. El contenido de esos dos guiones solo está en el servidor: las pruebas usan el piloto de 3:17 (que sí está en el repositorio) y estructuras **sintéticas** con el mismo tipo de fallo; no reproducen ni inventan esos guiones.
+
+### Flujo nuevo (`factory/lib/outline.ts`, `planStructure` en `writer.ts`)
+
+1. **Estructura** (agente guionista, `config/writer.json → structureModel`, si falta usa `model`): JSON compacto con premisa, conflicto, motivaciones, reglas del universo (de la serie o del episodio), acontecimientos en orden con sus causas (`causes`), pistas (`plantedIn`/`paysOffIn`), revelaciones (`at` y `clues`), qué sabe cada personaje y cuándo (`knowledge`), misterios abiertos a propósito, consecuencias de cada opción y resolución con sus causas.
+2. **Comprobaciones gratuitas** (`checkOutline`), antes de pagar al crítico. Bloquean: efecto anterior a su causa (`causa_posterior`), causa inexistente, revelación antes de su pista o sin momento, personaje que usa algo antes de saberlo (`conocimiento_imposible`), decisión incompleta, voto inventado. Avisan: acontecimiento sin causa, personaje sin motivación, revelación sin pistas, regla sin uso, resolución sin causa, consecuencias ausentes o equivalentes. Si fallan, se devuelven al modelo (bucle de reparación de formato y lógica, `maxRepairs`).
+3. **Crítico sobre la estructura** (mismo agente crítico, otra rúbrica: lógica 35, continuidad 20, pistas 15, psicología 10, originalidad 10, decisión 10). Mínimo `config/agents.json → review.structureMinScore` (por defecto 80). Si no llega, se corrige **solo la estructura** (`review.maxStructureCycles`, por defecto 1); si sigue sin llegar, se detiene y pide a una persona: «Aprobar estructura» en el panel o `factory structure approve <archivo> --by nombre`. Sin crítico activo, basta con las comprobaciones gratuitas.
+4. **Guion audiovisual**: recibe la estructura aprobada como obligatoria. Cada escena declara `story: ["b1", …]`; `scriptFollowsOutline` bloquea si falta un acontecimiento, se altera el orden, aparece uno inventado o la decisión es distinta. La estructura queda dentro del guion (`ScriptDef.outline`) y las consecuencias de la decisión salen de ella.
+5. **Evaluación final**: el crítico de siempre, **mínimo 85 sin cambios**, ahora con la estructura aprobada en su contexto.
+
+### Crítico: tipos de hallazgo
+
+Cada hallazgo lleva `kind`: `contradiccion` (la única que puede bloquear), `debilidad`, `misterio_intencional` y `pista_deliberada` (lo que la estructura deja abierto o siembra a propósito; quedan en «menor») y `preferencia` (estilo; siempre «menor»). Una propuesta de arreglo marcada `newRule` (inventa una regla sobrenatural nueva) se descarta y queda en `discardedFixes`. Diferencias mínimas de duración o de posición de una revelación (±5 %) ya no se marcan. Una respuesta sin `kind` conserva su gravedad (compatibilidad). El código, no el modelo, decide el veredicto.
+
+### Corrector: causas de fondo
+
+Antes de reescribir, el corrector debe devolver `rootCauses` (causa, nivel estructura/escena/frase, hallazgos que explica, arreglo). Si la causa es lógica, propone una estructura corregida: pasa por las mismas comprobaciones gratuitas, no puede añadir reglas del universo (`newRules`) y el guion debe seguir cumpliéndola. Con `config/agents.json → agents.corrector.modelComplex` (opcional, vacío por defecto) los ciclos con contradicciones o fallos lógicos usan ese modelo (p. ej. Opus); los demás usan el normal.
+
+### Modelos por etapa (nada cambia solo)
+
+| Etapa | Dónde | Por defecto |
+|---|---|---|
+| Estructura | `writer.json → structureModel` (panel: Producir → Guionista) | el mismo del guion |
+| Guion audiovisual | `writer.json → model` | el actual del servidor |
+| Crítico (estructura y final) | `agents.json → agents.critic.model` | el actual |
+| Corrector normal / complejo | `agents.json → agents.corrector.model` / `modelComplex` | el actual / sin modelo complejo |
+
+Solo se aceptan modelos de la tabla de precios. Cambiar un modelo desde el panel pide nombre y «AUTORIZO GASTO». Los presupuestos no cambian.
+
+### Costo y caché
+
+- La estructura aprobada se guarda en `data/estructuras/<serie>/<ep>-<hash>.json` (el hash cubre idea, notas, tipo y duración). Si la producción se reanuda, se reutiliza sin volver a pagarla; una estructura que agotó sus correcciones no se vuelve a pagar sola.
+- La evaluación de la estructura se guarda en `data/criticas/<serie>/<id>/estructura-<hash>.json`.
+- Las llamadas cuentan contra el presupuesto compartido de agentes y el del guionista de siempre; el tope por guion (`maxUsdPerScript`) cubre estructura y guion.
+- Llamadas típicas con el crítico activo: estructura (1) + crítico de estructura (1) [+ 1 corrección y 1 crítica si no llega] + guion (1, más reparaciones de formato) + crítico final (1) [+ ciclos de corrección, máx. 2]. El costo real se medirá en el servidor: **sin datos** todavía.
+
+### Panel
+
+- Ficha del guion: tira de etapas (1 Estructura · 2 Guion audiovisual · 3 Evaluación final · 4 Producción) y sección «Estructura narrativa» con el texto, las comprobaciones gratuitas, la nota del crítico por criterio y las propuestas descartadas.
+- **La evaluación principal es la de la versión actual del guion** (por huella del contenido). Tras «Recuperar» una versión, se muestra la de esa versión; las demás pasan a «Evaluaciones de otras versiones». Una versión que nunca se evaluó aparece como «versión sin evaluar».
+- Producción detenida en la estructura: tarjeta «Estructura narrativa pendiente» con aprobación manual (nombre + confirmación propia, sin `window.confirm`).
+
+### Comandos
+
+```bash
+factory structure list <serie>                     # estructuras guardadas y su estado
+factory structure show <archivo>                   # texto, comprobaciones y crítica
+factory structure approve <archivo> --by nombre    # aprobación humana (no si tiene contradicciones)
+factory structure check <guion.script.json>        # comprobaciones gratuitas de un guion con estructura
+```
+
+### Riesgos al actualizar el servidor (estructura)
+
+1. **La caché del crítico deja de servir** para todos los guiones: cambió su instrucción de sistema (tipos de hallazgo). Volver a evaluar el ep02 de 3:17 o «La lápida de mañana» se paga una vez más.
+2. **Los guiones existentes no tienen estructura.** Siguen funcionando igual (corrección y producción incluidas); la etapa de estructura solo se aplica a guiones nuevos. Para que un guion viejo pase por ella, hay que escribirlo de nuevo («Rehacer»/nuevo guion), lo que cuesta.
+3. **Producciones nuevas pueden detenerse en la etapa `script`** con «estructura pendiente» (`waiting_input`) cuando la estructura no alcanza el mínimo tras su corrección. Es intencional.
+4. **Configuración:** los campos nuevos (`structureModel`, `structureMinScore`, `maxStructureCycles`, `modelComplex`) son opcionales y tienen valor por defecto en el código; los archivos de configuración del servidor no se tocan. Guardar el formulario de agentes sin tocar esos campos no los escribe.
+5. **Base de datos:** sin cambios de esquema. Carpeta nueva `data/estructuras/`.
+6. Después de `cs actualizar`, `sudo cs prueba` comprueba también que el detector de causas funciona y revisa las estructuras guardadas.

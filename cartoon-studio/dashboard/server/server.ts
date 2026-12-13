@@ -20,8 +20,10 @@ import { checkChannel, loadChannel, loadChannels, PLATFORMS, type ChannelDef } f
 import { approve, attach, checkBrief, createProduction, listProductions, loadState, productionForScript, readLog, reject, STAGE_LABELS, STAGES, type Brief } from '../../factory/lib/production';
 import { AGENT_LABELS, agentSpend, checkAgentsConfig, loadAgentsConfig, loadPrices, PAID_AGENTS, saveAgentsConfig, type AgentsConfig } from '../../factory/lib/agents';
 import { buildMemory, FACT_KEYS, upsertManual, type FactKey } from '../../factory/lib/memory';
-import { buildCriticContext, listCritiques, RUBRIC, scriptForReview } from '../../factory/lib/critic';
+import { buildCriticContext, critiqueForContent, listCritiques, RUBRIC, scriptForReview } from '../../factory/lib/critic';
 import { listVersions, loadReview, restoreScriptVersion, reviewFile } from '../../factory/lib/review';
+import { checkOutline, listStructureCritiques, outlineForReview, scriptFollowsOutline, STRUCTURE_RUBRIC } from '../../factory/lib/outline';
+import { approveStructure, loadStructure } from '../../factory/lib/writer';
 import { approvePlan, audienceInsights, checkSeasonPlan, episodeDirectives, ideaSimilarity, listPlans, loadPlan, normalizePlan, savePlan } from '../../factory/lib/director';
 import { avReviewFile } from '../../factory/lib/av-director';
 import { genreOf, loadGenres } from '../../factory/lib/genres';
@@ -421,7 +423,7 @@ const requireConfirm = (got: unknown, want: string) => {
   if (got !== want) throw new HttpError(400, `Para confirmar, escribe exactamente: ${want}`);
 };
 const seriesOk = (s: string) => /^[a-z0-9-]+$/.test(s) && exists(`series/${s}/series.json`);
-const writerView = (w: WriterConfig) => ({ model: w.model, effort: w.effort, maxUsdPerScript: w.maxUsdPerScript, maxUsdPerDay: w.maxUsdPerDay, maxUsdPerMonth: w.maxUsdPerMonth, spentToday: Math.round(spentToday() * 10000) / 10000, spentMonth: Math.round(spentMonth() * 10000) / 10000, models: Object.keys(w.pricesUsdPerMTok).filter((k) => !k.startsWith('_')), apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, prices: w.pricesUsdPerMTok[w.model] ?? null });
+const writerView = (w: WriterConfig) => ({ model: w.model, structureModel: w.structureModel ?? null, effort: w.effort, maxUsdPerScript: w.maxUsdPerScript, maxUsdPerDay: w.maxUsdPerDay, maxUsdPerMonth: w.maxUsdPerMonth, spentToday: Math.round(spentToday() * 10000) / 10000, spentMonth: Math.round(spentMonth() * 10000) / 10000, models: Object.keys(w.pricesUsdPerMTok).filter((k) => !k.startsWith('_')), apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, prices: w.pricesUsdPerMTok[w.model] ?? null });
 
 route('GET', '/api/ideas', () => loadIdeas().slice().reverse());
 route('POST', '/api/ideas', async (req) => {
@@ -465,15 +467,22 @@ route('PUT', '/api/schedule', async (req) => {
   return next;
 });
 route('PUT', '/api/writer', async (req) => {
-  const b = await body<{ maxUsdPerDay: number; maxUsdPerMonth: number; maxUsdPerScript: number; model?: string; confirm?: string; by?: string }>(req);
+  const b = await body<{ maxUsdPerDay: number; maxUsdPerMonth: number; maxUsdPerScript: number; model?: string; structureModel?: string; confirm?: string; by?: string }>(req);
   const cur = loadWriterConfig();
+  const validModel = (m?: string) => !!m && !m.startsWith('_') && !!cur.pricesUsdPerMTok[m];
   const next = { ...cur, maxUsdPerDay: Math.max(0, Math.min(100, Number(b.maxUsdPerDay) || 0)), maxUsdPerMonth: Math.max(0, Math.min(1000, Number(b.maxUsdPerMonth) || 0)), maxUsdPerScript: Math.max(0.05, Math.min(5, Number(b.maxUsdPerScript) || cur.maxUsdPerScript)), model: b.model && !b.model.startsWith('_') && cur.pricesUsdPerMTok[b.model] ? b.model : cur.model };
-  if (next.maxUsdPerDay !== cur.maxUsdPerDay || next.maxUsdPerMonth !== cur.maxUsdPerMonth || next.model !== cur.model || next.maxUsdPerScript !== cur.maxUsdPerScript) {
+  // Modelo de la estructura: vacío = el mismo del guionista. Solo identificadores con tarifa.
+  if (b.structureModel !== undefined) {
+    if (b.structureModel === '' || b.structureModel === next.model) delete (next as { structureModel?: string }).structureModel;
+    else if (validModel(b.structureModel)) next.structureModel = b.structureModel;
+    else throw new HttpError(400, `Modelo sin tarifa en config/writer.json: ${b.structureModel}`);
+  }
+  if (next.maxUsdPerDay !== cur.maxUsdPerDay || next.maxUsdPerMonth !== cur.maxUsdPerMonth || next.model !== cur.model || next.maxUsdPerScript !== cur.maxUsdPerScript || next.structureModel !== cur.structureModel) {
     requireConfirm(b.confirm, 'AUTORIZO GASTO');
     if (String(b.by ?? '').trim().length < 2) throw new HttpError(400, 'Escribe tu nombre para registrar la autorización.');
   }
   fs.writeFileSync(path.join(ROOT, 'config', 'writer.json'), JSON.stringify(next, null, 2) + '\n');
-  audit(String(b.by ?? 'panel'), 'writer_limits', 'writer', { maxUsdPerDay: next.maxUsdPerDay, maxUsdPerMonth: next.maxUsdPerMonth, maxUsdPerScript: next.maxUsdPerScript, model: next.model });
+  audit(String(b.by ?? 'panel'), 'writer_limits', 'writer', { maxUsdPerDay: next.maxUsdPerDay, maxUsdPerMonth: next.maxUsdPerMonth, maxUsdPerScript: next.maxUsdPerScript, model: next.model, structureModel: next.structureModel ?? null });
   return writerView(next);
 });
 route('PUT', '/api/secrets', async (req) => {
@@ -563,7 +572,7 @@ function scriptsOf(series: string) {
     const file = `series/${series}/scripts/${f}`;
     const sc = readJson<ScriptDef>(path.join(dir, f));
     const prod = prods.find((p) => p.files.script === file && !p.rejected) ?? null;
-    const last = listCritiques(series, sc.id)[0] ?? null;
+    const last = critiqueForContent(sc, listVersions(file));
     const rv = reviewOf(file, prod?.id);
     return {
       file, id: sc.id, number: sc.number, title: sc.workingTitle, logline: sc.logline,
@@ -606,7 +615,8 @@ route('GET', '/api/script-detail', (_r, _m, url) => {
   const prod = productionOfScript(file);
   return {
     file, script: sc, text: scriptForReview(sc, seriesDef(sc.series)),
-    rubric: RUBRIC, critiques: listCritiques(sc.series, sc.id), review: reviewOf(file, prod?.id),
+    rubric: RUBRIC, critiques: listCritiques(sc.series, sc.id), current: critiqueForContent(sc, listVersions(file)), review: reviewOf(file, prod?.id),
+    outline: sc.outline ? { text: outlineForReview(sc.outline), data: sc.outline, checks: [...checkOutline(sc.outline, { series: sc.series }), ...scriptFollowsOutline(sc)], critiques: listStructureCritiques(sc.series, sc.id), rubric: STRUCTURE_RUBRIC } : null,
     deterministic: ctx.deterministic, repetition: ctx.repetition, previousIncluded: ctx.previousIncluded,
     versions: listVersions(file),
     production: prod ? { id: prod.id, status: prod.status, currentStage: prod.currentStage, stages: Object.fromEntries(STAGES.map((x) => [x, prod.stages[x].status])), approvals: prod.approvals, storyboard: prod.stages.storyboard.outputs ?? null } : null,
@@ -630,6 +640,28 @@ route('POST', '/api/script/restore', async (req) => {
     const r = prod ? await restoreVersionInProduction(prod.id, v.file, by) : await restoreScriptVersion(file, v.file, by);
     audit(by, 'script_restore', file, { version: v.file, production: prod?.id ?? null });
     return { restored: r.restored, archivedCurrent: r.archivedCurrent, production: prod?.id ?? null };
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+/** Estructura narrativa guardada (antes de que exista el guion): ver y aprobar. Gratis. */
+const structurePath = (raw: string | null | undefined) => {
+  const p = String(raw ?? '').replace(/\\/g, '/');
+  if (!/^data\/estructuras\/[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(p) || !fs.existsSync(path.join(ROOT, p))) throw new HttpError(400, 'Estructura inexistente.');
+  return p;
+};
+route('GET', '/api/structure', (_r, _m, url) => {
+  const file = structurePath(url.searchParams.get('path'));
+  const st = loadStructure(path.join(ROOT, file))!;
+  return { file, ...st, text: outlineForReview(st.outline), checks: checkOutline(st.outline, { series: st.series }), rubric: STRUCTURE_RUBRIC };
+});
+route('POST', '/api/structure/approve', async (req) => {
+  const b = await body<{ path: string; by: string }>(req);
+  const file = structurePath(b.path);
+  try {
+    const st = approveStructure(file, String(b.by ?? ''));
+    audit(String(b.by), 'structure_approve', file, { total: st.critique?.total ?? null });
+    return { ok: true };
   } catch (e) {
     throw new HttpError(400, (e as Error).message);
   }
@@ -773,9 +805,20 @@ route('PUT', '/api/agents', async (req) => {
     const x = n.agents?.[a];
     if (!x) continue;
     next.agents[a] = { ...cur.agents[a], enabled: !!x.enabled, model: String(x.model ?? cur.agents[a].model), effort: (['low', 'medium', 'high', 'xhigh', 'max'] as const).includes(x.effort) ? x.effort : cur.agents[a].effort, maxUsdPerCall: Number(x.maxUsdPerCall) || cur.agents[a].maxUsdPerCall, maxTokens: Number(x.maxTokens) || cur.agents[a].maxTokens };
+    if (a === 'corrector' && x.modelComplex !== undefined) {
+      if (x.modelComplex && x.modelComplex !== next.agents[a].model) next.agents[a].modelComplex = String(x.modelComplex);
+      else delete next.agents[a].modelComplex;
+    }
   }
   if (n.shared) next.shared = { ...cur.shared, maxUsdPerDay: Math.max(0, Number(n.shared.maxUsdPerDay) || 0), maxUsdPerMonth: Math.max(0, Number(n.shared.maxUsdPerMonth) || 0) };
-  if (n.review) next.review = { minScore: Math.round(Number(n.review.minScore) || cur.review.minScore), maxCorrectionCycles: Math.round(Number(n.review.maxCorrectionCycles ?? cur.review.maxCorrectionCycles)) };
+  if (n.review) {
+    next.review = { ...cur.review, minScore: Math.round(Number(n.review.minScore) || cur.review.minScore), maxCorrectionCycles: Math.round(Number(n.review.maxCorrectionCycles ?? cur.review.maxCorrectionCycles)) };
+    // Solo se escriben si cambian respecto del valor efectivo (así guardar sin tocar nada no altera el archivo).
+    const sm = Math.round(Number(n.review.structureMinScore));
+    if (n.review.structureMinScore !== undefined && sm !== (cur.review.structureMinScore ?? 80)) next.review.structureMinScore = sm;
+    const sc = Math.round(Number(n.review.maxStructureCycles));
+    if (n.review.maxStructureCycles !== undefined && sc !== (cur.review.maxStructureCycles ?? 1)) next.review.maxStructureCycles = sc;
+  }
   const errs = checkAgentsConfig(next, loadPrices());
   if (errs.length) throw new HttpError(400, errs.join('; '));
   if (JSON.stringify(next) !== JSON.stringify(cur)) {
@@ -785,7 +828,7 @@ route('PUT', '/api/agents', async (req) => {
     if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre para registrar la autorización.');
     next.shared.setBy = next.shared.maxUsdPerDay > 0 || next.shared.maxUsdPerMonth > 0 ? `${by} (panel, ${new Date().toISOString().slice(0, 10)})` : null;
     saveAgentsConfig(next);
-    audit(by, 'agents_update', 'agents', { agents: Object.fromEntries(PAID_AGENTS.map((a) => [a, { enabled: next.agents[a].enabled, model: next.agents[a].model, maxUsdPerCall: next.agents[a].maxUsdPerCall }])), shared: next.shared, review: next.review });
+    audit(by, 'agents_update', 'agents', { agents: Object.fromEntries(PAID_AGENTS.map((a) => [a, { enabled: next.agents[a].enabled, model: next.agents[a].model, modelComplex: next.agents[a].modelComplex ?? null, maxUsdPerCall: next.agents[a].maxUsdPerCall }])), shared: next.shared, review: next.review });
   }
   return agentsView(next);
 });

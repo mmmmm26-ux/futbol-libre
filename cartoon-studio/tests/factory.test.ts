@@ -138,18 +138,38 @@ test('guionista: valida borradores y corrige con el bucle de reparación (sin re
   const vecino = { id: `vecino_${process.pid}`, name: 'Vecino', description: 'Vecino del piso de abajo.', look: { skin: '#b5835f', skinShade: '#86593d', hair: '#bdb6aa', hairShade: '#8d877d', hairStyle: 'short', top: '#7a3b2e', topShade: '#552820', topStyle: 'shirt', pants: '#3d4250', pantsShade: '#2a2e38', shoes: 'sneakers', shoeColor: '#2b2b2b', iris: '#3b2a1e', lip: '#8a4a40', lashes: false, age: 0.7 } };
   const fixture = path.join(ROOT, 'out', `writer-fixture-${process.pid}.json`);
   fs.mkdirSync(path.dirname(fixture), { recursive: true });
-  fs.writeFileSync(fixture, JSON.stringify(['esto no es json', JSON.stringify({ script: s2, newCharacters: [vecino] })]));
+  // Primero la estructura narrativa (etapa 1) y después el guion audiovisual que la respeta (etapa 2).
+  const outline = {
+    premise: 'Lucía quiere dormir; algo con su cara quiere entrar.',
+    conflict: 'Abrir o no a quien tiene su cara.',
+    characters: [{ id: 'lucia', motivation: 'proteger su casa' }, { id: 'otra', motivation: 'entrar' }],
+    rules: [],
+    beats: [
+      { id: 'b1', event: 'Tocan la puerta a las 3:17.', who: ['lucia'] },
+      { id: 'b2', event: 'Lucía ve su propia cara por la mirilla.', who: ['lucia'], causes: ['b1'] },
+      { id: 'b3', event: 'Suenan golpes desde el dormitorio.', who: ['otra'], causes: ['b2'] },
+    ],
+    clues: [], reveals: [], knowledge: [],
+    decision: { question: '¿Qué hace Lucía?', options: [{ key: 'A', label: 'Abrir', consequence: 'la otra entra al apartamento' }, { key: 'B', label: 'Ir al dormitorio', consequence: 'Lucía encuentra el cuarto vacío y un espejo escrito' }] },
+    resolution: { text: 'Lucía debe elegir.', causes: ['b3'] },
+  };
+  const story: Record<string, string[]> = { s1: ['b1'], s2: ['b2'], s7: ['b3'] };
+  for (const sc of s2.scenes) if (story[sc.id]) (sc as { story?: string[] }).story = story[sc.id];
+  delete (s2 as { decisionConsequences?: unknown }).decisionConsequences;
+  fs.writeFileSync(fixture, JSON.stringify([JSON.stringify({ outline }), 'esto no es json', JSON.stringify({ script: s2, newCharacters: [vecino] })]));
   process.env.FACTORY_WRITER_FIXTURE = fixture;
   try {
     const res = await writeEpisode({ series: tmp, idea: 'prueba', durationTarget: pilot.targetDuration }, () => {});
-    assert.equal(res.attempts, 2);
     assert.equal(res.ok, true, res.errors.join('; '));
+    assert.equal(res.attempts, 3, 'estructura + un borrador inválido + el reparado');
+    assert.equal(res.structure?.approved, true);
     assert.ok(fs.existsSync(path.join(ROOT, res.scriptFile!)));
     assert.ok(fs.existsSync(path.join(dir, 'continuidad.json')));
     assert.equal(json<{ id: string }[]>(`series/${tmp}/characters.json`)[0].id, vecino.id);
   } finally {
     delete process.env.FACTORY_WRITER_FIXTURE;
     fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(path.join(ROOT, 'data', 'estructuras', tmp), { recursive: true, force: true });
     fs.rmSync(fixture, { force: true });
     const { syncCharacters } = await import('../factory/lib/characters');
     syncCharacters();

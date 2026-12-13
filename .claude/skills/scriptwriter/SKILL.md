@@ -28,8 +28,16 @@ No hace:
 - `series/<serie>/biblia.md` si existe (tono, vocabulario, reglas).
 - Catálogo real: `npm run -s factory -- catalog` (o `--json`). Es la única lista válida.
 - Fuentes de la propuesta si `contentType` ≠ `ficcion_original`.
+- **Estructura narrativa aprobada** si existe (`ScriptDef.outline` o `data/estructuras/<serie>/…`,
+  ver `factory structure list <serie>`). Es obligatoria: el guion audiovisual no cambia su lógica.
 
 ## Proceso
+
+0. **Lógica antes que imagen.** Si hay estructura aprobada, cada escena declara `story: ["b1", …]`
+   con los acontecimientos que cuenta, todos y en el mismo orden; no añadas acontecimientos,
+   reglas ni revelaciones. Si no la hay y el guion es nuevo, escríbela primero (formato
+   `StoryOutline` en `factory/lib/outline.ts`) y compruébala gratis con
+   `factory structure check <guion>` hasta que no haya contradicciones.
 
 1. **Lee el catálogo** y anota para los sets que usarás: `marks`, `cameras` (encuadres para
    `framing: "set"`), `stateKeys` y `eventKeys`. Anota acciones, expresiones y props.
@@ -129,6 +137,8 @@ Resultado de `compile` del ejemplo completo: `OK (0 errores, 0 avisos)`, 11 lín
 - [ ] Cada escena tiene `function`, `emotion`, `durationTarget`, `lighting`, `lines`, `shots`.
 - [ ] `contentType` correcto y `sources` con `rights` si no es ficción original; dramatización avisada.
 - [ ] Un solo CTA, al final, con payoff ya entregado.
+- [ ] Con estructura: `factory structure check <guion>` sin bloqueantes (cada acontecimiento
+      contado en orden, causas anteriores a sus efectos, pistas antes de sus revelaciones).
 - [ ] Texto original: nada copiado de guiones de otros creadores ni de traducciones protegidas.
 
 ## Errores comunes
