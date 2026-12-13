@@ -343,11 +343,11 @@ command('channels', 'channels [--json]  Canales y plantillas configurados.', asy
 // Fábrica autónoma: guionista, personajes por datos, continuidad, ideas, lotes y revisión
 // ---------------------------------------------------------------------------
 
-command('write', 'write <serie> --idea "texto" [--number N] [--duration 60] [--notes "…"]  Escribe un guion validado con el guionista automático (API de Claude, con límite de gasto).', async (args) => {
+command('write', 'write <serie> --idea "texto" [--number N] [--duration 60] [--notes "…"] [--allow-repeat]  Escribe un guion validado con el guionista automático (API de Claude, con límite de gasto).', async (args) => {
   const { writeEpisode } = await import('./lib/writer');
   const series = args[0];
   if (!series || series.startsWith('--')) throw new Error('Indica la serie.');
-  const r = await writeEpisode({ series, idea: flag(args, 'idea') ?? '', number: flag(args, 'number') ? Number(flag(args, 'number')) : undefined, durationTarget: flag(args, 'duration') ? Number(flag(args, 'duration')) : undefined, notes: flag(args, 'notes') });
+  const r = await writeEpisode({ series, idea: flag(args, 'idea') ?? '', number: flag(args, 'number') ? Number(flag(args, 'number')) : undefined, durationTarget: flag(args, 'duration') ? Number(flag(args, 'duration')) : undefined, notes: flag(args, 'notes'), allowRepeat: args.includes('--allow-repeat') });
   for (const w of r.warnings.slice(0, 20)) console.log(`  ⚠ ${w}`);
   for (const e of r.errors) console.log(`  ✖ ${e}`);
   console.log(`${r.ok ? '✔ Guion' : '✖ Sin guion válido'}${r.scriptFile ? `: ${r.scriptFile} → ${r.episodeFile}` : ''} · ${r.attempts} intento(s) · ${r.usd.toFixed(4)} USD · tokens ${JSON.stringify(r.usage)}${r.draftFile ? ` · respuesta: ${r.draftFile}` : ''}`);
@@ -524,6 +524,117 @@ command('produce-script', 'produce-script <guion.script.json> [--by nombre] [--r
     const r = await runProduction(st.id);
     console.log(`Estado: ${r.status} · etapa ${r.currentStage ?? '—'}: ${r.currentStage ? r.stages[r.currentStage].note ?? '' : ''}`);
   }
+  return 0;
+});
+
+// ---------------------------------------------------------------------------
+// Estudio narrativo, etapa B: director creativo, director audiovisual, género, veracidad, audiencia
+// ---------------------------------------------------------------------------
+
+const printFindings = (fs_: { severity: string; code: string; text: string }[]) => {
+  for (const f of fs_) console.log(`[${f.severity}] ${f.code}: ${f.text}`);
+  if (!fs_.length) console.log('Sin observaciones.');
+};
+
+command('av-review', 'av-review <guion.script.json> [--json]  Director audiovisual (gratis): planos, ritmo, movimiento, expresiones, narración↔imagen, silencios, sonido, subtítulos, estética y recursos que faltan.', async (args) => {
+  const { avReviewFile } = await import('./lib/av-director');
+  const r = avReviewFile(args[0]);
+  if (args.includes('--json')) console.log(JSON.stringify(r, null, 2));
+  else {
+    console.log(`Planos: ${r.stats.shots} · ~${r.stats.estDuration} s estimados · plano medio ${r.stats.avgShot} s · silencios ${r.stats.silences}`);
+    printFindings(r.findings);
+  }
+  return r.findings.some((f) => f.severity === 'blocking') ? 1 : 0;
+});
+
+command('genre', 'genre <serie> | genre check <guion.script.json>  Criterios de retención del género de la serie (config/generos.json) o su comprobación sobre un guion (gratis).', async (args) => {
+  const { genreOf, genreForPrompt, retentionCheck } = await import('./lib/genres');
+  if (args[0] === 'check') {
+    const { loadScripts } = await import('./lib/continuity');
+    const s = readJson<import('./lib/script').ScriptDef>(path.resolve(ROOT, args[1]));
+    const prev = loadScripts(s.series).filter((p) => p.id !== s.id && (p.number ?? 0) < (s.number ?? 1e9));
+    const f = retentionCheck(s, prev, genreOf(s.series));
+    console.log(`Género: ${genreOf(s.series).id}`);
+    printFindings(f);
+    return f.some((x) => x.severity === 'blocking') ? 1 : 0;
+  }
+  console.log(genreForPrompt(args[0]));
+  return 0;
+});
+
+command('claims', 'claims check <guion.script.json> | claims verify <guion.script.json> <id> --by nombre [--note "…"]  Revisión factual: afirmaciones, tipos y fuentes (la fábrica no lee fuentes externas: verifica una persona).', async (args) => {
+  const { factualCheck, verifyClaim, needsFactual } = await import('./lib/factual');
+  if (args[0] === 'verify') {
+    const s = verifyClaim(args[1], args[2], flag(args, 'by') ?? '', flag(args, 'note'));
+    console.log(`Afirmación ${args[2]} verificada por ${flag(args, 'by')}. Pendientes: ${(s.claims ?? []).filter((c) => c.kind === 'hecho' && !c.verifiedBy).length}.`);
+    return 0;
+  }
+  const s = readJson<import('./lib/script').ScriptDef>(path.resolve(ROOT, args[1] ?? args[0]));
+  console.log(`Revisión factual ${needsFactual(s) ? 'obligatoria' : 'no obligatoria (ficción)'} · ${s.claims?.length ?? 0} afirmación(es), ${s.sources?.length ?? 0} fuente(s).`);
+  for (const c of s.claims ?? []) console.log(`  ${c.id} [${c.kind}${c.verifiedBy ? ', verificada por ' + c.verifiedBy : ''}] ${c.text}`);
+  const f = factualCheck(s);
+  printFindings(f);
+  return f.some((x) => x.severity === 'blocking') ? 1 : 0;
+});
+
+command('plan', 'plan <serie> [--json] | plan check <serie> <temporada> | plan draft <serie> --season N --episodes 6 [--idea "…"] --by nombre | plan approve <serie> <temporada> --by nombre | plan import <serie> <archivo.json> --season N --by nombre  Director creativo: planes de temporada (el borrador con la API gasta solo si el director está activado).', async (args) => {
+  const d = await import('./lib/director');
+  const sub = args[0];
+  if (sub === 'check') {
+    const p = d.loadPlan(args[1], Number(args[2]));
+    if (!p) throw new Error('No existe ese plan.');
+    const f = d.checkSeasonPlan(p);
+    printFindings(f);
+    return f.some((x) => x.severity === 'blocking') ? 1 : 0;
+  }
+  if (sub === 'draft') {
+    const r = await d.draftSeasonPlan(args[1], { season: Number(flag(args, 'season') ?? 1), episodes: Number(flag(args, 'episodes') ?? 6), idea: flag(args, 'idea'), by: flag(args, 'by') ?? 'cli', log: (m) => console.log(m) });
+    printFindings(r.findings);
+    console.log(`Borrador: ${r.file} · ${r.usd.toFixed(4)} USD. Revísalo y apruébalo con "factory plan approve ${args[1]} ${r.plan.season} --by <nombre>".`);
+    return 0;
+  }
+  if (sub === 'approve') {
+    const p = d.approvePlan(args[1], Number(args[2]), flag(args, 'by') ?? '', flag(args, 'note'));
+    console.log(`Plan de la temporada ${p.season} aprobado por ${p.approvedBy}.`);
+    return 0;
+  }
+  if (sub === 'import') {
+    const raw = readJson<Record<string, unknown>>(path.resolve(ROOT, args[2]));
+    const p = d.normalizePlan(raw, args[1], Number(flag(args, 'season') ?? raw.season ?? 1), 'manual');
+    p.createdBy = flag(args, 'by') ?? 'cli';
+    const file = d.savePlan(p);
+    printFindings(d.checkSeasonPlan(p));
+    console.log(`Plan guardado como borrador en ${file}.`);
+    return 0;
+  }
+  const plans = d.listPlans(sub);
+  if (args.includes('--json')) console.log(JSON.stringify(plans, null, 2));
+  else if (!plans.length) console.log('Sin planes de temporada.');
+  for (const p of args.includes('--json') ? [] : plans) {
+    console.log(`T${p.season} «${p.title}» · ${p.status}${p.approvedBy ? ' por ' + p.approvedBy : ''} · ${p.episodes.length} episodios · ${p.mysteries.length} misterios`);
+    for (const e of p.episodes) console.log(`  ep ${e.number} ${e.title}: ${e.purpose}`);
+  }
+  return 0;
+});
+
+command('idea-check', 'idea-check <serie> "idea"  ¿La idea repite algo ya contado o en cola? (gratis, antes de pagar al guionista)', async (args) => {
+  const { ideaSimilarity } = await import('./lib/director');
+  const r = ideaSimilarity(args[0], args[1] ?? '');
+  console.log(`Idea ${r.level.toUpperCase()}`);
+  for (const m of r.matches) console.log(`  ${Math.round(m.score * 100)} % · ${m.kind} ${m.against}: ${m.text.slice(0, 120)}`);
+  return r.level === 'repetida' ? 2 : 0;
+});
+
+command('allow-repeat', 'allow-repeat <producción> --by nombre  Autoriza escribir una idea parecida a otra ya contada (variación deliberada).', async (args) => {
+  const { allowRepeat } = await import('./lib/production');
+  allowRepeat(args[0], flag(args, 'by') ?? '');
+  console.log('Autorizado. Reanuda con "factory run".');
+  return 0;
+});
+
+command('audience', 'audience <serie> [--json]  Métricas reales importadas de la serie, por plataforma, y mayores caídas de retención (sin inventar ni atribuir causas).', async (args) => {
+  const { audienceInsights, audienceForPrompt } = await import('./lib/director');
+  console.log(args.includes('--json') ? JSON.stringify(audienceInsights(args[0]), null, 2) : audienceForPrompt(args[0]));
   return 0;
 });
 

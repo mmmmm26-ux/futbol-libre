@@ -23,6 +23,9 @@ import { catalog } from './catalog';
 import { addCharacters, checkCharacter, loadSeriesCharacters, type CharacterDef } from './characters';
 import { buildContinuity } from './continuity';
 import { buildMemory, memoryForPrompt, normalizeDelta, saveDelta } from './memory';
+import { genreForPrompt, genreOf } from './genres';
+import { audienceForPrompt, episodeDirectives, ideaSimilarity } from './director';
+import { FACTUAL_RULES, FACTUAL_TYPES } from './factual';
 import { compileScript, checkScriptEditorial, type ScriptDef } from './script';
 import { readJson, validateEpisode, SPANISH_CHARS_PER_SEC } from './validate';
 
@@ -72,6 +75,10 @@ export interface WriteRequest {
   revise?: string;
   contentType?: ScriptDef['contentType'];
   production?: string;
+  /** Idea de la cola (para no compararla consigo misma). */
+  ideaId?: string;
+  /** Una persona autorizó una idea parecida a otra ya contada. */
+  allowRepeat?: boolean;
   /** «corrector»: reescritura con las observaciones del crítico (modelo y presupuesto de config/agents.json). */
   agent?: 'writer' | 'corrector';
 }
@@ -233,6 +240,10 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     '### Biblia\n' + bible,
     '### Continuidad\n' + JSON.stringify({ episodes: mem.episodes, next: mem.next }),
     memoryForPrompt(buildMemory(req.series)),
+    genreForPrompt(req.series),
+    episodeDirectives(req.series, number).text,
+    audienceForPrompt(req.series),
+    FACTUAL_TYPES.includes(req.contentType ?? 'ficcion_original') || genreOf(req.series).profile.factual ? FACTUAL_RULES : '',
     '### Biblioteca de sonidos reutilizables (0 créditos si copias prompt y duración exactos)\n' + JSON.stringify(soundLibrary()),
   ];
   const revise = req.revise ? fs.readFileSync(path.resolve(ROOT, req.revise), 'utf8') : null;
@@ -244,7 +255,7 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     req.notes ? `Notas de corrección de la persona responsable (prioridad máxima): ${req.notes}` : '',
     revise ? `Revisa este guion existente aplicando las notas y devuelve la versión corregida completa:\n${revise}` : '',
   ].filter(Boolean);
-  return [...parts, ask.join('\n')].join('\n\n');
+  return [...parts.filter(Boolean), ask.join('\n')].join('\n\n');
 }
 
 // ---------------------------------------------------------------------------
@@ -393,6 +404,11 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
     if (month + Math.min(cfg.maxUsdPerScript, 0.05) > cfg.maxUsdPerMonth) throw new Error(`Límite mensual del guionista alcanzado (${month.toFixed(2)} de ${cfg.maxUsdPerMonth} USD).`);
   }
 
+  // Idea repetida: se detecta gratis antes de pagar (la producción ya lo comprueba; esto cubre «factory write»).
+  if (!req.revise && agent === 'writer' && !req.allowRepeat) {
+    const sim = ideaSimilarity(req.series, req.idea, { excludeIdeaId: req.ideaId });
+    if (sim.level === 'repetida') throw new Error(`Idea repetida: se parece en un ${Math.round(sim.best!.score * 100)} % a ${sim.best!.kind} ${sim.best!.against}. Cambia la idea o usa --allow-repeat si es una variación deliberada.`);
+  }
   const system = stableContext();
   const messages: Msg[] = [{ role: 'user', content: seriesContext(req, number, durationTarget) }];
   let checked: Checked | null = null;

@@ -22,7 +22,10 @@ import { ROOT } from '../../pipeline/lib/project';
 import type { SeriesDef } from '../../src/engine/types';
 import { callClaude, canSpend, estimateTokens, loadAgentsConfig, loadPrices, parseJsonObject, usdFor } from './agents';
 import { loadScripts } from './continuity';
-import { buildMemory, checkScriptAgainstMemory, memoryForPrompt, placeOfFx, type MemoryFinding } from './memory';
+import { genreForPrompt, genreOf, retentionCheck } from './genres';
+import { factualCheck, needsFactual } from './factual';
+import { episodeDirectives } from './director';
+import { buildMemory, checkScriptAgainstMemory, loadDelta, memoryForPrompt, placeOfFx, type MemoryFinding } from './memory';
 import { repetitionAgainst, repetitionSummary, type RepetitionReport } from './repetition';
 import type { ScriptDef } from './script';
 import { readJson } from './validate';
@@ -136,6 +139,10 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number }
   const rejected = new Set(mem.episodes.filter((e) => e.status === 'rejected').map((e) => e.id));
   const previous = loadScripts(s.series).filter((p) => p.id !== s.id && (p.number ?? 0) < (s.number ?? 1e9) && !rejected.has(p.id));
   const deterministic = checkScriptAgainstMemory(s, mem, series);
+  // Retención según el género y revisión factual (separada de la de ficción): ambas gratis.
+  const genre = genreOf(s.series);
+  const delta = mem.clues.filter((c) => c.episode === s.id && c.status !== 'discarded');
+  deterministic.push(...retentionCheck(s, previous, genre, { clues: loadDelta(s.series, s.id) ? delta.length : null }), ...factualCheck(s));
   const repetition = repetitionAgainst(s, previous, { series, signature: mem.signatureMotifs });
   for (const r of repetition.filter((x) => x.level === 'alta'))
     deterministic.push({ severity: 'major', code: 'repeticion_alta', text: `Repetición alta con ${r.against}: ${repetitionSummary(r)}` });
@@ -158,6 +165,9 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number }
   }
   const user = [
     `## SERIE ${s.series}\n### Biblia\n${bible}`,
+    genreForPrompt(s.series),
+    episodeDirectives(s.series, s.number ?? 1).text,
+    needsFactual(s) ? `## REVISIÓN FACTUAL\nEste contenido afirma hechos. Evalúa por separado la veracidad: ¿cada afirmación está en "claims" con el tipo correcto? ¿Se presentan leyendas o hipótesis como hechos? No verifiques fuentes externas (no puedes): señala lo que falte.` : '',
     memoryForPrompt(mem, { includeDraft: true }),
     `## EPISODIOS ANTERIORES (${previous.length})\n${blocks.join('\n\n') || '(ninguno: es el primer episodio)'}`,
     `## COMPROBACIONES AUTOMÁTICAS (deterministas; confírmalas o descártalas con evidencia)\n${deterministic.map((d) => `- [${d.severity}] ${d.code}: ${d.text}`).join('\n') || '- ninguna'}\n${repetition.map((r) => '- ' + repetitionSummary(r)).join('\n')}`,

@@ -154,6 +154,12 @@ export interface ScriptDef {
     continuation?: string;
   };
   hookVariants?: { id: string; technique: string; text: string }[];
+  /**
+   * Afirmaciones verificables (obligatorio en historia, leyenda, divulgación y filosofía).
+   * kind: hecho comprobado (necesita fuente y una persona que la revise), hipótesis, leyenda, ficción u opinión.
+   * sources: índices (0…) en `sources`. verifiedBy: la PERSONA que comprobó que la fuente dice eso.
+   */
+  claims?: { id: string; text: string; kind: 'hecho' | 'hipotesis' | 'leyenda' | 'ficcion' | 'opinion'; sources?: number[]; verifiedBy?: string; verifiedAt?: string; note?: string }[];
   sets: { id: string; type: string; state?: Record<string, number | string | boolean> }[];
   actors: { id: string; character: string; set: string; mark?: string; x?: number; y?: number; scale?: number; facing?: 1 | -1; z?: number }[];
   sfx?: Record<string, SfxDef>;

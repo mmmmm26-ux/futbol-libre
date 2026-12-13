@@ -1,0 +1,137 @@
+{
+  "_doc": "Criterios de retención por género. Son reglas editoriales del estudio (oficio narrativo), NO estadísticas: ninguna cifra de aquí proviene de datos de audiencia. Cuando haya métricas reales, el director creativo propone cambios y una persona los aprueba. factory/lib/genres.ts los aplica sin costo.",
+  "seriesGenre": {
+    "tres-diecisiete": "terror_psicologico",
+    "voz-tumba": "horror_cosmico",
+    "dona-tere": "misterio_humor"
+  },
+  "channelGenre": {
+    "historias-prohibidas-lovecraft": "horror_cosmico",
+    "dona-tere": "misterio_humor",
+    "el-publico-decide": "interactivo",
+    "historias-desconocidas-el-salvador": "historico",
+    "leyendas-salvadorenas": "leyenda",
+    "misterios-historicos": "historico",
+    "curiosidades-cientificas": "divulgacion",
+    "filosofia-psicologia-animada": "filosofia"
+  },
+  "genres": {
+    "general": {
+      "label": "General",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.6, 0.95],
+      "minCluesBeforeReveal": 1,
+      "requireSilenceBeforeReveal": false,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": false,
+      "principles": ["El gancho plantea una pregunta que el episodio responde o profundiza.", "Cada escena añade información o tensión; ninguna repite la anterior."],
+      "avoid": ["Saludos e introducciones", "Prometer en el gancho algo que el episodio no entrega"]
+    },
+    "terror_psicologico": {
+      "label": "Terror psicológico",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.7, 0.93],
+      "minCluesBeforeReveal": 2,
+      "requireSilenceBeforeReveal": true,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": false,
+      "principles": ["Brecha de información: el espectador sabe que algo está mal antes de saber qué.", "Anticipación antes que susto: la amenaza se anuncia y tarda.", "Incertidumbre sobre la percepción de la protagonista, con reglas internas coherentes.", "Cada presencia tiene una identidad y un lugar claros aunque su naturaleza siga oculta.", "La revelación se puede reconstruir con pistas ya mostradas.", "Silencio breve antes de la revelación."],
+      "avoid": ["Sustos sin causa", "Revelaciones sin pistas", "La misma presencia en dos lugares sin explicación", "Repetir el mecanismo del episodio anterior"]
+    },
+    "horror_cosmico": {
+      "label": "Horror cósmico",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.7, 0.95],
+      "minCluesBeforeReveal": 2,
+      "requireSilenceBeforeReveal": true,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": false,
+      "principles": ["Lo innombrable se sugiere: nunca se muestra el monstruo completo.", "La escala crece: de lo personal a lo incomprensible.", "La investigación avanza por pistas concretas (documentos, sonidos, lugares)."],
+      "avoid": ["Describir al monstruo", "Explicarlo todo al final"]
+    },
+    "misterio_humor": {
+      "label": "Misterio con humor (cartoon)",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.65, 0.95],
+      "minCluesBeforeReveal": 1,
+      "requireSilenceBeforeReveal": false,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": false,
+      "principles": ["Contraste: lo cotidiano y cálido frente a lo inexplicable.", "El humor sale del personaje, no de burlarse del público.", "La protagonista actúa según su carácter aunque tenga miedo."],
+      "avoid": ["Chistes que rompen la tensión justo antes de la revelación"]
+    },
+    "interactivo": {
+      "label": "El público decide",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.65, 0.92],
+      "minCluesBeforeReveal": 2,
+      "requireSilenceBeforeReveal": true,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": true,
+      "factual": false,
+      "principles": ["La decisión final es un dilema real: ambas opciones tienen costo y consecuencias distintas.", "El episodio siguiente respeta el resultado REAL de los votos o una decisión editorial declarada.", "La llamada a votar se integra en la historia; una sola vez, al final."],
+      "avoid": ["Opciones donde una es obviamente correcta", "Inventar resultados de votación", "Repetir la misma pareja de opciones episodio tras episodio"]
+    },
+    "historico": {
+      "label": "Historia (hechos)",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.5, 0.95],
+      "minCluesBeforeReveal": 0,
+      "requireSilenceBeforeReveal": false,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": true,
+      "principles": ["Cada afirmación importante tiene fuente y queda marcada como hecho, hipótesis, leyenda o dramatización.", "La curiosidad nace del dato verdadero, no de exagerarlo.", "Si las fuentes discrepan, se dice."],
+      "avoid": ["Cifras sin fuente", "Presentar una dramatización como documento", "Titulares sensacionalistas"]
+    },
+    "leyenda": {
+      "label": "Leyenda",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.6, 0.95],
+      "minCluesBeforeReveal": 1,
+      "requireSilenceBeforeReveal": true,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": true,
+      "principles": ["Se presenta como leyenda («se cuenta que…»), no como hecho comprobado.", "Se respeta la versión tradicional y se cita dónde se recoge."],
+      "avoid": ["Afirmar que la leyenda es real", "Atribuir la leyenda a un lugar o persona sin fuente"]
+    },
+    "divulgacion": {
+      "label": "Divulgación científica",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.5, 0.95],
+      "minCluesBeforeReveal": 0,
+      "requireSilenceBeforeReveal": false,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": true,
+      "principles": ["Una idea central explicada con una imagen concreta.", "Se distingue lo establecido de lo que aún se investiga.", "Los números llevan fuente."],
+      "avoid": ["«Los científicos confirman» sin fuente", "Simplificar hasta decir algo falso"]
+    },
+    "filosofia": {
+      "label": "Filosofía y psicología",
+      "hookMaxSeconds": 3,
+      "revealWindow": [0.5, 0.95],
+      "minCluesBeforeReveal": 0,
+      "requireSilenceBeforeReveal": false,
+      "maxCtas": 1,
+      "ctaFinalOnly": true,
+      "requireDecision": false,
+      "factual": true,
+      "principles": ["Un dilema o pregunta concreta, no una lista de citas.", "Las citas llevan autor y obra; si no se encuentra la fuente, no se cita.", "Se distingue la idea del autor de la interpretación del episodio."],
+      "avoid": ["Citas apócrifas", "Consejos de salud presentados como verdades"]
+    }
+  }
+}

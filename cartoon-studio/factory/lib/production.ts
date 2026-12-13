@@ -75,6 +75,8 @@ export interface Brief {
   writerNotes?: string;
   /** Id de la idea de la cola (productions/ideas.json) que originó la producción. */
   ideaId?: string;
+  /** Una persona autorizó escribir una idea parecida a otra ya contada. */
+  allowRepeat?: boolean;
 }
 
 export interface Approval {
@@ -268,8 +270,13 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
       return r.ok ? { status: 'done', outputs: { episode: c.st.files.episode } } : { status: 'failed', note: 'El episodio no pasa la validación.' };
     }
     if (c.st.brief.autoWrite && c.st.brief.idea) {
+      // Director creativo (gratis): no se paga al guionista por una idea ya contada.
+      const { ideaSimilarity } = await import('./director');
+      const sim = ideaSimilarity(c.st.brief.series, c.st.brief.idea, { excludeIdeaId: c.st.brief.ideaId });
+      if (sim.level === 'repetida' && !c.st.brief.allowRepeat)
+        return { status: 'waiting_input', note: `Idea repetida: se parece en un ${Math.round(sim.best!.score * 100)} % a ${sim.best!.kind} ${sim.best!.against} («${sim.best!.text.slice(0, 120)}»). Cambia la idea, rechaza la producción o, si es una variación deliberada, autorízala con "factory allow-repeat ${c.st.id} --by <nombre>".`, outputs: { similar: sim.matches } };
       const { writeEpisode } = await import('./writer');
-      const w = await writeEpisode({ series: c.st.brief.series, idea: c.st.brief.idea, durationTarget: c.st.brief.durationTarget, notes: c.st.brief.writerNotes, production: c.st.id }, (m) => c.say(m));
+      const w = await writeEpisode({ series: c.st.brief.series, idea: c.st.brief.idea, durationTarget: c.st.brief.durationTarget, notes: c.st.brief.writerNotes, production: c.st.id, ideaId: c.st.brief.ideaId, allowRepeat: true }, (m) => c.say(m));
       for (const x of w.warnings.slice(0, 20)) c.say(`guionista: ${x}`, 'warn');
       if (!w.ok) {
         for (const e of w.errors) c.say(`guionista: ${e}`, 'error');
@@ -307,7 +314,18 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
   storyboard: async (c) => {
     const { buildStoryboard } = await import('../commands');
     const r = await buildStoryboard(episodeFile(c));
-    return { status: 'done', outputs: { html: rel(r.html), sheet: rel(r.sheet), frames: r.frames, estimatedDuration: Math.round(r.timeline.duration * 10) / 10 } };
+    const outputs: Record<string, unknown> = { html: rel(r.html), sheet: rel(r.sheet), frames: r.frames, estimatedDuration: Math.round(r.timeline.duration * 10) / 10 };
+    // Director audiovisual (gratis): revisa el guion antes de gastar en audio y de renderizar.
+    if (c.st.files.script && fs.existsSync(absOf(c.st.files.script))) {
+      const { avReviewFile, saveAvReport } = await import('./av-director');
+      const av = avReviewFile(c.st.files.script);
+      const count = (sev: string) => av.findings.filter((f) => f.severity === sev).length;
+      outputs.av = { report: saveAvReport(av, c.st.id), blocking: count('blocking'), major: count('major'), minor: count('minor'), missing: av.missing };
+      const blocking = av.findings.filter((f) => f.severity === 'blocking');
+      if (blocking.length) return { status: 'waiting_input', note: `Dirección audiovisual: ${blocking.map((f) => f.text).join(' ')} Corrige el guion (o crea el recurso) y reanuda.`, outputs };
+      if (count('major')) c.say(`Dirección audiovisual: ${count('major')} aviso(s) grave(s) — ver productions/${c.st.id}/direccion-audiovisual.json.`, 'warn');
+    }
+    return { status: 'done', outputs };
   },
   cast: (c) => {
     const p = loadProject(episodeFile(c));
@@ -632,6 +650,17 @@ export function productionForScript(scriptFile: string, by: string): { st: Produ
   const st = createProduction({ id, channel: ch.id, series: script.series, durationTarget: script.targetDuration ?? 60, platforms: platforms.length ? platforms : [...PLATFORMS], maxCredits: 0, script: r, createdBy: by, idea: script.logline });
   log(id, null, 'info', `Producción creada desde el guion existente ${r} por ${by} (sin coste de escritura).`);
   return { st, created: true };
+}
+
+/** Una persona autoriza escribir una idea parecida a otra ya contada (variación deliberada). */
+export function allowRepeat(id: string, by: string): ProductionState {
+  if (!by || by.trim().length < 2) throw new Error('Indica quién lo autoriza (--by nombre).');
+  const st = loadState(id);
+  st.brief.allowRepeat = true;
+  if (st.stages.script.status === 'waiting_input') st.stages.script = { status: 'pending', attempts: st.stages.script.attempts };
+  saveState(st);
+  log(id, 'script', 'info', `${by} autorizó escribir la idea aunque se parezca a otra ya contada.`);
+  return st;
 }
 
 /** Asocia material creativo (propuesta, guion o episodio) y reabre la etapa correspondiente. */
