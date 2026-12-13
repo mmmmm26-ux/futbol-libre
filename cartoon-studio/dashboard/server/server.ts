@@ -17,7 +17,19 @@ import { ROOT } from '../../pipeline/lib/project';
 import { readLedger } from '../../pipeline/lib/ledger';
 import { loadPricing } from '../../pipeline/lib/pricing';
 import { checkChannel, loadChannel, loadChannels, PLATFORMS, type ChannelDef } from '../../factory/lib/channels';
-import { approve, attach, checkBrief, createProduction, listProductions, loadState, readLog, reject, STAGE_LABELS, STAGES, type Brief } from '../../factory/lib/production';
+import { approve, attach, checkBrief, createProduction, listProductions, loadState, productionForScript, readLog, reject, STAGE_LABELS, STAGES, type Brief } from '../../factory/lib/production';
+import { AGENT_LABELS, agentSpend, checkAgentsConfig, loadAgentsConfig, loadPrices, PAID_AGENTS, saveAgentsConfig, type AgentsConfig } from '../../factory/lib/agents';
+import { buildMemory, FACT_KEYS, upsertManual, type FactKey } from '../../factory/lib/memory';
+import { buildCriticContext, listCritiques, RUBRIC, scriptForReview } from '../../factory/lib/critic';
+import { loadReview, reviewFile } from '../../factory/lib/review';
+import { approvePlan, audienceInsights, checkSeasonPlan, episodeDirectives, ideaSimilarity, listPlans, loadPlan, normalizePlan, savePlan } from '../../factory/lib/director';
+import { avReviewFile } from '../../factory/lib/av-director';
+import { genreOf, loadGenres } from '../../factory/lib/genres';
+import { needsFactual, verifyClaim } from '../../factory/lib/factual';
+import { createSeries, editSeriesIdentity, type NewSeries } from '../../factory/lib/series-admin';
+import { allowRepeat } from '../../factory/lib/production';
+import type { ScriptDef } from '../../factory/lib/script';
+import type { SeriesDef } from '../../src/engine/types';
 import { addIdea, checkSchedule, creditsMonth, creditsToday, dueNow, loadIdeas, loadSchedule, planBatch, setIdeaStatus, type ScheduleConfig } from '../../factory/lib/batch';
 import { buildContinuity, recordVote } from '../../factory/lib/continuity';
 import { allDataCharacters } from '../../factory/lib/characters';
@@ -334,11 +346,17 @@ route('POST', '/api/productions/:id/run', async (req, m) => {
   return enqueue(m[1], args);
 });
 route('POST', '/api/productions/:id/approve', async (req, m) => {
-  const b = await body<{ what: 'presupuesto' | 'publicacion'; credits?: number; confirm?: string }>(req);
-  if (b.what !== 'presupuesto' && b.what !== 'publicacion') throw new HttpError(400, 'what: presupuesto | publicacion');
+  const b = await body<{ what: 'presupuesto' | 'publicacion' | 'editorial'; credits?: number; confirm?: string; note?: string; by?: string }>(req);
+  if (!['presupuesto', 'publicacion', 'editorial'].includes(b.what)) throw new HttpError(400, 'what: presupuesto | publicacion | editorial');
   if (b.confirm !== m[1]) throw new HttpError(400, 'Para confirmar, escribe el identificador exacto de la producción.');
-  const st = approve(m[1], b.what, 'panel', b.credits ? Number(b.credits) : undefined);
-  audit('panel', `approve_${b.what}`, m[1], { credits: b.credits ?? null });
+  const by = String(b.by ?? '').trim().slice(0, 60) || 'panel';
+  let st;
+  try {
+    st = approve(m[1], b.what, by, b.credits ? Number(b.credits) : undefined, b.note ? String(b.note).slice(0, 1000) : undefined);
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+  audit(by, `approve_${b.what}`, m[1], { credits: b.credits ?? null, note: b.note ?? null });
   return st;
 });
 route('POST', '/api/productions/:id/attach', async (req, m) => {
@@ -510,8 +528,255 @@ route('GET', '/api/continuity/:id', (_r, m) => {
   return { memory: buildContinuity(m[1], { write: false }), characters: allDataCharacters().filter((c) => c.series === m[1]) };
 });
 route('POST', '/api/continuity/:id/vote', async (req, m) => {
-  const b = await body<{ episode: string; winner: string; tally?: string; note?: string }>(req);
-  return recordVote(m[1], { episode: String(b.episode), winner: String(b.winner), tally: b.tally ? String(b.tally).slice(0, 300) : undefined, note: b.note ? String(b.note).slice(0, 500) : undefined, by: 'panel' });
+  const b = await body<{ episode: string; winner: string; tally?: string; note?: string; source?: string; by?: string }>(req);
+  const source = b.source === 'editorial' ? 'editorial' : 'publico';
+  try {
+    const r = recordVote(m[1], { episode: String(b.episode), winner: String(b.winner), source, tally: b.tally ? String(b.tally).slice(0, 300) : undefined, note: b.note ? String(b.note).slice(0, 500) : undefined, by: String(b.by ?? '').trim().slice(0, 60) || 'panel' });
+    audit('panel', source === 'editorial' ? 'decision_editorial' : 'vote', m[1], { episode: b.episode, winner: b.winner });
+    return r;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+
+// ---- Estudio narrativo: guiones, crítico, correcciones, memoria y agentes
+const SCRIPT_RE = /^series\/[a-z0-9-]+\/scripts\/[a-z0-9-]+\.script\.json$/;
+function scriptPath(p: unknown): string {
+  const r = relp(path.resolve(ROOT, String(p ?? '')));
+  if (!SCRIPT_RE.test(r) || !fs.existsSync(path.join(ROOT, r))) throw new HttpError(400, 'Guion no válido (series/<serie>/scripts/<id>.script.json).');
+  return r;
+}
+const seriesDef = (id: string) => (exists(`series/${id}/series.json`) ? readJson<SeriesDef>(path.join(ROOT, 'series', id, 'series.json')) : null);
+function productionOfScript(file: string) {
+  return listProductions().find((p) => p.files.script === file && !p.rejected) ?? null;
+}
+function reviewOf(file: string, production?: string | null) {
+  // La revisión dentro de una producción se guarda con ella; la suelta, junto a las críticas.
+  if (production && fs.existsSync(reviewFile(file, production))) return loadReview(file, production);
+  return loadReview(file);
+}
+function versionsOf(file: string) {
+  const dir = path.join(ROOT, path.dirname(file), 'historial');
+  const base = path.basename(file, '.script.json');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.startsWith(base + '.v') && f.endsWith('.script.json')).map((f) => {
+    const meta = path.join(dir, f.replace(/\.script\.json$/, '.meta.json'));
+    return { file: relp(path.join(dir, f)), n: Number(f.match(/\.v(\d+)\./)?.[1] ?? 0), ...(fs.existsSync(meta) ? JSON.parse(fs.readFileSync(meta, 'utf8')) : {}) };
+  }).sort((a, b) => a.n - b.n);
+}
+function scriptsOf(series: string) {
+  const dir = path.join(ROOT, 'series', series, 'scripts');
+  if (!fs.existsSync(dir)) return [];
+  const prods = listProductions();
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.script.json')).map((f) => {
+    const file = `series/${series}/scripts/${f}`;
+    const sc = readJson<ScriptDef>(path.join(dir, f));
+    const prod = prods.find((p) => p.files.script === file && !p.rejected) ?? null;
+    const last = listCritiques(series, sc.id)[0] ?? null;
+    const rv = reviewOf(file, prod?.id);
+    return {
+      file, id: sc.id, number: sc.number, title: sc.workingTitle, logline: sc.logline,
+      production: prod ? { id: prod.id, status: prod.status, currentStage: prod.currentStage, review: prod.stages.review?.status ?? null, editorial: !!prod.approvals.editorial } : null,
+      critique: last ? { total: last.total, verdict: last.verdict, at: last.at } : null,
+      review: rv.runs.at(-1) ? { outcome: rv.runs.at(-1)!.outcome, at: rv.runs.at(-1)!.at } : null,
+      versions: versionsOf(file).length,
+    };
+  }).sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+}
+const agentsView = (c: AgentsConfig = loadAgentsConfig()) => {
+  const sp = agentSpend();
+  return { config: c, labels: AGENT_LABELS, paid: PAID_AGENTS, models: Object.keys(loadPrices()).filter((k) => !k.startsWith('_')), spend: { today: sp.today, month: sp.month, totalToday: sp.totalToday, totalMonth: sp.totalMonth, rows: sp.rows.slice(0, 60) }, apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY };
+};
+
+route('GET', '/api/series/:id/scripts', (_r, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  return scriptsOf(m[1]);
+});
+route('GET', '/api/series/:id/memory', (_r, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  return { memory: buildMemory(m[1]), keys: FACT_KEYS };
+});
+route('POST', '/api/series/:id/memory', async (req, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ key: string; fact: Record<string, unknown>; by?: string }>(req);
+  if (!(FACT_KEYS as readonly string[]).includes(String(b.key))) throw new HttpError(400, 'Tipo de hecho desconocido.');
+  const by = String(b.by ?? '').trim();
+  if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre: los hechos manuales quedan firmados.');
+  const fact = Object.fromEntries(Object.entries(b.fact ?? {}).filter(([, v]) => ['string', 'boolean', 'number'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, 1000) : v]));
+  if (!Object.values(fact).some((v) => typeof v === 'string' && v.trim().length >= 3)) throw new HttpError(400, 'Escribe el hecho (mín. 3 caracteres).');
+  upsertManual(m[1], b.key as FactKey, { ...fact, by }, 'manual');
+  audit(by, 'memory_add', m[1], { key: b.key, status: fact.status ?? 'canon' });
+  return { memory: buildMemory(m[1]) };
+});
+route('GET', '/api/script-detail', (_r, _m, url) => {
+  const file = scriptPath(url.searchParams.get('path'));
+  const sc = readJson<ScriptDef>(path.join(ROOT, file));
+  const ctx = buildCriticContext(sc);
+  const prod = productionOfScript(file);
+  return {
+    file, script: sc, text: scriptForReview(sc, seriesDef(sc.series)),
+    rubric: RUBRIC, critiques: listCritiques(sc.series, sc.id), review: reviewOf(file, prod?.id),
+    deterministic: ctx.deterministic, repetition: ctx.repetition, previousIncluded: ctx.previousIncluded,
+    versions: versionsOf(file),
+    production: prod ? { id: prod.id, status: prod.status, currentStage: prod.currentStage, stages: Object.fromEntries(STAGES.map((x) => [x, prod.stages[x].status])), approvals: prod.approvals, storyboard: prod.stages.storyboard.outputs ?? null } : null,
+    agents: { critic: loadAgentsConfig().agents.critic.enabled, corrector: loadAgentsConfig().agents.corrector.enabled },
+    genre: genreOf(sc.series).id, factual: needsFactual(sc), av: avReviewFile(file),
+  };
+});
+route('POST', '/api/script/claim-verify', async (req) => {
+  const b = await body<{ path: string; id: string; by: string; note?: string }>(req);
+  const file = scriptPath(b.path);
+  try {
+    verifyClaim(file, String(b.id), String(b.by ?? ''), b.note ? String(b.note).slice(0, 300) : undefined);
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+  audit(String(b.by), 'claim_verify', file, { id: b.id });
+  return { ok: true };
+});
+route('POST', '/api/ideas/check', async (req) => {
+  const b = await body<{ series: string; idea: string }>(req);
+  if (!seriesOk(String(b.series))) throw new HttpError(400, 'Serie inexistente.');
+  return ideaSimilarity(String(b.series), String(b.idea ?? '').slice(0, 2000));
+});
+route('POST', '/api/productions/:id/allow-repeat', async (req, m) => {
+  const b = await body<{ by: string }>(req);
+  try {
+    const st = allowRepeat(m[1], String(b.by ?? ''));
+    audit(String(b.by), 'allow_repeat', m[1], {});
+    return st;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+
+// ---- Director creativo: series y temporadas
+route('GET', '/api/genres', () => ({ genres: Object.fromEntries(Object.entries(loadGenres().genres).map(([k, g]) => [k, g.label])), looks: catalog().looks, voices: Object.entries((JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'voices.json'), 'utf8')) as { voices: Record<string, { label: string }> }).voices).map(([id, v]) => ({ id, label: v.label })), channels: loadChannels().map((c) => ({ id: c.id, name: c.name, status: c.status })) }));
+route('POST', '/api/series', async (req) => {
+  const b = await body<NewSeries>(req);
+  try {
+    const r = createSeries({ id: String(b.id ?? ''), title: String(b.title ?? ''), subtitle: b.subtitle ? String(b.subtitle) : undefined, look: String(b.look ?? ''), genre: String(b.genre ?? ''), channel: String(b.channel ?? ''), narratorVoice: String(b.narratorVoice ?? ''), by: String(b.by ?? '') });
+    audit(String(b.by), 'series_create', r.series, { channel: b.channel, genre: b.genre });
+    return r;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('PUT', '/api/series/:id', async (req, m) => {
+  const b = await body<{ title?: string; subtitle?: string; genre?: string; look?: string; by: string }>(req);
+  try {
+    const r = editSeriesIdentity(m[1], { title: b.title, subtitle: b.subtitle, genre: b.genre, look: b.look }, String(b.by ?? ''));
+    audit(String(b.by), 'series_edit', m[1], { title: b.title, genre: b.genre, look: b.look });
+    return r;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('GET', '/api/series/:id/plans', (_r, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const mem = buildMemory(m[1]);
+  const next = Math.max(0, ...mem.episodes.map((e) => e.number)) + 1;
+  return {
+    plans: listPlans(m[1]).map((p) => ({ plan: p, findings: checkSeasonPlan(p) })),
+    next, directives: episodeDirectives(m[1], next).text, audience: audienceInsights(m[1]), genre: genreOf(m[1]),
+    mysteries: mem.mysteries.filter((x) => x.status !== 'discarded'), decisions: mem.decisions,
+    director: { enabled: loadAgentsConfig().agents.director.enabled },
+  };
+});
+route('POST', '/api/series/:id/plans/draft', async (req, m) => {
+  if (!seriesOk(m[1])) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ season: number; episodes: number; idea?: string; by: string }>(req);
+  const by = String(b.by ?? '').trim();
+  if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre.');
+  const season = Math.max(1, Math.min(20, Math.round(Number(b.season) || 1)));
+  const episodes = Math.max(2, Math.min(20, Math.round(Number(b.episodes) || 6)));
+  audit(by, 'plan_draft', m[1], { season, episodes });
+  return enqueue(`plan-${m[1]}`, ['plan', 'draft', m[1], '--season', String(season), '--episodes', String(episodes), '--by', by, ...(b.idea ? ['--idea', String(b.idea).slice(0, 1000)] : [])]);
+});
+route('PUT', '/api/series/:id/plans/:season', async (req) => {
+  const mm = new URL(req.url ?? '', 'http://x').pathname.match(/^\/api\/series\/([a-z0-9-]+)\/plans\/(\d+)$/)!;
+  const [series, season] = [mm[1], Number(mm[2])];
+  if (!seriesOk(series)) throw new HttpError(404, 'Serie inexistente.');
+  const b = await body<{ plan: Record<string, unknown>; by: string }>(req);
+  const by = String(b.by ?? '').trim();
+  if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre.');
+  const p = normalizePlan(b.plan ?? {}, series, season, 'manual');
+  p.createdBy = by;
+  savePlan(p);
+  audit(by, 'plan_save', series, { season });
+  return { plan: p, findings: checkSeasonPlan(p) };
+});
+route('POST', '/api/series/:id/plans/:season/approve', async (req) => {
+  const mm = new URL(req.url ?? '', 'http://x').pathname.match(/^\/api\/series\/([a-z0-9-]+)\/plans\/(\d+)\/approve$/)!;
+  const b = await body<{ by: string; note?: string; confirm?: string }>(req);
+  try {
+    const p = approvePlan(mm[1], Number(mm[2]), String(b.by ?? ''), b.note ? String(b.note) : undefined);
+    audit(String(b.by), 'plan_approve', mm[1], { season: mm[2] });
+    return p;
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+});
+route('POST', '/api/script/critique', async (req) => {
+  const b = await body<{ path: string; force?: boolean }>(req);
+  const file = scriptPath(b.path);
+  const id = path.basename(file, '.script.json');
+  audit('panel', 'critique', file, { force: !!b.force });
+  return enqueue(`critica-${id}`, ['critique', file, ...(b.force ? ['--force'] : [])]);
+});
+route('POST', '/api/script/review', async (req) => {
+  const b = await body<{ path: string }>(req);
+  const file = scriptPath(b.path);
+  const prod = productionOfScript(file);
+  audit('panel', 'review', file, { production: prod?.id ?? null });
+  // Con el audio ya hecho (o el episodio aprobado), el guion NO se reescribe: solo se evalúa.
+  if (prod && (prod.stages.audio.status === 'done' || prod.approvals.publicacion)) return enqueue(`revision-${path.basename(file, '.script.json')}`, ['review', file, '--no-correct']);
+  // Dentro de una producción, la revisión es su etapa «review» (reinicia lo posterior si el guion cambia).
+  if (prod) return enqueue(prod.id, ['run', prod.id, '--from', 'review', '--until', 'review', '--force']);
+  return enqueue(`revision-${path.basename(file, '.script.json')}`, ['review', file]);
+});
+/** «Producir video»: reutiliza el guion existente (sin volver a escribirlo ni cobrar por ello). */
+route('POST', '/api/script/produce', async (req) => {
+  const b = await body<{ path: string; by?: string }>(req);
+  const file = scriptPath(b.path);
+  let r;
+  try {
+    r = productionForScript(file, String(b.by ?? '').trim().slice(0, 60) || 'panel');
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+  audit('panel', 'produce_script', r.st.id, { script: file, created: r.created });
+  const busy = jobs.some((j) => j.production === r.st.id && (j.status === 'queued' || j.status === 'running'));
+  // Una producción ya existente solo se continúa si está detenida en una etapa pendiente (no se relanza lo terminado).
+  const cur = r.st.currentStage ? r.st.stages[r.st.currentStage].status : null;
+  const job = busy || (!r.created && cur !== 'pending') ? null : enqueue(r.st.id, ['run', r.st.id]);
+  return { id: r.st.id, created: r.created, job };
+});
+route('GET', '/api/agents', () => agentsView());
+route('PUT', '/api/agents', async (req) => {
+  const b = await body<{ config: AgentsConfig; by?: string; confirm?: string }>(req);
+  const cur = loadAgentsConfig();
+  const n = b.config ?? ({} as AgentsConfig);
+  const next: AgentsConfig = structuredClone(cur);
+  for (const a of PAID_AGENTS) {
+    const x = n.agents?.[a];
+    if (!x) continue;
+    next.agents[a] = { ...cur.agents[a], enabled: !!x.enabled, model: String(x.model ?? cur.agents[a].model), effort: (['low', 'medium', 'high', 'xhigh', 'max'] as const).includes(x.effort) ? x.effort : cur.agents[a].effort, maxUsdPerCall: Number(x.maxUsdPerCall) || cur.agents[a].maxUsdPerCall, maxTokens: Number(x.maxTokens) || cur.agents[a].maxTokens };
+  }
+  if (n.shared) next.shared = { ...cur.shared, maxUsdPerDay: Math.max(0, Number(n.shared.maxUsdPerDay) || 0), maxUsdPerMonth: Math.max(0, Number(n.shared.maxUsdPerMonth) || 0) };
+  if (n.review) next.review = { minScore: Math.round(Number(n.review.minScore) || cur.review.minScore), maxCorrectionCycles: Math.round(Number(n.review.maxCorrectionCycles ?? cur.review.maxCorrectionCycles)) };
+  const errs = checkAgentsConfig(next, loadPrices());
+  if (errs.length) throw new HttpError(400, errs.join('; '));
+  if (JSON.stringify(next) !== JSON.stringify(cur)) {
+    // Cualquier cambio puede gastar (activar, subir topes, más ciclos, otro modelo): firma y confirmación.
+    requireConfirm(b.confirm, 'AUTORIZO GASTO');
+    const by = String(b.by ?? '').trim();
+    if (by.length < 2) throw new HttpError(400, 'Escribe tu nombre para registrar la autorización.');
+    next.shared.setBy = next.shared.maxUsdPerDay > 0 || next.shared.maxUsdPerMonth > 0 ? `${by} (panel, ${new Date().toISOString().slice(0, 10)})` : null;
+    saveAgentsConfig(next);
+    audit(by, 'agents_update', 'agents', { agents: Object.fromEntries(PAID_AGENTS.map((a) => [a, { enabled: next.agents[a].enabled, model: next.agents[a].model, maxUsdPerCall: next.agents[a].maxUsdPerCall }])), shared: next.shared, review: next.review });
+  }
+  return agentsView(next);
 });
 
 // ---- Control: iniciar / pausar / detener

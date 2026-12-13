@@ -1,0 +1,308 @@
+/**
+ * Crítico narrativo independiente.
+ *
+ * Una llamada SEPARADA a la API (otro rol, sin las notas ni el razonamiento del guionista) evalúa el
+ * guion sobre 100 puntos con evidencias, escenas afectadas, contradicciones y correcciones propuestas.
+ * Recibe la biblia, la memoria narrativa (canon, borradores e hipótesis) y el TEXTO COMPLETO de los
+ * episodios anteriores, no solo un resumen. Antes de llamar ejecuta las comprobaciones gratuitas
+ * (memoria y repetición) y se las pasa como evidencia.
+ *
+ * El veredicto lo calcula el código, no el modelo:
+ *   bloqueado  hay hallazgos «blocking» (del crítico o deterministas), con cualquier puntuación
+ *   corregir   puntuación < minScore (config/agents.json → review.minScore, 85 por defecto)
+ *   aprobado   puntuación ≥ minScore y ningún bloqueante
+ *
+ * Caché: el resultado se guarda en data/criticas/<serie>/<guion>/<hash>.json; el hash cubre el guion,
+ * el contexto, el modelo y la rúbrica. Repetir la misma evaluación no vuelve a llamar a la API.
+ */
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from '../../pipeline/lib/project';
+import type { SeriesDef } from '../../src/engine/types';
+import { callClaude, canSpend, estimateTokens, loadAgentsConfig, loadPrices, parseJsonObject, usdFor } from './agents';
+import { loadScripts } from './continuity';
+import { genreForPrompt, genreOf, retentionCheck } from './genres';
+import { factualCheck, needsFactual } from './factual';
+import { episodeDirectives } from './director';
+import { buildMemory, checkScriptAgainstMemory, loadDelta, memoryForPrompt, placeOfFx, type MemoryFinding } from './memory';
+import { repetitionAgainst, repetitionSummary, type RepetitionReport } from './repetition';
+import type { ScriptDef } from './script';
+import { readJson } from './validate';
+
+export const RUBRIC_VERSION = 1;
+export const RUBRIC = [
+  { key: 'logica', label: 'Lógica y causalidad', max: 20 },
+  { key: 'continuidad', label: 'Continuidad narrativa', max: 20 },
+  { key: 'originalidad', label: 'Originalidad', max: 15 },
+  { key: 'retencion', label: 'Retención y suspenso', max: 15 },
+  { key: 'evolucion', label: 'Evolución de la historia', max: 10 },
+  { key: 'psicologia', label: 'Psicología de personajes', max: 10 },
+  { key: 'dialogos', label: 'Naturalidad de diálogos', max: 5 },
+  { key: 'impacto', label: 'Impacto emocional', max: 5 },
+] as const;
+export type RubricKey = (typeof RUBRIC)[number]['key'];
+
+export interface CriticFinding {
+  severity: 'blocking' | 'major' | 'minor';
+  type: string;
+  scenes: string[];
+  evidence: string;
+  /** Con qué choca: episodio, regla de la memoria o escena del mismo guion. */
+  conflictsWith?: string;
+  fix: string;
+}
+export interface Critique {
+  rubricVersion: number;
+  series: string;
+  scriptId: string;
+  script: string;
+  hash: string;
+  model: string;
+  at: string;
+  usd: number;
+  cached?: boolean;
+  scores: Record<RubricKey, { score: number; max: number; evidence: string[] }>;
+  total: number;
+  findings: CriticFinding[];
+  deterministic: MemoryFinding[];
+  repetition: RepetitionReport[];
+  corrections: { scene: string; problem: string; proposal: string }[];
+  strengths: string[];
+  summary: string;
+  verdict: 'aprobado' | 'corregir' | 'bloqueado';
+  reasons: string[];
+  minScore: number;
+}
+
+const relp = (abs: string) => path.relative(ROOT, abs).split(path.sep).join('/');
+export const critiqueDir = (series: string, scriptId: string) => path.join(ROOT, 'data', 'criticas', series, scriptId);
+
+// ---------------------------------------------------------------------------
+// Representación compacta de un guion (lo que importa para la narrativa)
+
+export function scriptForReview(s: ScriptDef, series: SeriesDef | null): string {
+  const out: string[] = [];
+  out.push(`# ${s.id} — «${s.workingTitle}» (${s.contentType}, ${s.targetDuration} s)`);
+  out.push(`Logline: ${s.logline}`);
+  out.push('Estructura: ' + Object.entries(s.structure).map(([k, v]) => `${k}: ${v}`).join(' | '));
+  for (const sc of s.scenes) {
+    out.push(`\n## Escena ${sc.id} [set ${s.sets.find((x) => x.id === sc.set)?.type ?? sc.set}] función: ${sc.function} · emoción: ${sc.emotion}${sc.lighting ? ` · luz: ${sc.lighting}` : ''}`);
+    for (const l of sc.lines) {
+      const cast = series?.cast[l.speaker] as { name?: string; fx?: string } | undefined;
+      const where = placeOfFx(l.fx ?? cast?.fx);
+      out.push(`- ${l.id ?? ''} ${cast?.name ?? l.speaker} (${l.speaker}; ${where}): «${l.text}»`);
+    }
+    for (const b of sc.beats ?? []) {
+      const parts = [b.actor ? `actor ${b.actor}` : '', b.action ? `acción ${b.action}` : '', b.expression ? `expresión ${b.expression}` : '', b.look ? `mira ${JSON.stringify(b.look)}` : '', b.moveTo ? `va a ${JSON.stringify(b.moveTo)}` : '', b.hold !== undefined ? `sostiene ${b.hold}` : '', b.state ? `set ${JSON.stringify(b.state)}` : ''].filter(Boolean);
+      if (parts.length) out.push(`  · en ${JSON.stringify(b.at)}: ${parts.join(', ')}`);
+    }
+    for (const sh of sc.shots) for (const o of sh.overlays ?? []) if ((o as { text?: string }).text) out.push(`  · texto en pantalla: «${(o as { text?: string }).text}»`);
+    if (sc.endPad) out.push(`  · silencio de ${sc.endPad} s al final`);
+  }
+  if (s.decision) out.push(`\nDecisión final: ${s.decision.question.replace(/\n/g, ' ')} — ${s.decision.options.map((o) => `${o.key}: ${o.label.replace(/\n/g, ' ')}`).join(' / ')}`);
+  return out.join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Prompt
+
+const SYSTEM = `Eres el CRÍTICO NARRATIVO independiente de Cartoon Studio. No escribiste este guion y no defiendes a quien lo escribió. Tu trabajo es encontrar lo que no funciona antes de que se gaste dinero en voces y animación.
+
+Evalúas sobre 100 puntos con esta rúbrica (no excedas el máximo de cada criterio):
+${RUBRIC.map((r) => `- ${r.key} (${r.label}): máx. ${r.max}`).join('\n')}
+
+Severidad de los hallazgos:
+- blocking: contradicción con un hecho CANON, con la misma historia o con una decisión del público; revelación que contradice lo mostrado; un personaje que sabe o hace algo imposible según la memoria; una decisión pendiente SIN VOTOS presentada como elegida; afirmaciones de hecho real sin fuente. Un bloqueante impide producir aunque la puntuación sea alta.
+- major: lógica débil, identidad ambigua de personajes o voces, revelación sin pistas suficientes, repetición excesiva de motivos de episodios anteriores, personaje sin motivación.
+- minor: diálogo poco natural, ritmo, detalles.
+
+Reglas:
+- Cada evidencia cita escenas (ids como "s3") y texto concreto del guion o de episodios anteriores. Nada genérico.
+- Compara con TODOS los episodios anteriores que recibes (texto completo), no solo con el último.
+- Los hechos «canon» mandan; «draft» y «hypothesis» son orientativos. Si no hay votos registrados, NO supongas un resultado.
+- Los motivos de firma de la serie (hora, formato de la decisión) pueden repetirse; la repetición de situaciones, objetos clave, giros y estructura de la decisión sí cuenta.
+- Ficción original: no exijas fuentes. Si el guion presenta algo como hecho real, sí.
+- No inventes contenido de episodios que no recibiste.
+- Propón correcciones concretas y aplicables con los recursos que ya usa el guion.
+
+Responde SOLO con un objeto JSON:
+{"scores": {"<criterio>": {"score": n, "evidence": ["..."]}}, "findings": [{"severity": "blocking|major|minor", "type": "contradiccion|logica|continuidad|identidad|revelacion_sin_pistas|repeticion|decision|psicologia|dialogo|veracidad|otro", "scenes": ["s1"], "evidence": "...", "conflictsWith": "...", "fix": "..."}], "corrections": [{"scene": "s1", "problem": "...", "proposal": "..."}], "strengths": ["..."], "summary": "2–4 frases"}`;
+
+interface ReviewContext { user: string; deterministic: MemoryFinding[]; repetition: RepetitionReport[]; previousIncluded: string[] }
+
+export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number } = {}): ReviewContext {
+  const dir = path.join(ROOT, 'series', s.series);
+  const series = fs.existsSync(path.join(dir, 'series.json')) ? readJson<SeriesDef>(path.join(dir, 'series.json')) : null;
+  const bible = fs.existsSync(path.join(dir, 'biblia.md')) ? fs.readFileSync(path.join(dir, 'biblia.md'), 'utf8') : '(sin biblia)';
+  const mem = buildMemory(s.series);
+  const rejected = new Set(mem.episodes.filter((e) => e.status === 'rejected').map((e) => e.id));
+  const previous = loadScripts(s.series).filter((p) => p.id !== s.id && (p.number ?? 0) < (s.number ?? 1e9) && !rejected.has(p.id));
+  const deterministic = checkScriptAgainstMemory(s, mem, series);
+  // Retención según el género y revisión factual (separada de la de ficción): ambas gratis.
+  const genre = genreOf(s.series);
+  const delta = mem.clues.filter((c) => c.episode === s.id && c.status !== 'discarded');
+  deterministic.push(...retentionCheck(s, previous, genre, { clues: loadDelta(s.series, s.id) ? delta.length : null }), ...factualCheck(s));
+  const repetition = repetitionAgainst(s, previous, { series, signature: mem.signatureMotifs });
+  for (const r of repetition.filter((x) => x.level === 'alta'))
+    deterministic.push({ severity: 'major', code: 'repeticion_alta', text: `Repetición alta con ${r.against}: ${repetitionSummary(r)}` });
+
+  // Texto completo de los episodios anteriores; si no caben, los más recientes completos y el resto resumido.
+  const max = opts.maxPrevChars ?? 120_000;
+  const full = previous.map((p) => ({ id: p.id, text: scriptForReview(p, series) }));
+  const included: string[] = [];
+  let budget = max;
+  const blocks: string[] = [];
+  for (const p of [...full].reverse()) {
+    if (p.text.length <= budget) {
+      blocks.unshift(p.text);
+      included.push(p.id);
+      budget -= p.text.length;
+    } else {
+      const sc = previous.find((x) => x.id === p.id)!;
+      blocks.unshift(`# ${sc.id} — «${sc.workingTitle}» (RESUMEN: no cupo completo)\n${Object.entries(sc.structure).map(([k, v]) => `${k}: ${v}`).join('\n')}`);
+    }
+  }
+  const user = [
+    `## SERIE ${s.series}\n### Biblia\n${bible}`,
+    genreForPrompt(s.series),
+    episodeDirectives(s.series, s.number ?? 1).text,
+    needsFactual(s) ? `## REVISIÓN FACTUAL\nEste contenido afirma hechos. Evalúa por separado la veracidad: ¿cada afirmación está en "claims" con el tipo correcto? ¿Se presentan leyendas o hipótesis como hechos? No verifiques fuentes externas (no puedes): señala lo que falte.` : '',
+    memoryForPrompt(mem, { includeDraft: true }),
+    `## EPISODIOS ANTERIORES (${previous.length})\n${blocks.join('\n\n') || '(ninguno: es el primer episodio)'}`,
+    `## COMPROBACIONES AUTOMÁTICAS (deterministas; confírmalas o descártalas con evidencia)\n${deterministic.map((d) => `- [${d.severity}] ${d.code}: ${d.text}`).join('\n') || '- ninguna'}\n${repetition.map((r) => '- ' + repetitionSummary(r)).join('\n')}`,
+    `## GUION A EVALUAR\n${scriptForReview(s, series)}`,
+  ].join('\n\n');
+  return { user, deterministic, repetition, previousIncluded: included };
+}
+
+// ---------------------------------------------------------------------------
+// Resultado
+
+interface RawCritique {
+  scores?: Record<string, { score?: number; evidence?: string[] }>;
+  findings?: Partial<CriticFinding>[];
+  corrections?: { scene?: string; problem?: string; proposal?: string }[];
+  strengths?: string[];
+  summary?: string;
+}
+
+export function scoreCritique(raw: RawCritique, ctx: Pick<ReviewContext, 'deterministic' | 'repetition'>, minScore: number) {
+  const scores = {} as Critique['scores'];
+  for (const r of RUBRIC) {
+    const v = raw.scores?.[r.key];
+    const n = Number(v?.score);
+    scores[r.key] = { score: Number.isFinite(n) ? Math.max(0, Math.min(r.max, Math.round(n * 10) / 10)) : 0, max: r.max, evidence: Array.isArray(v?.evidence) ? v!.evidence!.filter((x) => typeof x === 'string').slice(0, 6) : [] };
+  }
+  const total = Math.round(Object.values(scores).reduce((a, b) => a + b.score, 0) * 10) / 10;
+  const findings: CriticFinding[] = (raw.findings ?? [])
+    .filter((f) => f && typeof f.evidence === 'string')
+    .map((f) => ({
+      severity: f.severity === 'blocking' || f.severity === 'major' ? f.severity : 'minor',
+      type: String(f.type ?? 'otro'),
+      scenes: Array.isArray(f.scenes) ? f.scenes.map(String).slice(0, 12) : [],
+      evidence: String(f.evidence),
+      conflictsWith: f.conflictsWith ? String(f.conflictsWith) : undefined,
+      fix: String(f.fix ?? ''),
+    }));
+  const missing = RUBRIC.filter((r) => !raw.scores?.[r.key]).map((r) => r.key);
+  const reasons: string[] = [];
+  const blocking = [...findings.filter((f) => f.severity === 'blocking').map((f) => f.evidence), ...ctx.deterministic.filter((d) => d.severity === 'blocking').map((d) => d.text)];
+  if (missing.length) reasons.push(`El crítico no puntuó: ${missing.join(', ')} (cuentan 0).`);
+  let verdict: Critique['verdict'];
+  if (blocking.length) {
+    verdict = 'bloqueado';
+    reasons.push(`${blocking.length} error(es) bloqueante(s): no se aprueba aunque la puntuación sea ${total}.`);
+  } else if (total < minScore) {
+    verdict = 'corregir';
+    reasons.push(`Puntuación ${total} < ${minScore}.`);
+  } else {
+    verdict = 'aprobado';
+    reasons.push(`Puntuación ${total} ≥ ${minScore} y sin bloqueantes.`);
+  }
+  return {
+    scores,
+    total,
+    findings,
+    verdict,
+    reasons,
+    corrections: (raw.corrections ?? []).filter((c) => c && c.problem).map((c) => ({ scene: String(c.scene ?? ''), problem: String(c.problem), proposal: String(c.proposal ?? '') })).slice(0, 20),
+    strengths: (raw.strengths ?? []).filter((x) => typeof x === 'string').slice(0, 8),
+    summary: typeof raw.summary === 'string' ? raw.summary : '',
+  };
+}
+
+export function listCritiques(series: string, scriptId: string): Critique[] {
+  const dir = critiqueDir(series, scriptId);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((f) => /^[0-9a-f]{16}\.json$/.test(f)) // las evaluaciones; revision.json es el historial del ciclo
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as Critique)
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+export const latestCritique = (series: string, scriptId: string) => listCritiques(series, scriptId)[0] ?? null;
+
+/** Para el corrector: observaciones del crítico convertidas en notas de reescritura. */
+export function critiqueNotes(c: Critique): string {
+  const f = [...c.findings].sort((a, b) => ['blocking', 'major', 'minor'].indexOf(a.severity) - ['blocking', 'major', 'minor'].indexOf(b.severity));
+  return [
+    `El crítico narrativo independiente puntuó ${c.total}/100 (mínimo ${c.minScore}): ${c.verdict}. ${c.summary}`,
+    'Corrige TODO lo bloqueante y lo mayor sin romper lo que funciona; conserva el id, la serie y los recursos válidos.',
+    ...f.map((x) => `- [${x.severity}] ${x.scenes.join(',') || 'general'}: ${x.evidence}${x.conflictsWith ? ` (choca con: ${x.conflictsWith})` : ''} → ${x.fix}`),
+    ...c.deterministic.filter((d) => d.severity !== 'minor').map((d) => `- [${d.severity} · automático] ${d.text}`),
+    ...c.corrections.map((x) => `- Propuesta ${x.scene}: ${x.problem} → ${x.proposal}`),
+  ].join('\n');
+}
+
+export interface CritiqueRun { critique: Critique | null; skipped?: string; file?: string }
+
+/**
+ * Evalúa un guion. Si el crítico no puede gastar (desactivado o sin presupuesto), devuelve
+ * `skipped` con el motivo y las comprobaciones deterministas (gratis) igualmente.
+ */
+export async function critiqueScript(scriptFile: string, opts: { production?: string; force?: boolean; log?: (m: string) => void } = {}): Promise<CritiqueRun & { deterministic: MemoryFinding[]; repetition: RepetitionReport[] }> {
+  const log = opts.log ?? (() => {});
+  const s = readJson<ScriptDef>(path.resolve(ROOT, scriptFile));
+  const cfg = loadAgentsConfig();
+  const a = cfg.agents.critic;
+  const ctx = buildCriticContext(s);
+  const fixture = !!process.env.FACTORY_CRITIC_FIXTURE;
+  const model = fixture ? 'fixture' : a.model;
+  const hash = crypto.createHash('sha256').update(JSON.stringify({ v: RUBRIC_VERSION, model, min: cfg.review.minScore, system: SYSTEM, user: ctx.user })).digest('hex').slice(0, 16);
+  const dir = critiqueDir(s.series, s.id);
+  const file = path.join(dir, `${hash}.json`);
+  if (!opts.force && fs.existsSync(file)) {
+    const c = { ...(JSON.parse(fs.readFileSync(file, 'utf8')) as Critique), cached: true };
+    log(`Crítico: evaluación en caché (${c.total}/100, ${c.verdict}); no se vuelve a pagar.`);
+    return { critique: c, file: relp(file), deterministic: ctx.deterministic, repetition: ctx.repetition };
+  }
+  if (!fixture) {
+    const why = canSpend('critic', cfg);
+    if (why) return { critique: null, skipped: why, deterministic: ctx.deterministic, repetition: ctx.repetition };
+    const prices = loadPrices();
+    const est = usdFor(a.model, { input: estimateTokens(SYSTEM + ctx.user), output: Math.min(a.maxTokens, 6000), cacheRead: 0, cacheWrite: 0 }, prices);
+    if (est > a.maxUsdPerCall) return { critique: null, skipped: `La evaluación costaría ~${est.toFixed(3)} USD, más que el tope por llamada del crítico (${a.maxUsdPerCall}).`, deterministic: ctx.deterministic, repetition: ctx.repetition };
+  }
+  log(`Crítico: evaluando ${s.id} con ${model} (${ctx.previousIncluded.length} episodio(s) anterior(es) completos)…`);
+  let raw: RawCritique | null = null;
+  let usd = 0;
+  let lastErr = '';
+  for (let attempt = 0; attempt < 2 && !raw; attempt++) {
+    const r = await callClaude({ agent: 'critic', model: a.model, effort: a.effort, maxTokens: a.maxTokens, system: SYSTEM, messages: [{ role: 'user', content: ctx.user }, ...(attempt ? [{ role: 'assistant' as const, content: lastErr }, { role: 'user' as const, content: 'Tu respuesta no era un JSON válido. Devuelve SOLO el objeto JSON pedido.' }] : [])], attempt, episode: s.id, series: s.series, production: opts.production, kind: 'critique', item: `critique#${attempt + 1}` });
+    usd += r.usd;
+    try {
+      raw = parseJsonObject<RawCritique>(r.text);
+    } catch (e) {
+      lastErr = r.text.slice(0, 2000);
+      log(`Crítico: respuesta no válida (${(e as Error).message}).`);
+    }
+  }
+  if (!raw) throw new Error('El crítico no devolvió una evaluación válida en 2 intentos.');
+  const scored = scoreCritique(raw, ctx, cfg.review.minScore);
+  const c: Critique = { rubricVersion: RUBRIC_VERSION, series: s.series, scriptId: s.id, script: scriptFile, hash, model, at: new Date().toISOString(), usd: Math.round(usd * 10000) / 10000, ...scored, deterministic: ctx.deterministic, repetition: ctx.repetition, minScore: cfg.review.minScore };
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(c, null, 2) + '\n');
+  log(`Crítico: ${c.total}/100 → ${c.verdict} (${c.findings.length} hallazgo(s), ${c.usd.toFixed(4)} USD).`);
+  return { critique: c, file: relp(file), deterministic: ctx.deterministic, repetition: ctx.repetition };
+}

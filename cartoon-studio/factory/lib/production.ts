@@ -16,20 +16,20 @@ import type { Timeline } from '../../src/engine/types';
 import { checkProposal, type Proposal } from './proposal';
 import { checkScriptEditorial, type ScriptDef } from './script';
 import { formatReport, readJson, validateEpisode } from './validate';
-import { loadChannel, PLATFORMS, type Platform } from './channels';
+import { loadChannel, loadChannels, PLATFORMS, type Platform } from './channels';
 import { isPaused } from './control';
 
 export const PRODUCTIONS = path.join(ROOT, 'productions');
 
 export const STAGES = [
-  'research', 'selection', 'rights', 'script', 'storyboard', 'cast', 'sets', 'estimate', 'approval_budget',
+  'research', 'selection', 'rights', 'script', 'review', 'storyboard', 'cast', 'sets', 'estimate', 'approval_budget',
   'audio', 'animation', 'render', 'qc', 'cover', 'packages', 'approval_publish', 'distribution',
   'metrics', 'analysis', 'learnings',
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
 export const STAGE_LABELS: Record<Stage, string> = {
-  research: 'Investigación', selection: 'Selección de historia', rights: 'Fuentes y derechos', script: 'Guion',
+  research: 'Investigación', selection: 'Selección de historia', rights: 'Fuentes y derechos', script: 'Guion', review: 'Revisión narrativa',
   storyboard: 'Storyboard', cast: 'Personajes', sets: 'Escenarios', estimate: 'Estimación de costos',
   approval_budget: 'Aprobación de presupuesto', audio: 'Audio', animation: 'Animación (timeline)', render: 'Render',
   qc: 'Control de calidad', cover: 'Portada', packages: 'Paquetes de publicación', approval_publish: 'Aprobación final',
@@ -75,6 +75,8 @@ export interface Brief {
   writerNotes?: string;
   /** Id de la idea de la cola (productions/ideas.json) que originó la producción. */
   ideaId?: string;
+  /** Una persona autorizó escribir una idea parecida a otra ya contada. */
+  allowRepeat?: boolean;
 }
 
 export interface Approval {
@@ -92,7 +94,7 @@ export interface ProductionState {
   status: 'active' | 'waiting' | 'failed' | 'ready' | 'published' | 'archived';
   currentStage: Stage | null;
   stages: Record<Stage, StageState>;
-  approvals: { budget?: Approval; publicacion?: Approval };
+  approvals: { budget?: Approval; publicacion?: Approval; /** Aprobación editorial del guion (revisión narrativa). */ editorial?: Approval };
   /** Rechazo de una persona: la producción queda archivada y no se vuelve a ejecutar. */
   rejected?: Approval & { reason: string };
   /** Historial de correcciones pedidas (notas al guionista). */
@@ -114,7 +116,25 @@ const absOf = (r: string) => path.resolve(ROOT, r);
 export function loadState(id: string): ProductionState {
   const f = path.join(prodDir(id), 'state.json');
   if (!fs.existsSync(f)) throw new Error(`No existe la producción ${id}`);
-  return JSON.parse(fs.readFileSync(f, 'utf8')) as ProductionState;
+  return migrateState(JSON.parse(fs.readFileSync(f, 'utf8')) as ProductionState);
+}
+
+/**
+ * Producciones creadas antes de una etapa nueva: se añade la etapa sin tocar lo demás.
+ * «review» (revisión narrativa): si el audio ya se generó, queda «skipped» (no se reescribe la
+ * historia de algo ya producido); si no, queda pendiente y se ejecuta antes de gastar en audio.
+ */
+export function migrateState(st: ProductionState): ProductionState {
+  for (const stage of STAGES) {
+    if (st.stages[stage]) continue;
+    if (stage === 'review') {
+      const audio = st.stages.audio?.status;
+      st.stages.review = audio === 'done' || audio === 'skipped' || !st.files.script
+        ? { status: 'skipped', attempts: 0, note: !st.files.script ? 'Episodio sin guion estructurado.' : 'Producción anterior a la revisión narrativa: el audio ya estaba generado.' }
+        : { status: 'pending', attempts: 0 };
+    } else st.stages[stage] = { status: 'pending', attempts: 0 };
+  }
+  return st;
 }
 
 export function saveState(s: ProductionState) {
@@ -130,7 +150,7 @@ export function listProductions(): ProductionState[] {
     .readdirSync(PRODUCTIONS)
     .filter((d) => fs.existsSync(path.join(PRODUCTIONS, d, 'state.json')))
     .map((d) => loadState(d))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
 }
 
 export function log(id: string, stage: Stage | null, level: 'info' | 'warn' | 'error', msg: string) {
@@ -250,8 +270,13 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
       return r.ok ? { status: 'done', outputs: { episode: c.st.files.episode } } : { status: 'failed', note: 'El episodio no pasa la validación.' };
     }
     if (c.st.brief.autoWrite && c.st.brief.idea) {
+      // Director creativo (gratis): no se paga al guionista por una idea ya contada.
+      const { ideaSimilarity } = await import('./director');
+      const sim = ideaSimilarity(c.st.brief.series, c.st.brief.idea, { excludeIdeaId: c.st.brief.ideaId });
+      if (sim.level === 'repetida' && !c.st.brief.allowRepeat)
+        return { status: 'waiting_input', note: `Idea repetida: se parece en un ${Math.round(sim.best!.score * 100)} % a ${sim.best!.kind} ${sim.best!.against} («${sim.best!.text.slice(0, 120)}»). Cambia la idea, rechaza la producción o, si es una variación deliberada, autorízala con "factory allow-repeat ${c.st.id} --by <nombre>".`, outputs: { similar: sim.matches } };
       const { writeEpisode } = await import('./writer');
-      const w = await writeEpisode({ series: c.st.brief.series, idea: c.st.brief.idea, durationTarget: c.st.brief.durationTarget, notes: c.st.brief.writerNotes, production: c.st.id }, (m) => c.say(m));
+      const w = await writeEpisode({ series: c.st.brief.series, idea: c.st.brief.idea, durationTarget: c.st.brief.durationTarget, notes: c.st.brief.writerNotes, production: c.st.id, ideaId: c.st.brief.ideaId, allowRepeat: true }, (m) => c.say(m));
       for (const x of w.warnings.slice(0, 20)) c.say(`guionista: ${x}`, 'warn');
       if (!w.ok) {
         for (const e of w.errors) c.say(`guionista: ${e}`, 'error');
@@ -263,10 +288,44 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
     }
     return { status: 'waiting_input', note: `Falta el guion: escribe series/${c.st.brief.series}/scripts/<id>.script.json (skill scriptwriter) y añádelo con "factory attach ${c.st.id} script <archivo>".` };
   },
+  review: async (c) => {
+    if (!c.st.files.script) return { status: 'skipped', note: 'Episodio sin guion estructurado: la revisión narrativa es manual.' };
+    const { reviewAndCorrect } = await import('./review');
+    const before = fs.readFileSync(absOf(c.st.files.script), 'utf8');
+    const run = await reviewAndCorrect(c.st.files.script, { production: c.st.id, log: (m) => c.say(m) });
+    if (fs.readFileSync(absOf(c.st.files.script), 'utf8') !== before) {
+      // El corrector cambió el guion: lo que venía después (storyboard, estimación…) se rehace.
+      for (const s of STAGES.slice(STAGES.indexOf('review') + 1)) if (c.st.stages[s].status !== 'pending') c.st.stages[s] = { status: 'pending', attempts: c.st.stages[s].attempts };
+      delete c.st.approvals.budget;
+      delete c.st.approvals.editorial;
+      c.say('El guion cambió tras la corrección: se reabren las etapas siguientes y se anula la aprobación de presupuesto previa.', 'warn');
+    }
+    const last = run.cycles[run.cycles.length - 1]?.critique;
+    const outputs = { outcome: run.outcome, total: last?.total ?? null, verdict: last?.verdict ?? null, cycles: run.cycles.length, corrections: run.cycles.filter((x) => x.correction).length, findings: run.deterministic.length };
+    if (run.outcome === 'aprobado') return { status: 'done', note: run.note, outputs };
+    const ed = c.st.approvals.editorial;
+    // Una persona revisó el guion: basta su aprobación si no hubo crítico; para anular un bloqueo o una
+    // intervención pedida tuvo que escribir el motivo («ANULA REVISIÓN: …»), que queda registrado.
+    if (ed && (run.outcome === 'sin_critico' || ed.note?.startsWith('ANULA REVISIÓN')))
+      return { status: 'done', note: `Aprobación editorial de ${ed.by}${ed.note ? ` («${ed.note}»)` : ''}. Revisión automática: ${run.outcome}.`, outputs: { ...outputs, editorial: ed } };
+    if (run.outcome === 'sin_critico') return { status: 'waiting_approval', note: `${run.note} Revisa el guion y apruébalo en el panel (Aprobación editorial).`, outputs };
+    return { status: 'waiting_input', note: `Intervención humana: ${run.note}`, outputs };
+  },
   storyboard: async (c) => {
     const { buildStoryboard } = await import('../commands');
     const r = await buildStoryboard(episodeFile(c));
-    return { status: 'done', outputs: { html: rel(r.html), sheet: rel(r.sheet), frames: r.frames, estimatedDuration: Math.round(r.timeline.duration * 10) / 10 } };
+    const outputs: Record<string, unknown> = { html: rel(r.html), sheet: rel(r.sheet), frames: r.frames, estimatedDuration: Math.round(r.timeline.duration * 10) / 10 };
+    // Director audiovisual (gratis): revisa el guion antes de gastar en audio y de renderizar.
+    if (c.st.files.script && fs.existsSync(absOf(c.st.files.script))) {
+      const { avReviewFile, saveAvReport } = await import('./av-director');
+      const av = avReviewFile(c.st.files.script);
+      const count = (sev: string) => av.findings.filter((f) => f.severity === sev).length;
+      outputs.av = { report: saveAvReport(av, c.st.id), blocking: count('blocking'), major: count('major'), minor: count('minor'), missing: av.missing };
+      const blocking = av.findings.filter((f) => f.severity === 'blocking');
+      if (blocking.length) return { status: 'waiting_input', note: `Dirección audiovisual: ${blocking.map((f) => f.text).join(' ')} Corrige el guion (o crea el recurso) y reanuda.`, outputs };
+      if (count('major')) c.say(`Dirección audiovisual: ${count('major')} aviso(s) grave(s) — ver productions/${c.st.id}/direccion-audiovisual.json.`, 'warn');
+    }
+    return { status: 'done', outputs };
   },
   cast: (c) => {
     const p = loadProject(episodeFile(c));
@@ -303,6 +362,8 @@ const RUNNERS: Record<Stage, (c: Ctx) => Promise<Result> | Result> = {
     return { status: 'waiting_approval', note: `Se necesitan ~${need} créditos de ElevenLabs. Aprueba con "factory approve ${c.st.id} presupuesto --credits ${Math.ceil(need * 1.1)}" o desde el panel.` };
   },
   audio: async (c) => {
+    const rv = c.st.stages.review;
+    if (rv && rv.status !== 'done' && rv.status !== 'skipped') return { status: 'failed', note: 'La revisión narrativa no está superada: no se genera audio de pago con errores narrativos pendientes.' };
     const approved = Number(c.st.stages.approval_budget.outputs?.approvedCredits ?? 0);
     process.env.FACTORY_MAX_CREDITS = String(approved);
     process.env.FACTORY_PRODUCTION = c.st.id;
@@ -501,10 +562,17 @@ function captureConsole(sink: (msg: string, level: 'info' | 'warn' | 'error') =>
   return () => Object.assign(console, orig);
 }
 
-export function approve(id: string, what: 'presupuesto' | 'publicacion', by: string, credits?: number, note?: string): ProductionState {
+export function approve(id: string, what: 'presupuesto' | 'publicacion' | 'editorial', by: string, credits?: number, note?: string): ProductionState {
   const st = loadState(id);
   const at = new Date().toISOString();
-  if (what === 'presupuesto') {
+  if (what === 'editorial') {
+    if (!st.files.script) throw new Error('Esta producción no tiene guion estructurado.');
+    const rv = st.stages.review;
+    const lastOutcome = (rv?.outputs as { outcome?: string } | undefined)?.outcome;
+    if ((lastOutcome === 'intervencion_humana' || lastOutcome === 'bloqueado_determinista') && !note?.trim()) throw new Error('El guion tiene problemas pendientes: escribe el motivo por el que lo apruebas igualmente (queda registrado).');
+    st.approvals.editorial = { by, at, note: note?.trim() ? `${lastOutcome === 'intervencion_humana' || lastOutcome === 'bloqueado_determinista' ? 'ANULA REVISIÓN: ' : ''}${note.trim()}` : undefined };
+    if (rv && rv.status !== 'done') st.stages.review = { status: 'pending', attempts: rv.attempts };
+  } else if (what === 'presupuesto') {
     const need = Number(st.stages.estimate.outputs?.pendingCredits ?? NaN);
     if (!Number.isFinite(need)) throw new Error('Primero ejecuta la estimación de costos.');
     const c = credits ?? Math.ceil(need);
@@ -518,7 +586,7 @@ export function approve(id: string, what: 'presupuesto' | 'publicacion', by: str
     if (st.stages.approval_publish.status === 'waiting_approval') st.stages.approval_publish.status = 'pending';
   }
   saveState(st);
-  log(id, what === 'presupuesto' ? 'approval_budget' : 'approval_publish', 'info', `Aprobación de ${what} registrada por ${by}${credits ? ` (${credits} créditos)` : ''}.`);
+  log(id, what === 'presupuesto' ? 'approval_budget' : what === 'editorial' ? 'review' : 'approval_publish', 'info', `Aprobación ${what === 'editorial' ? 'editorial' : `de ${what}`} registrada por ${by}${credits ? ` (${credits} créditos)` : ''}${note ? `: ${note}` : ''}.`);
   return st;
 }
 
@@ -544,6 +612,8 @@ export async function revise(id: string, by: string, notes: string): Promise<{ s
   const st = loadState(id);
   if (!st.files.script) throw new Error('Esta producción no tiene guion estructurado: edítalo en el panel (Estudio) o con "factory attach".');
   const script = readJson<ScriptDef>(absOf(st.files.script));
+  const { archiveScriptVersion } = await import('./review');
+  archiveScriptVersion(st.files.script, `antes de la corrección de ${by}`);
   const { writeEpisode } = await import('./writer');
   const w = await writeEpisode({ series: st.brief.series, idea: st.brief.idea ?? script.logline, revise: st.files.script, notes, number: script.number, durationTarget: st.brief.durationTarget, production: id }, (m) => log(id, 'script', 'info', m));
   const cur = loadState(id);
@@ -559,6 +629,38 @@ export async function revise(id: string, by: string, notes: string): Promise<{ s
   const next = attach(id, 'script', w.scriptFile!);
   log(id, 'script', 'info', `Guion corregido según notas de ${by}.`);
   return { st: next, ok: true, usd: w.usd, errors: [] };
+}
+
+/**
+ * «Producir video» a partir de un guion que ya existe: no llama al guionista ni cobra por escribir.
+ * Si ya hay una producción viva de ese guion, la devuelve en vez de crear otra.
+ */
+export function productionForScript(scriptFile: string, by: string): { st: ProductionState; created: boolean } {
+  const r = rel(absOf(scriptFile));
+  if (!/^series\/[a-z0-9-]+\/scripts\/[^/]+\.script\.json$/.test(r)) throw new Error('Indica un guion de series/<serie>/scripts/*.script.json.');
+  if (!fs.existsSync(absOf(r))) throw new Error(`No existe ${r}`);
+  const existing = listProductions().find((p) => p.files.script === r && !p.rejected);
+  if (existing) return { st: existing, created: false };
+  const script = readJson<ScriptDef>(absOf(r));
+  const ch = loadChannels().find((c) => c.status === 'active' && c.series.includes(script.series));
+  if (!ch) throw new Error(`Ninguna marca activa incluye la serie ${script.series}: actívala en Series.`);
+  let id = script.id;
+  for (let n = 2; fs.existsSync(path.join(PRODUCTIONS, id, 'state.json')); n++) id = `${script.id}-p${n}`;
+  const platforms = (Object.keys(ch.accounts) as Platform[]).filter((p) => PLATFORMS.includes(p));
+  const st = createProduction({ id, channel: ch.id, series: script.series, durationTarget: script.targetDuration ?? 60, platforms: platforms.length ? platforms : [...PLATFORMS], maxCredits: 0, script: r, createdBy: by, idea: script.logline });
+  log(id, null, 'info', `Producción creada desde el guion existente ${r} por ${by} (sin coste de escritura).`);
+  return { st, created: true };
+}
+
+/** Una persona autoriza escribir una idea parecida a otra ya contada (variación deliberada). */
+export function allowRepeat(id: string, by: string): ProductionState {
+  if (!by || by.trim().length < 2) throw new Error('Indica quién lo autoriza (--by nombre).');
+  const st = loadState(id);
+  st.brief.allowRepeat = true;
+  if (st.stages.script.status === 'waiting_input') st.stages.script = { status: 'pending', attempts: st.stages.script.attempts };
+  saveState(st);
+  log(id, 'script', 'info', `${by} autorizó escribir la idea aunque se parezca a otra ya contada.`);
+  return st;
 }
 
 /** Asocia material creativo (propuesta, guion o episodio) y reabre la etapa correspondiente. */

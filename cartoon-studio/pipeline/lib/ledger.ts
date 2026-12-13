@@ -14,7 +14,11 @@ export interface LedgerEntry {
   provider: 'elevenlabs' | 'local' | 'anthropic';
   episode: string;
   production?: string;
-  kind: 'lines' | 'sfx' | 'music' | 'render' | 'script';
+  kind: 'lines' | 'sfx' | 'music' | 'render' | 'script' | 'critique' | 'plan';
+  /** Agente de Claude que hizo la llamada (sin valor = guionista, entradas antiguas). */
+  agent?: 'writer' | 'director' | 'critic' | 'corrector';
+  /** Serie (las entradas antiguas la deducen del id del episodio). */
+  series?: string;
   item: string;
   action: 'generate' | 'reuse' | 'render';
   units: number;

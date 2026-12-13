@@ -15,13 +15,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../../pipeline/lib/project';
-import { appendLedger, readLedger } from '../../pipeline/lib/ledger';
+import { anthropicSpend, callClaude, canSpend, loadAgentsConfig, type Msg, type Usage } from './agents';
 import { CHARACTER_META, CHARACTERS } from '../../src/engine/registry';
 import { makeModernPerson } from '../../src/characters/Modern';
 import type { SeriesDef } from '../../src/engine/types';
 import { catalog } from './catalog';
 import { addCharacters, checkCharacter, loadSeriesCharacters, type CharacterDef } from './characters';
 import { buildContinuity } from './continuity';
+import { buildMemory, memoryForPrompt, normalizeDelta, saveDelta } from './memory';
+import { genreForPrompt, genreOf } from './genres';
+import { audienceForPrompt, episodeDirectives, ideaSimilarity } from './director';
+import { FACTUAL_RULES, FACTUAL_TYPES } from './factual';
 import { compileScript, checkScriptEditorial, type ScriptDef } from './script';
 import { readJson, validateEpisode, SPANISH_CHARS_PER_SEC } from './validate';
 
@@ -71,6 +75,12 @@ export interface WriteRequest {
   revise?: string;
   contentType?: ScriptDef['contentType'];
   production?: string;
+  /** Idea de la cola (para no compararla consigo misma). */
+  ideaId?: string;
+  /** Una persona autorizó una idea parecida a otra ya contada. */
+  allowRepeat?: boolean;
+  /** «corrector»: reescritura con las observaciones del crítico (modelo y presupuesto de config/agents.json). */
+  agent?: 'writer' | 'corrector';
 }
 
 export interface NewCastEntry {
@@ -84,6 +94,7 @@ export interface NewCastEntry {
 
 export interface Draft {
   script: ScriptDef;
+  memory?: unknown;
   newCharacters?: CharacterDef[];
   newCast?: Record<string, NewCastEntry>;
   notes?: string;
@@ -137,7 +148,17 @@ function typeReference(): string {
 const RULES = `Eres el guionista jefe de Cartoon Studio, un estudio que produce cortos animados verticales (9:16, 1080×1920, 30 fps) en estilo cartoon 2D: contorno negro grueso, colores planos, sombra simple. Escribes en español.
 
 ENTREGA: responde SOLO con un objeto JSON válido (sin markdown, sin texto antes ni después) con esta forma:
-{"script": ScriptDef, "newCharacters"?: CharacterDef[], "newCast"?: {"<hablante>": {"name", "voice": "<clave del repertorio>", "character"?: "<id de personaje>", "fx"?: "<efecto de voz>", "tempo"?: number, "subtitleColor"?: "#rrggbb"}}, "notes"?: "decisiones creativas en 2–4 frases"}
+{"script": ScriptDef, "newCharacters"?: CharacterDef[], "newCast"?: {"<hablante>": {"name", "voice": "<clave del repertorio>", "character"?: "<id de personaje>", "fx"?: "<efecto de voz>", "tempo"?: number, "subtitleColor"?: "#rrggbb"}}, "memory": MemoryDelta, "notes"?: "decisiones creativas en 2–4 frases"}
+
+MEMORIA NARRATIVA ("memory"): lo que ESTE episodio aporta a la serie, para que los siguientes no se contradigan. Listas opcionales de objetos con "id" corto:
+- "timeline": [{"id","order","text"}] hechos en orden · "characters": [{"id","character","physical","psychological","location","alive"}] estado al terminar
+- "relationships": [{"id","a","b","kind"}] · "knowledge": [{"id","who","knows","knowsNot"?}] qué sabe (o no) cada personaje; who="espectador" para el público
+- "viewerUnknowns": [{"id","text","revealPlannedIn"?}] lo que el espectador aún no sabe · "objects": [{"id","name","location","holder"?}]
+- "rules": [{"id","text"}] reglas del universo que el episodio establece · "clues": [{"id","text","mystery"}] pistas sembradas (mystery = id del misterio)
+- "mysteries": [{"id","question","state":"open"|"resolved","resolution"?}] · "conflicts": [{"id","text","state":"open"|"resolved"}]
+Usa los ids de misterios y personajes de la MEMORIA cuando ya existan. No marques nada como canon: lo decide la aprobación del episodio.
+- Cada entidad distinta (por ejemplo, una voz en otra habitación) necesita su propio hablante; no reutilices un hablante para dos presencias en lugares diferentes.
+- Toda revelación necesita pistas previas: en este episodio (antes de revelarla) o en la memoria.
 
 NARRATIVA Y RETENCIÓN
 - La primera línea empieza en ≤0,5 s y es el gancho: una imagen o hecho concreto que abre una pregunta. Nada de saludos, presentaciones ni logotipos.
@@ -218,6 +239,11 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     '### Personajes definidos por datos en esta serie\n' + JSON.stringify(loadSeriesCharacters(req.series)),
     '### Biblia\n' + bible,
     '### Continuidad\n' + JSON.stringify({ episodes: mem.episodes, next: mem.next }),
+    memoryForPrompt(buildMemory(req.series)),
+    genreForPrompt(req.series),
+    episodeDirectives(req.series, number).text,
+    audienceForPrompt(req.series),
+    FACTUAL_TYPES.includes(req.contentType ?? 'ficcion_original') || genreOf(req.series).profile.factual ? FACTUAL_RULES : '',
     '### Biblioteca de sonidos reutilizables (0 créditos si copias prompt y duración exactos)\n' + JSON.stringify(soundLibrary()),
   ];
   const revise = req.revise ? fs.readFileSync(path.resolve(ROOT, req.revise), 'utf8') : null;
@@ -229,7 +255,7 @@ function seriesContext(req: WriteRequest, number: number, durationTarget: number
     req.notes ? `Notas de corrección de la persona responsable (prioridad máxima): ${req.notes}` : '',
     revise ? `Revisa este guion existente aplicando las notas y devuelve la versión corregida completa:\n${revise}` : '',
   ].filter(Boolean);
-  return [...parts, ask.join('\n')].join('\n\n');
+  return [...parts.filter(Boolean), ask.join('\n')].join('\n\n');
 }
 
 // ---------------------------------------------------------------------------
@@ -329,7 +355,6 @@ export function checkDraft(d: Draft, req: WriteRequest, number: number, duration
 // ---------------------------------------------------------------------------
 // Llamada al modelo
 
-type Usage = WriteResult['usage'];
 const zero = (): Usage => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 
 export function usdOf(cfg: WriterConfig, u: Usage): number {
@@ -340,54 +365,25 @@ export function usdOf(cfg: WriterConfig, u: Usage): number {
 
 /** Gasto del guionista desde un prefijo de fecha UTC ('2026-12-13' = hoy, '2026-12' = este mes). */
 function spentSince(prefix: string): number {
-  return readLedger()
-    .filter((e) => e.provider === 'anthropic' && e.at.startsWith(prefix))
-    .reduce((a, e) => a + (e.usd ?? 0), 0);
+  // Solo el guionista: el crítico, el director y las correcciones tienen su presupuesto compartido (config/agents.json).
+  return anthropicSpend(prefix, (a) => a === 'writer');
 }
 /** Gasto de hoy (UTC) del guionista según el ledger. */
 export const spentToday = () => spentSince(new Date().toISOString().slice(0, 10));
 /** Gasto de este mes (UTC) del guionista según el ledger. */
 export const spentMonth = () => spentSince(new Date().toISOString().slice(0, 7));
 
-type Msg = { role: 'user' | 'assistant'; content: string };
-
-async function callModel(cfg: WriterConfig, system: string, messages: Msg[], attempt: number): Promise<{ text: string; usage: Usage; model: string }> {
-  const fixture = process.env.FACTORY_WRITER_FIXTURE;
-  if (fixture) {
-    const answers = JSON.parse(fs.readFileSync(path.resolve(ROOT, fixture), 'utf8')) as string[];
-    const text = answers[Math.min(attempt, answers.length - 1)];
-    return { text, usage: { input: 1000, output: 500, cacheRead: 0, cacheWrite: 0 }, model: 'fixture' };
-  }
-  if (process.env.FACTORY_OFFLINE === '1') throw new Error('FACTORY_OFFLINE=1: el guionista automático necesita la API de Claude.');
-  const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic();
-  // Opus/Sonnet 5.5: reintento del servidor con otro modelo si hay una negativa de seguridad.
-  const fallback = /^claude-(opus|sonnet)-5-5$/.test(cfg.model);
-  const stream = client.beta.messages.stream({
-    model: cfg.model,
-    max_tokens: cfg.maxTokens,
-    output_config: { effort: cfg.effort },
-    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-    messages: messages.map((m, i) =>
-      // El contexto de la serie (primer mensaje) también se cachea: las reparaciones lo reutilizan.
-      i === 0 ? { role: m.role, content: [{ type: 'text' as const, text: m.content, cache_control: { type: 'ephemeral' as const } }] } : m,
-    ),
-    ...(fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
-  });
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === 'refusal') throw new Error(`El modelo rechazó la petición (${msg.stop_details?.type === 'refusal' ? msg.stop_details.category ?? 'sin categoría' : 'refusal'}).`);
-  if (msg.stop_reason === 'max_tokens') throw new Error('La respuesta se cortó por max_tokens: sube maxTokens en config/writer.json.');
-  const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
-  const u = msg.usage;
-  return { text, usage: { input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 }, model: msg.model };
-}
-
 // ---------------------------------------------------------------------------
 // Orquestación
 
 export async function writeEpisode(req: WriteRequest, log: (m: string) => void = console.log): Promise<WriteResult> {
   const cfg = loadWriterConfig();
-  const fixture = !!process.env.FACTORY_WRITER_FIXTURE;
+  const agent = req.agent ?? 'writer';
+  const acfg = agent === 'corrector' ? loadAgentsConfig().agents.corrector : null;
+  const model = acfg?.model ?? cfg.model;
+  const effort = acfg?.effort ?? cfg.effort;
+  const maxPerScript = acfg?.maxUsdPerCall ?? cfg.maxUsdPerScript;
+  const fixture = !!process.env[agent === 'corrector' ? 'FACTORY_CORRECTOR_FIXTURE' : 'FACTORY_WRITER_FIXTURE'];
   const seriesDir = path.join(ROOT, 'series', req.series);
   if (!fs.existsSync(path.join(seriesDir, 'series.json'))) throw new Error(`No existe la serie ${req.series}.`);
   if (!req.idea?.trim() && !req.revise) throw new Error('Falta la idea.');
@@ -396,7 +392,10 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
   const durationTarget = req.durationTarget ?? 60;
   const result: WriteResult = { ok: false, attempts: 0, usd: 0, usage: zero(), errors: [], warnings: [] };
 
-  if (!fixture) {
+  if (!fixture && agent === 'corrector') {
+    const why = canSpend('corrector');
+    if (why) throw new Error(why);
+  } else if (!fixture) {
     const today = spentToday();
     if (cfg.maxUsdPerDay <= 0) throw new Error('El guionista automático no tiene presupuesto: config/writer.json → maxUsdPerDay es 0. Una persona debe fijarlo.');
     if (today + Math.min(cfg.maxUsdPerScript, 0.05) > cfg.maxUsdPerDay) throw new Error(`Límite diario del guionista alcanzado (${today.toFixed(2)} de ${cfg.maxUsdPerDay} USD).`);
@@ -405,27 +404,33 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
     if (month + Math.min(cfg.maxUsdPerScript, 0.05) > cfg.maxUsdPerMonth) throw new Error(`Límite mensual del guionista alcanzado (${month.toFixed(2)} de ${cfg.maxUsdPerMonth} USD).`);
   }
 
+  // Idea repetida: se detecta gratis antes de pagar (la producción ya lo comprueba; esto cubre «factory write»).
+  if (!req.revise && agent === 'writer' && !req.allowRepeat) {
+    const sim = ideaSimilarity(req.series, req.idea, { excludeIdeaId: req.ideaId });
+    if (sim.level === 'repetida') throw new Error(`Idea repetida: se parece en un ${Math.round(sim.best!.score * 100)} % a ${sim.best!.kind} ${sim.best!.against}. Cambia la idea o usa --allow-repeat si es una variación deliberada.`);
+  }
   const system = stableContext();
   const messages: Msg[] = [{ role: 'user', content: seriesContext(req, number, durationTarget) }];
   let checked: Checked | null = null;
+  let lastDraft: Draft | null = null;
   let lastText = '';
   for (let attempt = 0; attempt <= cfg.maxRepairs; attempt++) {
-    if (!fixture && result.usd >= cfg.maxUsdPerScript) {
-      result.errors.push(`Se alcanzó maxUsdPerScript (${cfg.maxUsdPerScript} USD) sin un guion válido.`);
+    if (!fixture && result.usd >= maxPerScript) {
+      result.errors.push(`Se alcanzó el tope por guion (${maxPerScript} USD) sin un guion válido.`);
       break;
     }
-    log(`Guionista: intento ${attempt + 1} (${fixture ? 'fixture' : cfg.model}, effort ${cfg.effort})…`);
-    const r = await callModel(cfg, system, messages, attempt);
+    log(`${agent === 'corrector' ? 'Corrector' : 'Guionista'}: intento ${attempt + 1} (${fixture ? 'fixture' : model}, effort ${effort})…`);
+    const r = await callClaude({ agent, model, effort, maxTokens: cfg.maxTokens, system, messages, attempt, episode: `${req.series}-ep${pad2(number)}`, series: req.series, production: req.production, kind: 'script', item: `${agent === 'corrector' ? 'correct' : 'write'}#${attempt + 1}` });
     result.attempts++;
-    const usd = fixture ? 0 : usdOf(cfg, r.usage);
+    const usd = r.usd;
     for (const k of Object.keys(result.usage) as (keyof Usage)[]) result.usage[k] += r.usage[k];
     result.usd += usd;
-    if (!fixture) appendLedger({ provider: 'anthropic', episode: `${req.series}-ep${pad2(number)}`, production: req.production, kind: 'script', item: `write#${attempt + 1}`, action: 'generate', units: r.usage.input + r.usage.output + r.usage.cacheRead + r.usage.cacheWrite, unitType: 'tokens', model: r.model, usage: r.usage, usd: Math.round(usd * 10000) / 10000 });
     lastText = r.text;
     messages.push({ role: 'assistant', content: r.text });
     let problems: string[];
     try {
-      checked = checkDraft(parseDraft(r.text), req, number, durationTarget);
+      lastDraft = parseDraft(r.text);
+      checked = checkDraft(lastDraft, req, number, durationTarget);
       problems = checked.errors;
       result.warnings = checked.warnings;
     } catch (e) {
@@ -474,6 +479,7 @@ export async function writeEpisode(req: WriteRequest, log: (m: string) => void =
   result.episodeFile = path.relative(ROOT, c.out).split(path.sep).join('/');
   result.ok = c.report.ok && !c.editorial.length;
   if (!result.ok) result.errors = [...c.editorial, ...c.report.issues.filter((i) => i.severity === 'error').map((i) => i.message)];
+  if (result.ok && lastDraft?.memory) saveDelta(req.series, checked.script.id, normalizeDelta(lastDraft.memory, checked.script.id, agent === 'corrector' ? 'corrector' : 'writer'));
   buildContinuity(req.series);
   return result;
 }

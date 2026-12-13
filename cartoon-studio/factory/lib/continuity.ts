@@ -20,6 +20,8 @@ export interface Vote {
   note?: string;
   by: string;
   at: string;
+  /** «publico» (por defecto): recuento real de la audiencia. «editorial»: decisión de una persona SIN votos del público. */
+  source?: 'publico' | 'editorial';
 }
 
 export interface EpisodeMemory {
@@ -34,7 +36,7 @@ export interface EpisodeMemory {
   /** Diálogo resumido (solo episodios sin guion estructurado). */
   lines?: string;
   decision?: { question: string; options: { key: string; label: string }[] };
-  vote?: Pick<Vote, 'winner' | 'tally' | 'note'>;
+  vote?: Pick<Vote, 'winner' | 'tally' | 'note' | 'source'>;
   characters: string[];
   sets: string[];
   speakers: string[];
@@ -58,6 +60,8 @@ export function loadVotes(series: string): Vote[] {
 
 export function recordVote(series: string, v: Omit<Vote, 'at'>): Vote {
   if (!/^[A-Z]$/.test(v.winner)) throw new Error('La opción ganadora es una letra (A, B…).');
+  if (v.source === 'editorial' && !v.note?.trim()) throw new Error('Una decisión editorial (sin votos del público) exige escribir el motivo.');
+  if (v.source !== 'editorial' && !v.tally?.trim()) throw new Error('Un voto del público exige el recuento o la fuente (--tally «TikTok 120 A / 80 B…»). Sin votos reales, usa una decisión editorial.');
   const ep = buildContinuity(series, { write: false }).episodes.find((e) => e.id === v.episode);
   if (!ep) throw new Error(`No hay episodio ${v.episode} en la serie ${series}.`);
   if (!ep.decision?.options.some((o) => o.key === v.winner)) throw new Error(`El episodio ${v.episode} no tiene la opción ${v.winner}.`);
@@ -93,7 +97,7 @@ export function buildContinuity(series: string, opts: { write?: boolean } = {}):
       resolution: s.structure.resolution,
       continuation: s.structure.continuation,
       decision: s.decision ? { question: flat(s.decision.question), options: s.decision.options.map((o) => ({ key: o.key, label: flat(o.label) })) } : undefined,
-      vote: v ? { winner: v.winner, tally: v.tally, note: v.note } : undefined,
+      vote: v ? { winner: v.winner, tally: v.tally, note: v.note, source: v.source ?? 'publico' } : undefined,
       characters: [...new Set(s.actors.map((a) => a.character))],
       sets: [...new Set(s.sets.map((x) => x.type))],
       speakers: [...new Set(s.scenes.flatMap((sc) => sc.lines.map((l) => l.speaker)))],
@@ -128,7 +132,9 @@ export function buildContinuity(series: string, opts: { write?: boolean } = {}):
   if (last?.decision) {
     const opt = last.vote ? last.decision.options.find((o) => o.key === last.vote!.winner) : null;
     mustContinue = opt
-      ? `El público eligió ${opt.key} («${opt.label}») al final de «${last.title}». El episodio ${last.number + 1} empieza con las consecuencias directas de esa elección.`
+      ? last.vote!.source === 'editorial'
+        ? `DECISIÓN EDITORIAL (sin votos del público): ${opt.key} («${opt.label}») al final de «${last.title}». El episodio ${last.number + 1} parte de esa elección; no la presentes como voto del público.`
+        : `El público eligió ${opt.key} («${opt.label}») al final de «${last.title}». El episodio ${last.number + 1} empieza con las consecuencias directas de esa elección.`
       : `El episodio ${last.number} terminó con una decisión (${last.decision.options.map((o) => `${o.key}: ${o.label}`).join(' / ')}) sin voto registrado todavía.`;
   }
   const mem: SeriesMemory = { series, updatedAt: new Date().toISOString(), episodes, next: { number: (last?.number ?? 0) + 1, mustContinue } };
