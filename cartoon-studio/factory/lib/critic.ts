@@ -227,7 +227,7 @@ export function listCritiques(series: string, scriptId: string): Critique[] {
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
+    .filter((f) => /^[0-9a-f]{16}\.json$/.test(f)) // las evaluaciones; revision.json es el historial del ciclo
     .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as Critique)
     .sort((a, b) => b.at.localeCompare(a.at));
 }

@@ -1,7 +1,7 @@
 # PROJECT_STATE — Cartoon Studio
 
 > Memoria del proyecto: léela primero y actualízala al cerrar cada bloque.
-> Última actualización: 2026-12-13 (sesión 8: despliegue en un servidor en la nube con Docker, administrable solo desde el iPhone; claves desde el panel). Sesión 7: Windows, Sonnet 5.5, límites mensuales, iniciar/pausar/detener, diagnóstico. Rama: `claude/charming-dirac-itwr74`.
+> Última actualización: 2026-12-13 (sesión 9: estudio narrativo, etapa A — memoria por serie, crítico independiente, corrección automática, aprobación editorial, «Producir video» y presupuestos por agente; rama `claude/estudio-inteligente`, PR hacia `claude/charming-dirac-itwr74`). Sesión 8: despliegue en un servidor en la nube con Docker, administrable solo desde el iPhone; claves desde el panel. Sesión 7: Windows, Sonnet 5.5, límites mensuales, iniciar/pausar/detener, diagnóstico. Rama: `claude/charming-dirac-itwr74`.
 
 ## 1. Objetivo
 
@@ -34,16 +34,20 @@ cartoon-studio/
 │                          production (máquina de 20 etapas), qc, publish, analytics, db (node:sqlite),
 │                          writer (guionista automático), characters (personajes por datos),
 │                          continuity (memoria de la serie y votos), batch (ideas, lotes, calendario), subtitles,
-│                          control (pausa global), doctor (diagnóstico de la instalación)
+│                          control (pausa global), doctor (diagnóstico de la instalación),
+│                          agents (agentes de pago, presupuesto compartido, callClaude), memory (memoria narrativa),
+│                          repetition (repetición entre episodios), critic (crítico independiente), review (ciclo de corrección)
 ├─ dashboard/server/       API del panel (http nativo, token, cola de trabajos, medios con Range, programador opcional)
 ├─ dashboard/public/       interfaz móvil sin dependencias (index.html, styles.css, app.js)
 ├─ config/                 pricing.json, channels/*.json (8 canales: 3 activos, 5 plantillas),
-│                          writer.json (guionista), schedule.json (lotes), voices.json (voces permitidas)
+│                          writer.json (guionista), schedule.json (lotes), voices.json (voces permitidas),
+│                          agents.json (director, crítico, correcciones: desactivados, presupuesto compartido 0)
 ├─ deploy/                 Linux/macOS: panel desde el iPhone y cron del lote diario
 ├─ windows/                asistente INSTALAR.cmd + scripts PowerShell (servicio, claves DPAPI, respaldo, actualizar, verificar)
-├─ series/<serie>/         series.json (reparto, voces, estilo), episodes/*.json, scripts/*.script.json
+├─ series/<serie>/         series.json (reparto, voces, estilo), episodes/*.json, scripts/*.script.json,
+│                          scripts/historial/ (versiones archivadas), memoria/ (aportes por episodio y manual.json), votos.json
 ├─ productions/<id>/       brief, state.json, log.jsonl, qc.md/json, publish/<plataforma>/, work/ (ignorado)
-├─ data/                   ledger.jsonl (versionado), factory.db y backups (ignorados)
+├─ data/                   ledger.jsonl (versionado), factory.db, backups y criticas/ (ignorados)
 ├─ docs/                   fabrica-interfaces, guia-produccion, skills-y-herramientas, research/plataformas-y-apis
 └─ tests/fixtures/         mini.script.json
 ```
@@ -60,6 +64,8 @@ cartoon-studio/
 
 **Encuadres:** el compilador los calcula desde la posición real del personaje (`CHARACTER_META`, `depthScale`). Los tamaños son extreme 0,26·H, closeup 0,46, medium 0,8, wide 1,6 y establishing 3,2, o un encuadre con nombre del set.
 
+**Revisión narrativa:** etapa `review` entre `script` y `storyboard` (ver `docs/estudio-narrativo.md`). El audio no corre sin ella. Sin crítico activo, espera la aprobación editorial de una persona.
+
 **Producción:** `productions/<id>/state.json` se escribe de forma atómica y tiene un bloqueo por pid. `run` reanuda desde la primera etapa que no esté terminada. Las etapas humanas se detienen en `waiting_input` o `waiting_approval`.
 
 ## 3. Funcionalidades terminadas y verificadas
@@ -68,7 +74,7 @@ cartoon-studio/
 |---|---|---|
 | Catálogo | `factory catalog`: 5 personajes, 31 acciones, 15 expresiones, 7 objetos, 6 sets, 3 looks (cartoon, noir1920, cinematic), 10 efectos de voz, 6 íconos de decisión | Ejecutado |
 | Piloto 3:17 | Personaje paramétrico `makeModernPerson` (+ doble `uncanny`), sets `apartment_night` y `peephole_view` (lente ojo de pez), acciones peephole/handOverMouth/backAgainstDoor/leanIn/hugSelf, fx de voz intimate_narrator/through_door/whisper_close, look `cinematic`, íconos door/room, biblia `series/tres-diecisiete/biblia.md` | Producido por `factory run` completo: QC atrapó una pantalla negra de 0,7 s y un falso positivo de ortografía; ambos corregidos y re-render a 0 créditos |
-| Pruebas | `npm test` (node:test, sin red): compilador, referencias rotas, validador, `actor@marca`, 3 episodios válidos, caché a 0 créditos, propuestas, canales sin secretos, CSV, subtítulos, guionista con respuestas grabadas, valores por defecto sin gasto | 12/12 pasan |
+| Pruebas | `npm test` (node:test, sin red): estudio narrativo (9) y panel móvil (1), compilador, referencias rotas, validador, `actor@marca`, 3 episodios válidos, caché a 0 créditos, propuestas, canales sin secretos, CSV, subtítulos, guionista con respuestas grabadas, valores por defecto sin gasto | 22/22 pasan |
 | Validador | Referencias, anclas de palabra, tiempos, ritmo, solapes de voz y duración real | Los 2 episodios: OK, 0 errores |
 | Estimación | `factory estimate`: créditos por generar, en caché o reutilizables | voz-tumba: 37 en caché, 0 créditos; dona-tere: 29 en caché, 0 créditos (tras el arreglo 5.1) |
 | Presupuesto | `FACTORY_MAX_CREDITS` frena antes de pagar; `FACTORY_OFFLINE=1` bloquea toda llamada | Producción de prueba bloqueada correctamente |
@@ -93,11 +99,22 @@ cartoon-studio/
 | Control de la fábrica | Pausa global (`data/control.json`, `factory pause/resume`, botones del panel): la producción termina la etapa y se detiene, el lote no empieza otra, la cola y el programador esperan. «Iniciar» encola las producciones detenidas. «Detener» mata el árbol de procesos del trabajo (taskkill /T en Windows) | Pausa probada con `factory run` y `daily --if-due`; Detener probado con un storyboard real: estado `stopped`, 0 procesos de Chrome restantes; botones probados con Playwright |
 | Diagnóstico | `factory doctor [--online] [--panel URL]`: Node ≥22.13, FFmpeg, Git/LFS, dependencias, navegador, video del piloto, caché de audio, claves (solo presencia), límites, pausa, base de datos, disco; `--online` prueba las claves con endpoints gratuitos | Ejecutado aquí: ElevenLabs HTTP 200 (listar modelos), sin problemas bloqueantes |
 | Servidor en la nube | `deploy/nube/`: Dockerfile (Ubuntu 24.04, Node 22.24 de nodejs.org con SHA-256, FFmpeg, librerías de Chrome; x86-64 y ARM64), `docker-compose.yml` (repo montado en /app, panel solo en 127.0.0.1:4310, `restart: unless-stopped`, healthcheck, shm 1 GB, logs rotados, perfil `publico` con Caddy), `entrypoint.sh` (`npm ci` si cambió el lock, navegador de Remotion o `REMOTION_BROWSER`), `instalar.sh` (Docker, swap 4 GB, clon, `panel.env` 600, ufw, Tailscale + `tailscale serve`, cron de vigilancia cada 5 min y respaldo 03:30), `cloud-init.yaml` y `cs` (estado, url, token, nuevo-token, logs, verificar, actualizar, respaldo, factory…). Claves de API desde el panel (`PUT /api/secrets`, confirmación «GUARDAR CLAVE», `data/secrets/claves.env` 600, nunca se devuelven, excluidas del respaldo). `DASHBOARD_TRUST_PROXY=1`: bloqueo de intentos por IP real detrás del proxy y cookie `Secure`. Guía: `docs/despliegue-nube.md` | Probado aquí con Docker 29 en Ubuntu 24.04 x86-64: imagen construida (1,17 GB), panel healthy, `npm test` 12/12 y `doctor --panel` dentro del contenedor, render real de 10 s 1080×1920 (31 s con 4 núcleos), claves guardadas y borradas desde el panel (Playwright iPhone 13, y la CLI las ve), respaldo (321 MB, sin `data/secrets`), panel muerto con kill -9 → Docker lo reinicia en ~6 s, 10 fallos desde una IP → 429 solo para esa IP; `cs actualizar` contra la rama publicada: conflicto en código resuelto con la versión nueva, datos locales conservados; con la imagen sin construir, el panel anterior siguió en marcha. **No probado en un servidor real:** `instalar.sh` completo, cloud-init, Tailscale, Caddy, ARM64 |
+| Memoria narrativa | `factory memory <serie>`; canon solo de episodios aprobados/publicados o de una persona; borrador, hipótesis y descartado (rechazados nunca pasan a canon); cronología, personajes, relaciones, conocimiento, incógnitas, objetos, reglas, pistas, misterios, conflictos, presencias y decisiones. Comprobaciones automáticas: identidad ambigua, decisión sin votos, personaje muerto, revelación sin pistas | `tests/narrativa.test.ts` (canon/borrador/descartado/hipótesis con producciones falsas); sobre 3:17 ep01 detecta `identidad_ambigua` en s3, s4 y s7 y la decisión sin votos |
+| Repetición | `factory repetition <guion>`: palabras, motivos visuales, lugares de las voces y forma de la decisión frente a cada episodio anterior | Un ep02 sintético que repite mirilla, voces y decisión: `alta` (1,0); una variante distinta: < 0,35 |
+| Crítico independiente | `factory critique <guion>`: llamada separada, rúbrica 100 (20/20/15/15/10/10/5/5) con evidencias, escenas, contradicciones y correcciones; guiones anteriores completos en el contexto; veredicto por código (un bloqueante impide aprobar con nota alta); caché por hash en `data/criticas/` | Con respuestas grabadas: veredictos, tope por criterio, caché sin segunda llamada; sin presupuesto no llama ni escribe en el ledger. **Nunca probado contra la API real** |
+| Corrección automática | `factory review <guion>`: crítico → corrector → crítico, máx. 2 ciclos (`config/agents.json`), luego intervención humana; versiones en `scripts/historial/` | Con respuestas grabadas: 3 evaluaciones bajas → 2 correcciones → intervención humana; una segunda ejecución no corrige más; bloqueante → corrección → 91 → aprobado |
+| Etapa `review` y aprobación editorial | Migración automática de estados antiguos (audio hecho → omitida). `factory approve <id> editorial [--note]`; anular una intervención humana exige motivo. El audio exige `review` hecha | Prueba de producción: sin crítico → espera aprobación editorial → aprobada → hecha; gasto 0 |
+| «Producir video» | `factory produce-script <guion>` y botón del panel: crea o reutiliza la producción del guion sin llamar al guionista | Prueba: crea una, no duplica; ledger sin cambios |
+| Agentes y costos | `config/agents.json`: director, crítico y correcciones desactivados; presupuesto compartido 0 USD/día y /mes (incluye lo del guionista); tope por llamada; modelo por agente (Sonnet 5.5). Ledger con `agent` y `series`; `factory agents` y panel agregan por agente/día/mes/serie/episodio | Pruebas de valores por defecto y de los motivos de bloqueo |
+| Votos | Voto del público exige recuento real; decisión editorial explícita exige motivo y queda marcada | Pruebas: sin recuento o sin motivo, error |
+| Panel (estudio narrativo) | Series → Guiones (puntuación, estado, «Producir video»), ficha del guion (guion completo, comprobaciones automáticas, repetición, evaluación con evidencias, contradicciones, historial de correcciones y versiones, botones Evaluar / Revisar y corregir), Memoria narrativa (con alta de hechos firmados), Agentes (activación, modelos, presupuesto compartido con «AUTORIZO GASTO», gasto real), aprobación editorial y storyboard antes de autorizar audio, voto público o decisión editorial | `tests/panel-movil.test.ts` (Playwright, iPhone 13, se omite si no hay Playwright): vistas sin errores ni desborde horizontal, el cambio de agentes sin confirmación se rechaza y `config/agents.json` no cambia |
 | Revisión | `factory reject` (archiva, no borra) y `factory revise --notes` (el guionista corrige y se reabren las etapas desde el guion) | Rechazo probado en el lote de prueba; `revise` solo con typecheck (necesita al guionista) |
 | Skills | 25 propias completas + 3 oficiales de Anthropic (versionadas) + 14 oficiales de Remotion (instaladas en local, no versionadas). Ver docs/skills-y-herramientas.md | Revisadas: sin URLs ajenas ni comandos peligrosos |
 
 ## 4. Pendiente (en orden de prioridad)
 
+0. **Estudio narrativo, etapa B** (rama `claude/estudio-inteligente`): director creativo (temporadas, misterios, ideas repetidas antes del guionista, información nueva por episodio, adaptación por canal), director audiovisual previo al render (variedad de planos, ritmo, silencios, subtítulos, movimiento sin justificación, recursos que faltan), criterios de retención por género, revisión factual separada para no ficción (sin fuentes → se detienen las afirmaciones), métricas reales para el director, crear/editar series y planificar temporadas en el panel. Después: PR y lista de riesgos (`docs/estudio-narrativo.md`).
+0 bis. **Primera prueba real del crítico** (decisión del usuario): activar crítico y presupuesto compartido pequeño; evaluar el ep01 y el ep02 de 3:17 en el servidor.
 1. **Desplegar en un servidor** (el usuario no tiene computadora, solo iPhone): seguir `docs/despliegue-nube.md` (recomendado Hetzner CX33 + Tailscale). Contratar el servidor es decisión y gasto del usuario. Primera ejecución real de `instalar.sh`: corregir lo que falle con `/var/log/cartoon-studio-instalacion.log` y `cs logs`. La instalación en Windows (`docs/instalacion-windows.md`) queda para cuando tenga computadora.
 2. **Primera prueba real del guionista** (decisión del usuario): clave de Anthropic + límites pequeños (p. ej. 1 USD/día, 5 USD/mes) con Sonnet 5.5. El audio automático sigue en 0 por orden del usuario: aprobar el audio de cada episodio a mano hasta comprobar el funcionamiento real.
 3. **Registrar el voto del piloto** (`factory vote tres-diecisiete tres-diecisiete-ep01 A|B`) y producir el capítulo 2.
@@ -122,6 +139,7 @@ Render y QC: locales, sin costo de API. Un re-render, un cambio de encuadre o de
 
 ## 5. Errores y limitaciones conocidas
 
+0. **3:17 ep01 (análisis de desarrollo, no del crítico):** una misma voz `otra` suena detrás de la puerta y susurrando dentro de la casa; la revelación habla de «dos» con tres presencias; «lleva días viviendo en su casa» no tiene pistas previas; la decisión A/B no tiene votos. Detalle en `docs/estudio-narrativo.md`. El ep02 «Esta vez, tú estás afuera» se generó en el servidor y **no está en GitHub**: no se ha visto ni evaluado.
 1. **Arreglado:** la caché de voces de dona-tere quedó invalidada por el campo `tempo` añadido al hash en la sesión 2, lo que habría costado 356 créditos. Ahora se aceptan los hashes anteriores (`legacyHashes` en `audio-plan.ts`).
 2. **Formato de píxel:** los MP4 salen en `yuvj420p` (rango completo) por los fotogramas JPEG de Remotion. QC lo marca como aviso. Arreglo posible: renderizar con `imageFormat: 'png'` (más lento) o recodificar en el masterizado.
 3. **Saldo de ElevenLabs:** la clave no tiene el permiso `user_read`, así que `/v1/user/subscription` devuelve 401. Los costos son estimaciones de `config/pricing.json` (verificación parcial) más las cabeceras de la API.
@@ -167,6 +185,7 @@ DASHBOARD_TOKEN=<16+ caracteres> npm run dashboard   # panel: http://127.0.0.1:4
 - **Servidor en la nube:** `docs/despliegue-nube.md` (`deploy/nube/`, administración con `sudo cs <orden>`). Para probar la imagen en el contenedor de Claude: `docker build --network host --build-arg https_proxy=$HTTPS_PROXY --secret id=ca,src=/root/.ccr/ca-bundle.crt` (hay que arrancar `dockerd` a mano) y montar `/opt/pw-browsers` con `REMOTION_BROWSER`.
 - **Windows:** `docs/instalacion-windows.md` (clonar en `C:\CartoonStudio`, `windows\INSTALAR.cmd`). Diagnóstico en cualquier sistema: `npm run -s factory -- doctor --online`.
 - **Pausa:** `factory pause` / `factory resume` (o botones del panel).
+- **Estudio narrativo:** `factory memory|repetition|critique|review|produce-script|agents`, `approve <id> editorial`, `vote … --editorial --note`. Guía: `docs/estudio-narrativo.md`. Pruebas sin red del crítico/corrector: `FACTORY_CRITIC_FIXTURE` y `FACTORY_CORRECTOR_FIXTURE` (archivos JSON con respuestas sucesivas).
 - **Fábrica autónoma (sin gasto por defecto):**
   - `factory idea add <serie> "idea"` → `factory daily --dry-run` (plan) → `factory daily --count 3` (lote).
   - `factory write <serie> --idea "…"` escribe un guion suelto.

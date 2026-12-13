@@ -226,6 +226,8 @@ test('corrección automática: máx. 2 ciclos y luego intervención humana; vers
     const hist = fs.readdirSync(path.join(SDIR, 'scripts', 'historial')).filter((f) => f.startsWith('ep04') && f.endsWith('.script.json'));
     assert.equal(hist.length, 3, 'original + 2 correcciones archivadas');
     assert.equal(loadReview(file).runs.length, 1);
+    const { listCritiques } = await import('../factory/lib/critic');
+    assert.equal(listCritiques(TMP, s.id).length, 3, 'una evaluación por versión (el historial del ciclo no se cuenta como evaluación)');
     assert.ok(fs.existsSync(path.join(SDIR, 'memoria', `${TMP}-ep04.json`)), 'el corrector registra lo que aporta a la memoria');
     // Otra ejecución no vuelve a corregir: el máximo cuenta todas las ejecuciones.
     const again = await reviewAndCorrect(file);

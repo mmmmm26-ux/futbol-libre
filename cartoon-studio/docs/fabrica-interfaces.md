@@ -18,14 +18,20 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `produce <brief.json>` | Crea una producción y avanza hasta la siguiente aprobación | Solo tras aprobación |
 | `run <producción> [--from etapa] [--until etapa]` | Reanuda o ejecuta etapas de una producción | Solo tras aprobación |
 | `status [producción]` | Estado de una o de todas las producciones | No |
-| `approve <producción> <presupuesto\|publicacion> [--credits N]` | Registra una aprobación humana | No |
+| `approve <producción> <presupuesto\|publicacion\|editorial> [--credits N] [--note "…"]` | Registra una aprobación humana (editorial: el guion es coherente; anular una revisión exige nota) | No |
 | `qc <producción\|episodio.json>` | Control de calidad del MP4 → `qc.json` y `qc.md` | No |
 | `subtitles <episodio.json> [--out carpeta]` | `subtitulos.srt` y `.vtt` desde los tiempos reales por palabra (la etapa `packages` los deja en `publish/`) | No |
 | `package <producción>` | Paquetes de publicación (TikTok, Facebook, Instagram, YouTube) y portadas | No |
 | `write <serie> --idea "…" [--number N] [--duration 60] [--notes "…"]` | Guionista automático: idea → guion validado y compilado | USD de la API de Claude, con límite (`config/writer.json`; 0 = no escribe) |
 | `characters sync\|list` | Personajes definidos por datos (`series/<s>/characters.json`) | No |
 | `continuity <serie> [--json]` | Memoria de la serie y qué debe continuar el próximo episodio | No |
-| `vote <serie> <episodio> <A\|B> [--tally "…"]` | Registra el resultado de la votación del público | No |
+| `vote <serie> <episodio> <A\|B> --tally "…"` · `--editorial --note "…"` | Votos reales del público (recuento obligatorio) o decisión editorial con motivo si no hubo votos | No |
+| `memory <serie> [--json]` · `memory add <serie> <tipo> '{json}' --by nombre` | Memoria narrativa (canon, borrador, hipótesis, descartado) o hecho manual | No |
+| `repetition <guion.script.json>` | Repetición frente a los episodios anteriores (código 2 si es alta) | No |
+| `critique <guion.script.json> [--force] [--json]` | Crítico independiente (rúbrica 100, evidencias, contradicciones); sin crítico activo muestra solo las comprobaciones gratuitas | USD solo si `config/agents.json` lo autoriza |
+| `review <guion.script.json> [--production id] [--no-correct]` | Crítico + correcciones (máx. de ciclos configurado) → aprobado o intervención humana | USD del crítico y del corrector, dentro del presupuesto compartido |
+| `produce-script <guion.script.json> [--by nombre] [--run]` | «Producir video» con un guion existente, sin volver a escribirlo | No (el audio sigue pidiendo aprobación) |
+| `agents [--json]` | Agentes de pago, presupuesto compartido y gasto real por agente | No |
 | `idea add <serie> "…"` · `idea list [--all]` · `idea discard <id>` | Cola de ideas de los lotes (`productions/ideas.json`) | No |
 | `daily [--count 3\|5\|10] [--dry-run] [--if-due]` | Lote: una producción por idea, se detiene en cada aprobación, en `stopAfter` o si la fábrica está en pausa | Solo dentro de los límites autorizados |
 | `schedule check` | Valida `config/schedule.json` y muestra el plan | No |
@@ -57,6 +63,11 @@ Todo se ejecuta desde `cartoon-studio/`.
 | Base de datos | `data/factory.db` (SQLite, no versionada) | `factory/lib/db.ts` |
 | Tarifas | `config/pricing.json` | Verificadas a mano, con fuentes |
 | Guionista | `config/writer.json` | Modelo (Sonnet 5.5 por defecto), esfuerzo, límites USD por guion/día/mes, tarifas por MTok |
+| Agentes de pago | `config/agents.json` | `AgentsConfig` (`factory/lib/agents.ts`): activación, modelo, tope por llamada, presupuesto compartido, revisión (mínimo 85, 2 ciclos) |
+| Memoria narrativa | `series/<s>/memoria/<episodio>.json` y `manual.json` | `MemoryFacts` (`factory/lib/memory.ts`) |
+| Versiones de guiones | `series/<s>/scripts/historial/<id>.vN.script.json` + `.meta.json` | Copias inmutables |
+| Evaluaciones del crítico | `data/criticas/<serie>/<guion>/<hash>.json` (no versionado) | `Critique` (`factory/lib/critic.ts`) |
+| Historial de revisión | `productions/<id>/revision-narrativa.json` | `ReviewRecord` (`factory/lib/review.ts`) |
 | Pausa de la fábrica | `data/control.json` (no versionado) | `ControlState` (`factory/lib/control.ts`) |
 | Claves guardadas desde el panel | `data/secrets/claves.env` (no versionado, permisos 600) | `KEY=valor` solo para `SECRET_NAMES` (`pipeline/lib/secrets.ts`); `loadLocalSecrets()` en la CLI, el panel y `pipeline/audio.ts`; tienen prioridad sobre el entorno. API: `PUT /api/secrets {name, value, confirm:"GUARDAR CLAVE"}` (value vacío = borrar) |
 | Variables del panel | entorno | `DASHBOARD_TOKEN`, `DASHBOARD_HOST`, `DASHBOARD_PORT`, `DASHBOARD_TRUST_PROXY=1` (usa la última IP de X-Forwarded-For; solo detrás de Caddy o `tailscale serve`), `FACTORY_SCHEDULER=1`, `CONCURRENCY`, `REMOTION_BROWSER` |
