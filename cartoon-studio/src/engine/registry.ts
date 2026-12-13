@@ -2,7 +2,8 @@
 import type React from 'react';
 import { DonaTere, type CharacterRenderProps } from '../characters/DonaTere';
 import { Carter, Warren } from '../characters/Gentleman';
-import { Lucia, LuciaOtra } from '../characters/Modern';
+import { Lucia, LuciaOtra, makeModernPerson } from '../characters/Modern';
+import { DATA_CHARACTERS } from '../characters/custom.generated';
 import type { SetModule } from '../sets/common';
 import { PupuseriaInterior } from '../sets/PupuseriaInterior';
 import { VillageNight } from '../sets/VillageNight';
@@ -76,3 +77,11 @@ export const CHARACTER_META: Record<string, CharacterMeta> = {
     series: ['tres-diecisiete'],
   },
 };
+
+// Personajes definidos por datos (series/*/characters.json → custom.generated.ts), rig moderno.
+for (const [id, c] of Object.entries(DATA_CHARACTERS)) {
+  if (CHARACTERS[id]) continue; // los de código tienen prioridad
+  CHARACTERS[id] = makeModernPerson(c.look);
+  CHARACTER_META[id] = { name: c.name, description: c.description, headY: -1066, height: 1240, series: [c.series] };
+}
+

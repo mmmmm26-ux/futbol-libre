@@ -11,17 +11,21 @@ export const LEDGER = path.join(ROOT, 'data', 'ledger.jsonl');
 
 export interface LedgerEntry {
   at: string;
-  provider: 'elevenlabs' | 'local';
+  provider: 'elevenlabs' | 'local' | 'anthropic';
   episode: string;
   production?: string;
-  kind: 'lines' | 'sfx' | 'music' | 'render';
+  kind: 'lines' | 'sfx' | 'music' | 'render' | 'script';
   item: string;
   action: 'generate' | 'reuse' | 'render';
   units: number;
-  unitType: 'characters' | 'seconds' | 'frames';
+  unitType: 'characters' | 'seconds' | 'frames' | 'tokens';
   model?: string;
   apiHeaders?: Record<string, string>;
   estimatedCredits?: number;
+  /** Tokens reales informados por la API (Claude). */
+  usage?: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  /** Costo en USD calculado con las tarifas de config/writer.json (no es una factura). */
+  usd?: number;
 }
 
 export function appendLedger(e: Omit<LedgerEntry, 'at'>) {
