@@ -41,6 +41,11 @@ export interface AgentConfig {
   maxTokens: number;
   /** Tope de una llamada (USD): si el contexto es demasiado grande, no se llama. */
   maxUsdPerCall: number;
+  /**
+   * Solo correcciones: modelo para correcciones complejas (contradicciones bloqueantes o de lógica).
+   * Sin valor = el mismo `model`. La fábrica no lo cambia sola: lo elige una persona.
+   */
+  modelComplex?: string;
 }
 export interface AgentsConfig {
   agents: Record<PaidAgentId, AgentConfig>;
@@ -50,6 +55,10 @@ export interface AgentsConfig {
     minScore: number;
     /** Ciclos máximos crítico → corrector antes de pedir intervención humana. */
     maxCorrectionCycles: number;
+    /** Puntuación mínima de la ESTRUCTURA narrativa antes de escribir el guion audiovisual (80 por defecto). La final sigue en minScore. */
+    structureMinScore?: number;
+    /** Correcciones máximas de la estructura antes de pedir intervención humana (1 por defecto). */
+    maxStructureCycles?: number;
   };
 }
 
@@ -89,6 +98,12 @@ export function checkAgentsConfig(c: AgentsConfig, prices: Record<string, unknow
   if (c.shared.maxUsdPerMonth > 0 && c.shared.maxUsdPerDay > c.shared.maxUsdPerMonth) e.push('El límite diario no puede superar al mensual.');
   if (!(c.review.minScore >= 50 && c.review.minScore <= 100)) e.push('La puntuación mínima va de 50 a 100.');
   if (!(Number.isInteger(c.review.maxCorrectionCycles) && c.review.maxCorrectionCycles >= 0 && c.review.maxCorrectionCycles <= 5)) e.push('Ciclos de corrección: entero de 0 a 5.');
+  const cx = c.agents.corrector.modelComplex;
+  if (cx && (!prices[cx] || cx.startsWith('_'))) e.push(`corrector: modelo para correcciones complejas sin tarifa en config/writer.json (${cx}).`);
+  const sm = c.review.structureMinScore;
+  if (sm !== undefined && !(sm >= 50 && sm <= 100)) e.push('La puntuación mínima de la estructura va de 50 a 100.');
+  const sc = c.review.maxStructureCycles;
+  if (sc !== undefined && !(Number.isInteger(sc) && sc >= 0 && sc <= 3)) e.push('Correcciones de la estructura: entero de 0 a 3.');
   return e;
 }
 

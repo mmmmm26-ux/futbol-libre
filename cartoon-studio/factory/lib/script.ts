@@ -7,6 +7,7 @@
  * personajes, pistas de animación y estado de los sets. El resultado se valida con
  * validate.ts como cualquier episodio escrito a mano.
  */
+import type { StoryOutline } from './outline';
 import type {
   CameraKey,
   DecisionDef,
@@ -127,6 +128,8 @@ export interface ScriptScene {
   subtitles?: 'bottom' | 'top' | 'center' | 'none';
   /** Pausa tras la última línea (silencio) antes de cortar a la siguiente escena. */
   endPad?: number;
+  /** Acontecimientos de la estructura narrativa aprobada que cuenta esta escena (ids "b1", "b2"…), en orden. */
+  story?: string[];
   /** Activa la pantalla de decisión del público durante toda la escena. */
   choice?: { ctaLine?: string; ctaWord?: string; likeWord?: string; /** Texto del botón de like; false lo oculta. */ like?: string | false };
 }
@@ -172,6 +175,8 @@ export interface ScriptDef {
    * El episodio siguiente se comprueba contra la consecuencia de la opción registrada.
    */
   decisionConsequences?: { key: string; consequence: string }[];
+  /** Estructura narrativa aprobada antes del guion (la añade la fábrica; ver factory/lib/outline.ts). */
+  outline?: StoryOutline;
 }
 
 // ---------------------------------------------------------------------------

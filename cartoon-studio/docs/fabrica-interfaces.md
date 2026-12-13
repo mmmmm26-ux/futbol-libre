@@ -38,6 +38,7 @@ Todo se ejecuta desde `cartoon-studio/`.
 | `plan <serie>` · `plan check <serie> <T>` · `plan import <serie> <archivo.json> --season N --by` · `plan approve <serie> <T> --by` | Director creativo: planes de temporada y sus comprobaciones; aprobación humana | No |
 | `plan draft <serie> --season N --episodes 6 [--idea "…"] --by` | Borrador del plan por el director creativo (nunca se aprueba solo) | USD solo con el director activado y presupuesto compartido |
 | `idea-check <serie> "idea"` · `allow-repeat <producción> --by` | Repetición de una idea frente a guiones, cola y plan; autorizar una variación deliberada | No |
+| `structure list <serie>` · `structure show <archivo>` · `structure approve <archivo> --by nombre` · `structure check <guion>` | Estructura narrativa previa al guion audiovisual: listar, ver, aprobar a mano (no con contradicciones) y comprobar gratis | No |
 | `av-review <guion>` | Director audiovisual antes del render | No |
 | `genre [check] <guion>` | Género de la serie y criterios de retención | No |
 | `claims check <guion>` · `claims verify <guion> <id> --by [--note]` | Revisión factual (no ficción) y verificación humana | No |
@@ -81,7 +82,8 @@ Todo se ejecuta desde `cartoon-studio/`.
 | Informe audiovisual | `productions/<id>/direccion-audiovisual.json` | `AvReport` (`factory/lib/av-director.ts`) |
 | Series nuevas | `series/<id>/series.json`, `biblia.md` y `config/channels/<canal>.json → series` | `factory/lib/series-admin.ts` |
 | Versiones de guiones | `series/<s>/scripts/historial/<id>.vN.script.json` + `.meta.json` | Copias inmutables |
-| Evaluaciones del crítico | `data/criticas/<serie>/<guion>/<hash>.json` (no versionado) | `Critique` (`factory/lib/critic.ts`) |
+| Evaluaciones del crítico | `data/criticas/<serie>/<guion>/<hash>.json` (no versionado; `estructura-<hash>.json` para la estructura) | `Critique` con `contentHash` de la versión evaluada (`factory/lib/critic.ts`) |
+| Estructura narrativa | `data/estructuras/<serie>/<ep>-<hash>.json` (no versionado) y `ScriptDef.outline`; cada escena lleva `story: ["b1", …]` | `StoryOutline` (`factory/lib/outline.ts`); `writer.json → structureModel`, `agents.json → review.structureMinScore` (80), `review.maxStructureCycles` (1), `agents.corrector.modelComplex` (opcional) |
 | Historial de revisión | `productions/<id>/revision-narrativa.json` | `ReviewRecord` (`factory/lib/review.ts`) |
 | Pausa de la fábrica | `data/control.json` (no versionado) | `ControlState` (`factory/lib/control.ts`) |
 | Claves guardadas desde el panel | `data/secrets/claves.env` (no versionado, permisos 600) | `KEY=valor` solo para `SECRET_NAMES` (`pipeline/lib/secrets.ts`); `loadLocalSecrets()` en la CLI, el panel y `pipeline/audio.ts`; tienen prioridad sobre el entorno. API: `PUT /api/secrets {name, value, confirm:"GUARDAR CLAVE"}` (value vacío = borrar) |
@@ -101,6 +103,7 @@ Todo se ejecuta desde `cartoon-studio/`.
 `research → selection → rights → script → storyboard → cast → sets → estimate → approval_budget → audio → animation → render → qc → cover → packages → approval_publish → distribution → metrics → analysis → learnings`
 
 - Las etapas que necesitan una persona se detienen con estado `waiting_approval`: `approval_budget` y `approval_publish`. También `research`, `selection` y `script` cuando el brief no trae el material.
+- `script` escribe primero la estructura narrativa y después el guion audiovisual. Si la estructura no alcanza el mínimo tras su corrección, se detiene en `waiting_input` hasta que una persona la apruebe (`structure approve` o el panel); al reanudar no se vuelve a pagar.
 - Cada etapa guarda lo que produjo, para que `run` pueda reanudar sin repetir gastos.
 - `distribution` nunca publica sin una aprobación registrada. Si una plataforma no tiene credenciales o permisos, deja el paquete en exportación manual.
 
@@ -119,4 +122,4 @@ Todo se ejecuta desde `cartoon-studio/`.
 
 ## Pruebas
 
-`npm test` (39 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.
+`npm test` (48 pruebas) ejecuta `tests/*.test.ts` con node:test, sin red ni créditos. Córrelo antes de cada commit junto con `npx tsc --noEmit`.

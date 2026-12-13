@@ -687,3 +687,43 @@ command('prueba-integral', 'prueba-integral [--panel http://127.0.0.1:4310] [--t
   console.log(`\n${r.ok ? 'TODO CORRECTO' : 'HAY FALLOS'} · informe: ${r.file}`);
   return r.ok ? 0 : 1;
 });
+
+command('structure', 'structure list <serie> | show <archivo> | approve <archivo> --by nombre | check <guion.script.json>  Estructuras narrativas previas al guion (data/estructuras/): ver, aprobar a mano o comprobar la de un guion. Gratis.', async (args) => {
+  const { loadStructure, approveStructure, structureDir } = await import('./lib/writer');
+  const { checkOutline, outlineForReview, scriptFollowsOutline } = await import('./lib/outline');
+  const [sub, target] = args;
+  const show = (f: { code: string; severity: string; text: string }[]) => f.forEach((x) => console.log(`  ${x.severity === 'blocking' ? '✖' : x.severity === 'major' ? '⚠' : '·'} ${x.code}: ${x.text}`));
+  if (sub === 'list') {
+    const dir = structureDir(target ?? '');
+    if (!fs.existsSync(dir)) return console.log('Sin estructuras guardadas.'), 0;
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+      const st = loadStructure(path.join(dir, f))!;
+      console.log(`${path.relative(ROOT, path.join(dir, f)).split(path.sep).join('/')} · ${st.approved ? `aprobada${st.approvedBy ? ` por ${st.approvedBy}` : ''}` : 'SIN APROBAR'} · ${st.critique ? `${st.critique.total}/100 ${st.critique.verdict}` : st.skipped ?? 'sin crítico'} · ${st.idea.slice(0, 60)}`);
+    }
+    return 0;
+  }
+  if (sub === 'show' || sub === 'approve') {
+    const file = path.resolve(ROOT, target ?? '');
+    if (sub === 'approve') {
+      const st = approveStructure(path.relative(ROOT, file), flag(args, 'by') ?? '');
+      console.log(`Estructura aprobada por ${st.approvedBy}. Al continuar la producción se escribe el guion con ella, sin volver a pagarla.`);
+      return 0;
+    }
+    const st = loadStructure(file);
+    if (!st) throw new Error(`No existe ${target}.`);
+    console.log(outlineForReview(st.outline));
+    show(checkOutline(st.outline, { series: st.series }));
+    if (st.critique) console.log(`Crítico: ${st.critique.total}/100 ${st.critique.verdict}. ${st.critique.summary}`), st.critique.findings.forEach((x) => console.log(`  [${x.severity} · ${x.kind}] ${x.evidence} → ${x.fix}`));
+    return 0;
+  }
+  if (sub === 'check') {
+    const s = readJson<ScriptDef>(path.resolve(ROOT, target ?? ''));
+    if (!s.outline) return console.log('Este guion no tiene estructura narrativa (guiones anteriores a la V1.0 o escritos a mano).'), 0;
+    console.log(outlineForReview(s.outline));
+    const f = [...checkOutline(s.outline, { series: s.series }), ...scriptFollowsOutline(s)];
+    show(f);
+    console.log(f.some((x) => x.severity === 'blocking') ? 'Con contradicciones bloqueantes.' : 'Sin contradicciones bloqueantes.');
+    return f.some((x) => x.severity === 'blocking') ? 2 : 0;
+  }
+  throw new Error('Uso: structure list <serie> | show <archivo> | approve <archivo> --by nombre | check <guion>');
+});

@@ -330,6 +330,13 @@ async function viewProduction(id) {
   let action = '';
   if (st.rejected) action = `<div class="note red"><b>Rechazada</b> por ${esc(st.rejected.by)} (${when(st.rejected.at)}): ${esc(st.rejected.reason)}. Para recuperarla, pide una corrección: el guionista reescribe con tus notas.</div>`;
   else if (busy) action = `<div class="note">Hay un trabajo en marcha para esta producción. Esta página se actualiza sola.</div>`;
+  else if (st.currentStage === 'script' && cur.status === 'waiting_input' && cur.outputs?.structure?.file) {
+    action = `<div class="card"><h3>Estructura narrativa pendiente</h3><p class="small">${esc(cur.note)}</p>
+      <div id="st-box"><p class="small muted"><span class="spin"></span> Cargando la estructura…</p></div>
+      <p class="small muted">Aprobarla no gasta nada: al continuar, el guionista escribe el guion audiovisual con esta lógica (sin volver a pagar la estructura). Si no te convence, rechaza la producción o cambia la idea.</p>
+      <div class="two"><div><label>Tu nombre</label><input id="st-by" autocomplete="name" /></div><div><label>&nbsp;</label><button type="button" class="btn" id="b-structure">Aprobar estructura y continuar</button></div></div>
+      <div id="st-status" aria-live="polite"></div></div>`;
+  }
   else if (st.currentStage === 'review' && ['waiting_approval', 'waiting_input'].includes(cur.status)) {
     const override = cur.status === 'waiting_input';
     action = `<div class="card"><h3>Aprobación editorial del guion</h3><p class="small">${esc(cur.note)}</p>
@@ -425,6 +432,25 @@ async function viewProduction(id) {
   bindCopy(view);
 
   const on = (sel, fn) => $(sel) && ($(sel).onclick = (e) => fn(e.currentTarget));
+  if ($('#st-box')) {
+    const sf = cur.outputs.structure.file;
+    api('/api/structure?path=' + encodeURIComponent(sf)).then((x) => ($('#st-box').innerHTML = structureCard(x, x.checks, x.critique ? [x.critique] : [], x.rubric))).catch((e) => ($('#st-box').innerHTML = `<div class="status err">${esc(e.message)}</div>`));
+    on('#b-structure', async (b) => {
+      const by = $('#st-by').value.trim();
+      if (by.length < 2) return ($('#st-status').innerHTML = '<div class="status err">Escribe tu nombre.</div>');
+      b.disabled = true;
+      if (!(await ask('¿Aprobar esta estructura y continuar? Se escribe el guion audiovisual con ella (gasto del guionista dentro de sus límites).', 'Aprobar'))) return (b.disabled = false);
+      try {
+        await post('/api/structure/approve', { path: sf, by });
+        await post(`/api/productions/${id}/run`, {});
+        toast('Estructura aprobada; la producción continúa.');
+        router();
+      } catch (err) {
+        $('#st-status').innerHTML = `<div class="status err">${esc(err.message)}</div>`;
+        b.disabled = false;
+      }
+    });
+  }
   on('#b-budget', (b) => act(b, () => post(`/api/productions/${id}/approve`, { what: 'presupuesto', credits: Number($('#a-cred').value), confirm: $('#a-conf').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Presupuesto aprobado; producción en cola.').then((r) => r && router()));
   on('#b-pub', (b) => act(b, () => post(`/api/productions/${id}/approve`, { what: 'publicacion', confirm: $('#p-conf').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Publicación aprobada: se prepara la exportación manual.').then((r) => r && router()));
   on('#b-editorial', (b) => act(b, () => post(`/api/productions/${id}/approve`, { what: 'editorial', note: $('#e-note').value.trim() || undefined, by: $('#e-by').value.trim(), confirm: $('#e-conf').value.trim() }).then(() => post(`/api/productions/${id}/run`, {})), 'Guion aprobado; la producción continúa.').then((r) => r && router()));
@@ -579,7 +605,9 @@ async function viewProduce() {
   <form class="card" id="f-writer">
     <p class="small">Hoy: <b>$${fmt(w.spentToday, 2)}</b> de $${fmt(w.maxUsdPerDay, 2)} · este mes: <b>$${fmt(w.spentMonth, 2)}</b> de $${fmt(w.maxUsdPerMonth, 2)} · clave en el servidor: ${w.apiKeyInEnv ? 'sí' : 'no (sirve también un perfil de <code>ant auth login</code>)'}</p>
     ${w.prices ? `<p class="small muted">Tarifas de ${esc(w.model)}: entrada $${w.prices.input}/MTok, salida $${w.prices.output}/MTok.</p>` : ''}
-    <label>Modelo</label><select name="model">${MODELS.filter((m) => !w.models || w.models.includes(m)).map((m) => `<option value="${esc(m)}" ${m === w.model ? 'selected' : ''}>${esc(MODEL_LABEL[m] || m)}</option>`).join('')}</select>
+    <label>Modelo del guion audiovisual</label><select name="model">${MODELS.filter((m) => !w.models || w.models.includes(m)).map((m) => `<option value="${esc(m)}" ${m === w.model ? 'selected' : ''}>${esc(MODEL_LABEL[m] || m)}</option>`).join('')}</select>
+    <label>Modelo de la estructura narrativa (la lógica, antes del guion)</label><select name="structureModel"><option value="" ${!w.structureModel ? 'selected' : ''}>El mismo del guion</option>${MODELS.filter((m) => !w.models || w.models.includes(m)).map((m) => `<option value="${esc(m)}" ${m === w.structureModel ? 'selected' : ''}>${esc(MODEL_LABEL[m] || m)}</option>`).join('')}</select>
+    <p class="small muted">La estructura es una llamada corta: usar Opus solo aquí mejora la lógica con poco gasto extra. Sonnet sigue siendo la opción económica.</p>
     <div class="two"><div><label>Límite por día (USD, 0 = apagado)</label><input name="maxUsdPerDay" type="number" step="0.5" min="0" max="100" value="${w.maxUsdPerDay}" /></div>
       <div><label>Límite por mes (USD, 0 = apagado)</label><input name="maxUsdPerMonth" type="number" step="1" min="0" max="1000" value="${w.maxUsdPerMonth}" /></div></div>
     <label>Límite por guion (USD)</label><input name="maxUsdPerScript" type="number" step="0.05" min="0.05" max="5" value="${w.maxUsdPerScript}" />
@@ -630,7 +658,7 @@ async function viewProduce() {
   $('#f-writer').onsubmit = (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    act(submitter(e), () => put('/api/writer', { model: f.model.value, maxUsdPerDay: Number(f.maxUsdPerDay.value), maxUsdPerMonth: Number(f.maxUsdPerMonth.value), maxUsdPerScript: Number(f.maxUsdPerScript.value), by: f.by.value, confirm: f.confirm.value.trim() }), 'Límites del guionista guardados.').then((r) => r && router());
+    act(submitter(e), () => put('/api/writer', { model: f.model.value, structureModel: f.structureModel.value, maxUsdPerDay: Number(f.maxUsdPerDay.value), maxUsdPerMonth: Number(f.maxUsdPerMonth.value), maxUsdPerScript: Number(f.maxUsdPerScript.value), by: f.by.value, confirm: f.confirm.value.trim() }), 'Límites del guionista guardados.').then((r) => r && router());
   };
   setPoll(async () => renderJobs($('#jobs'), await api('/api/jobs')));
 }
@@ -755,7 +783,8 @@ function bindProduce(root = view) {
   }));
 }
 
-const findingRow = (f) => `<li><span class="chip ${SEV_CLS[f.severity] || ''}">${esc(SEV[f.severity] || f.severity)}</span> <b>${esc(f.type || f.code)}</b>${f.scenes?.length ? ` <span class="muted">(${esc(f.scenes.join(', '))})</span>` : ''}<br>${esc(f.evidence || f.text)}${f.conflictsWith ? `<br><span class="muted">Choca con: ${esc(f.conflictsWith)}</span>` : ''}${f.fix ? `<br><i>Corrección propuesta:</i> ${esc(f.fix)}` : ''}</li>`;
+const KIND = { contradiccion: 'contradicción', debilidad: 'debilidad', misterio_intencional: 'misterio intencional', pista_deliberada: 'pista deliberada', preferencia: 'preferencia' };
+const findingRow = (f) => `<li><span class="chip ${SEV_CLS[f.severity] || ''}">${esc(SEV[f.severity] || f.severity)}</span>${f.kind ? ` <span class="chip">${esc(KIND[f.kind] || f.kind)}</span>` : ''} <b>${esc(f.type || f.code)}</b>${f.scenes?.length ? ` <span class="muted">(${esc(f.scenes.join(', '))})</span>` : ''}<br>${esc(f.evidence || f.text)}${f.conflictsWith ? `<br><span class="muted">Choca con: ${esc(f.conflictsWith)}</span>` : ''}${f.fix ? `<br><i>Corrección propuesta:</i> ${esc(f.fix)}` : ''}</li>`;
 
 function critiqueCard(c, rubric) {
   return `<div class="card">
@@ -765,6 +794,7 @@ function critiqueCard(c, rubric) {
     ${c.summary ? `<p>${esc(c.summary)}</p>` : ''}
     <div class="scroll"><table><tr><th>Criterio</th><th>Puntos</th><th>Evidencia</th></tr>${rubric.map((r) => { const x = c.scores[r.key] || { score: 0, evidence: [] }; return `<tr><td>${esc(r.label)}</td><td class="mono">${fmt(x.score, 1)}/${r.max}</td><td class="small">${(x.evidence || []).map(esc).join('<br>') || '—'}</td></tr>`; }).join('')}</table></div>
     ${c.findings.length ? `<h3 style="margin-top:12px">Contradicciones y problemas (${c.findings.length})</h3><ul class="small findings">${c.findings.map(findingRow).join('')}</ul>` : '<p class="small muted">El crítico no señaló contradicciones.</p>'}
+    ${c.discardedFixes?.length ? `<p class="small muted">${c.discardedFixes.length} propuesta(s) del crítico descartada(s) por introducir reglas nuevas del universo.</p>` : ''}
     ${c.corrections?.length ? `<details><summary>Propuestas de corrección (${c.corrections.length})</summary><ul class="small">${c.corrections.map((k) => `<li><b>${esc(k.scene)}</b>: ${esc(k.problem)} → ${esc(k.proposal)}</li>`).join('')}</ul></details>` : ''}
     ${c.strengths?.length ? `<details><summary>Lo que funciona</summary><ul class="small">${c.strengths.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
   </div>`;
@@ -784,14 +814,17 @@ async function viewScript(series, base) {
   const file = `series/${series}/scripts/${base}.script.json`;
   const d = await api('/api/script-detail?path=' + encodeURIComponent(file));
   const sc = d.script;
-  const last = d.critiques[0];
+  // La evaluación principal es la de la versión ACTUAL del guion (p. ej. tras recuperar una versión).
+  const last = d.current;
+  const others = d.critiques.filter((c) => !last || c.hash !== last.hash || c.at !== last.at);
   const p = d.production;
   const runs = d.review.runs || [];
   const frozenNow = p && (p.stages.audio === 'done' || p.approvals.publicacion);
   view.innerHTML = `
   <p class="small"><a href="#/series/${esc(series)}">← ${esc(series)}</a></p>
-  <div class="row between"><h1>${esc(sc.number ?? '')}. ${esc(sc.workingTitle)}</h1>${last ? `<span class="chip ${VERDICT_CLS[last.verdict]}">${esc(last.total)}/100</span>` : '<span class="chip">sin evaluar</span>'}</div>
+  <div class="row between"><h1>${esc(sc.number ?? '')}. ${esc(sc.workingTitle)}</h1>${last ? `<span class="chip ${VERDICT_CLS[last.verdict]}">${esc(last.total)}/100</span>` : '<span class="chip">versión sin evaluar</span>'}</div>
   <p class="sub">${esc(sc.logline)}</p>
+  ${stagesStrip(d)}
 
   <div class="card">
     ${p ? `<p>Producción <a href="#/produccion/${esc(p.id)}">${esc(p.id)}</a> · ${esc(STATUS[p.status] || p.status)} · revisión narrativa: ${esc(STAGE_ST[p.stages.review] || p.stages.review || '—')}${p.approvals.editorial ? ' · aprobación editorial de ' + esc(p.approvals.editorial.by) : ''}</p>` : '<p>Este guion todavía no tiene producción.</p>'}
@@ -812,9 +845,11 @@ async function viewScript(series, base) {
   ${avSection(d.av)}
   ${d.factual ? claimsSection(sc, file) : ''}
 
-  <h2>Evaluación del crítico</h2>
-  ${last ? critiqueCard(last, d.rubric) : na('Sin evaluación del crítico todavía. Actívalo en Agentes (presupuesto compartido mayor que 0) o aprueba el guion editorialmente en su producción.')}
-  ${d.critiques.length > 1 ? `<details class="card"><summary>Evaluaciones anteriores (${d.critiques.length - 1})</summary>${d.critiques.slice(1).map((c) => critiqueCard(c, d.rubric)).join('')}</details>` : ''}
+  ${d.outline ? `<h2>Estructura narrativa</h2>${structureCard({ text: d.outline.text }, d.outline.checks, d.outline.critiques, d.outline.rubric)}` : ''}
+
+  <h2>Evaluación del crítico (versión actual)</h2>
+  ${last ? critiqueCard(last, d.rubric) : na(d.critiques.length ? 'Esta versión del guion todavía no tiene evaluación (las de otras versiones están en el historial). «Evaluar con el crítico» la evalúa; si ya se evaluó este mismo contenido, sale de la caché.' : 'Sin evaluación del crítico todavía. Actívalo en Agentes (presupuesto compartido mayor que 0) o aprueba el guion editorialmente en su producción.')}
+  ${others.length ? `<details class="card"><summary>Evaluaciones de otras versiones (${others.length})</summary>${others.map((c) => critiqueCard(c, d.rubric)).join('')}</details>` : ''}
   <p class="small muted">Contexto del crítico: ${d.previousIncluded.length ? 'guiones completos de ' + esc(d.previousIncluded.join(', ')) : 'sin episodios anteriores'}, biblia y memoria narrativa.</p>
 
   <h2>Historial de correcciones</h2>
@@ -890,6 +925,38 @@ async function viewScript(series, base) {
   watch();
 }
 
+/** Progreso por etapas de un guion: estructura → guion audiovisual → evaluación final → producción. */
+function stagesStrip(d) {
+  const sc = d.script;
+  const o = d.outline;
+  const sk = o?.critiques?.[0];
+  const oBlock = o ? o.checks.filter((x) => x.severity === 'blocking').length : 0;
+  const step = (label, cls, detail) => `<div class="step ${cls}"><b>${esc(label)}</b><span>${detail}</span></div>`;
+  const p = d.production;
+  return `<div class="steps">
+    ${o ? step('1 · Estructura', oBlock ? 'failed' : sk ? (sk.verdict === 'aprobado' ? 'done' : 'waiting') : 'done', oBlock ? `${oBlock} contradicción(es)` : sk ? `${esc(sk.total)}/100${sk.cached ? ' · caché' : ''}` : 'sin crítico · comprobaciones OK') : step('1 · Estructura', '', 'guion anterior a la V1.0')}
+    ${step('2 · Guion audiovisual', 'done', `${sc.scenes.length} escenas`)}
+    ${step('3 · Evaluación final', d.current ? (d.current.verdict === 'aprobado' ? 'done' : d.current.verdict === 'bloqueado' ? 'failed' : 'waiting') : '', d.current ? `${esc(d.current.total)}/100 · mínimo ${esc(d.current.minScore)}` : 'sin evaluar')}
+    ${step('4 · Producción', p ? (p.stages.audio === 'done' ? 'done' : 'waiting') : '', p ? esc(STAGE_ST[p.stages[p.currentStage]] ? `${p.currentStage}: ${STAGE_ST[p.stages[p.currentStage]]}` : p.status) : 'sin producción')}
+  </div>`;
+}
+
+/** Estructura narrativa: texto, comprobaciones gratuitas y evaluaciones del crítico. */
+function structureCard(x, checks, critiques, rubric) {
+  const k = critiques?.[0];
+  return `<div class="card">
+    <pre class="outline">${esc(x.text || '')}</pre>
+    <h3 style="margin-top:10px">Comprobaciones de lógica (gratis)</h3>
+    ${checks.length ? `<ul class="small findings">${checks.map(findingRow).join('')}</ul>` : '<p class="note ok small">Sin contradicciones causales: cada acontecimiento tiene causa anterior, las revelaciones tienen pistas antes y nadie usa lo que aún no sabe.</p>'}
+    ${k ? `<h3 style="margin-top:10px">Crítico: ${esc(k.total)}/100 · mínimo ${esc(k.minScore)} <span class="chip ${VERDICT_CLS[k.verdict]}">${esc(VERDICT[k.verdict])}</span></h3>
+      <p class="small muted">${when(k.at)} · ${esc(k.model)} · ${k.usd ? '$' + fmt(k.usd, 4) : 'sin costo'}${k.cached ? ' · de caché' : ''}</p>
+      ${k.summary ? `<p class="small">${esc(k.summary)}</p>` : ''}
+      <div class="scroll"><table><tr><th>Criterio</th><th>Puntos</th></tr>${(rubric || []).map((r) => `<tr><td>${esc(r.label)}</td><td class="mono">${fmt(k.scores[r.key]?.score ?? 0, 1)}/${r.max}</td></tr>`).join('')}</table></div>
+      ${k.findings.length ? `<ul class="small findings">${k.findings.map(findingRow).join('')}</ul>` : ''}
+      ${k.discardedFixes?.length ? `<p class="small muted">${k.discardedFixes.length} propuesta(s) descartada(s) por introducir reglas nuevas.</p>` : ''}` : '<p class="small muted">Sin evaluación del crítico de la estructura (desactivado o sin presupuesto): pasó solo con las comprobaciones gratuitas.</p>'}
+  </div>`;
+}
+
 function cycleRow(c) {
   const v = `<span class="mono">${esc(c.version.split('/').pop())}</span>`;
   const free = c.free ? ` <span class="muted">(gratis: ${c.free.blocking} bloqueante(s), ${c.free.major} importante(s))</span>` : '';
@@ -897,7 +964,8 @@ function cycleRow(c) {
   const restored = c.restored ? `<br><span class="chip waiting">volvió a ${esc(c.restored.version.split('/').pop())} (${esc(c.restored.total)}/100)</span> ${esc(c.restored.reason)}` : '';
   const k = c.correction;
   const corr = k ? `<br>→ corrección ${k.ok ? 'aplicada' : 'fallida'} en ${k.attempts} intento(s) ($${fmt(k.usd, 4)})${k.from ? ` desde ${esc(k.from.split('/').pop())}` : ''}${!k.ok && k.errors?.length ? `<br><span class="muted">${esc(k.errors.slice(0, 3).join(' · '))}</span>` : ''}${k.attemptErrors?.length ? `<details><summary>Intentos rechazados (${k.attemptErrors.length})</summary><ol>${k.attemptErrors.map((e) => `<li>${esc(e.slice(0, 4).join(' · '))}${e.length > 4 ? ` (+${e.length - 4})` : ''}</li>`).join('')}</ol></details>` : ''}` : '';
-  return `<li>Versión ${v}: ${crit}${free}${restored}${corr}</li>`;
+  const causes = k?.rootCauses?.length ? `<details><summary>Causas de fondo (${k.rootCauses.length})${k.model === 'complejo' ? ' · modelo de correcciones complejas' : ''}</summary><ul>${k.rootCauses.map((x) => `<li>${x.level ? `<span class="chip">${esc(x.level)}</span> ` : ''}${esc(x.cause)}${x.issues?.length ? ` <span class="muted">(${esc(x.issues.join(', '))})</span>` : ''}${x.fix ? ` → ${esc(x.fix)}` : ''}</li>`).join('')}</ul></details>` : '';
+  return `<li>Versión ${v}: ${crit}${free}${restored}${corr}${causes}</li>`;
 }
 
 const ISSUE_ST = { pendiente: 'pendiente', resuelto: 'resuelto' };
@@ -1116,10 +1184,14 @@ async function viewAgents() {
     <h3 style="margin-top:14px">Revisión narrativa</h3>
     <div class="two"><div><label>Puntuación mínima (/100)</label><input name="min" type="number" min="50" max="100" value="${c.review.minScore}" /></div>
       <div><label>Ciclos de corrección máx.</label><input name="cycles" type="number" min="0" max="5" value="${c.review.maxCorrectionCycles}" /></div></div>
+    <div class="two"><div><label>Mínimo de la estructura (/100)</label><input name="smin" type="number" min="50" max="100" value="${c.review.structureMinScore ?? 80}" /></div>
+      <div><label>Correcciones de la estructura máx.</label><input name="scycles" type="number" min="0" max="3" value="${c.review.maxStructureCycles ?? 1}" /></div></div>
+    <p class="small muted">La estructura (lógica) se evalúa antes de escribir diálogos y planos; la evaluación final del guion sigue exigiendo ${c.review.minScore}.</p>
     ${d.paid.map((a) => { const x = c.agents[a]; return `<h3 style="margin-top:14px">${esc(d.labels[a])}</h3>
       <label class="check"><input type="checkbox" name="${a}-on" ${x.enabled ? 'checked' : ''} /> Activado</label>
       <div class="two"><div><label>Modelo</label><select name="${a}-model">${d.models.map((m) => `<option value="${esc(m)}" ${m === x.model ? 'selected' : ''}>${esc(MODEL_LABEL[m] || m)}</option>`).join('')}</select></div>
         <div><label>Tope por llamada (USD)</label><input name="${a}-cap" type="number" step="0.05" min="0.05" max="10" value="${x.maxUsdPerCall}" /></div></div>
+      ${a === 'corrector' ? `<label>Modelo para correcciones complejas (lógica o contradicciones bloqueantes)</label><select name="corrector-complex"><option value="" ${!x.modelComplex ? 'selected' : ''}>El mismo</option>${d.models.map((m) => `<option value="${esc(m)}" ${m === x.modelComplex ? 'selected' : ''}>${esc(MODEL_LABEL[m] || m)}</option>`).join('')}</select>` : ''}
       <p class="small muted">Hoy $${fmt(d.spend.today[a], 4)} · mes $${fmt(d.spend.month[a], 4)}${a === 'director' ? ' · propone planes de temporada (borradores que una persona aprueba en Series → Planificar temporada).' : ''}</p>`; }).join('')}
     <div class="two" style="margin-top:12px"><div><label>Tu nombre</label><input name="by" autocomplete="name" /></div><div><label>Escribe AUTORIZO GASTO</label><input name="confirm" autocapitalize="characters" autocomplete="off" /></div></div>
     <div class="row" style="margin-top:12px"><button class="btn">Guardar</button></div>
@@ -1130,7 +1202,7 @@ async function viewAgents() {
   $('#f-agents').onsubmit = (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    const config = { shared: { maxUsdPerDay: Number(f.day.value), maxUsdPerMonth: Number(f.month.value) }, review: { minScore: Number(f.min.value), maxCorrectionCycles: Number(f.cycles.value) }, agents: Object.fromEntries(d.paid.map((a) => [a, { ...c.agents[a], enabled: f[a + '-on'].checked, model: f[a + '-model'].value, maxUsdPerCall: Number(f[a + '-cap'].value) }])) };
+    const config = { shared: { maxUsdPerDay: Number(f.day.value), maxUsdPerMonth: Number(f.month.value) }, review: { minScore: Number(f.min.value), maxCorrectionCycles: Number(f.cycles.value), structureMinScore: Number(f.smin.value), maxStructureCycles: Number(f.scycles.value) }, agents: Object.fromEntries(d.paid.map((a) => [a, { ...c.agents[a], enabled: f[a + '-on'].checked, model: f[a + '-model'].value, maxUsdPerCall: Number(f[a + '-cap'].value), ...(a === 'corrector' ? { modelComplex: f['corrector-complex'].value } : {}) }])) };
     act(submitter(e), () => put('/api/agents', { config, by: f.by.value, confirm: f.confirm.value.trim() }), 'Agentes guardados.').then((r) => r && router());
   };
 }

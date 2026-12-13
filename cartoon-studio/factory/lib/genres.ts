@@ -121,7 +121,8 @@ export function retentionCheck(s: ScriptDef, previous: ScriptDef[] = [], genre =
   const reveal = s.scenes.findIndex((x) => /revel/i.test(x.function));
   if (reveal >= 0 && duration > 0) {
     const at = scenes[reveal].start / duration;
-    if (at < p.revealWindow[0] || at > p.revealWindow[1])
+    // Tolerancia de 5 puntos: unos segundos antes o después no son un problema narrativo.
+    if (at < p.revealWindow[0] - 0.05 || at > p.revealWindow[1] + 0.05)
       out.push({ severity: 'minor', code: 'revelacion_fuera_de_ventana', text: `La revelación empieza al ${Math.round(at * 100)} % del episodio; para ${p.label} se espera entre el ${Math.round(p.revealWindow[0] * 100)} y el ${Math.round(p.revealWindow[1] * 100)} %.`, scenes: [s.scenes[reveal].id] });
     if (p.minCluesBeforeReveal > 0 && typeof opts.clues === 'number' && opts.clues < p.minCluesBeforeReveal)
       out.push({ severity: 'major', code: 'pocas_pistas', text: `La revelación llega con ${opts.clues} pista(s) registrada(s); ${p.label} pide al menos ${p.minCluesBeforeReveal} mostradas antes.`, scenes: [s.scenes[reveal].id] });

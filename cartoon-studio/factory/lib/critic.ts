@@ -30,6 +30,7 @@ import { repetitionAgainst, repetitionSummary, seriesIdentity, type RepetitionRe
 import { avReview } from './av-director';
 import { compileScript, checkScriptEditorial, type ScriptDef } from './script';
 import { readJson, validateEpisode } from './validate';
+import { checkOutline, classifyFindings, outlineForReview, scriptFollowsOutline } from './outline';
 
 export const RUBRIC_VERSION = 1;
 export const RUBRIC = [
@@ -46,6 +47,8 @@ export type RubricKey = (typeof RUBRIC)[number]['key'];
 
 export interface CriticFinding {
   severity: 'blocking' | 'major' | 'minor';
+  /** contradiccion | debilidad | misterio_intencional | pista_deliberada | preferencia (solo una contradicción bloquea). */
+  kind?: string;
   type: string;
   scenes: string[];
   evidence: string;
@@ -76,7 +79,14 @@ export interface Critique {
   verdict: 'aprobado' | 'corregir' | 'bloqueado';
   reasons: string[];
   minScore: number;
+  /** Huella del contenido del guion evaluado (para saber qué evaluación corresponde a la versión actual). */
+  contentHash?: string;
+  /** Propuestas del crítico descartadas por introducir reglas nuevas del universo. */
+  discardedFixes?: string[];
 }
+
+/** Huella del contenido de un guion (independiente del formato del archivo). */
+export const contentHash = (s: ScriptDef) => crypto.createHash('sha256').update(JSON.stringify(s)).digest('hex').slice(0, 16);
 
 const relp = (abs: string) => path.relative(ROOT, abs).split(path.sep).join('/');
 export const critiqueDir = (series: string, scriptId: string) => path.join(ROOT, 'data', 'criticas', series, scriptId);
@@ -129,8 +139,16 @@ Reglas:
 - No inventes contenido de episodios que no recibiste.
 - Propón correcciones concretas y aplicables con los recursos que ya usa el guion.
 
+Clasifica cada hallazgo con "kind":
+- contradiccion: algo que no puede ocurrir tal como se cuenta (choque con el canon, con la estructura aprobada o con el propio guion; un personaje que sabe lo que aún no aprendió). Solo esto puede ser "blocking".
+- debilidad: lógica floja, motivación poco creíble, pistas insuficientes ("major" o "minor").
+- misterio_intencional / pista_deliberada: lo que la ESTRUCTURA APROBADA deja abierto a propósito ("Misterios abiertos A PROPÓSITO") o siembra para después. No es un error ni resta puntos; si lo mencionas, "minor".
+- preferencia: gusto personal o alternativa igual de válida. Siempre "minor" y sin restar puntos.
+- No propongas arreglos que añadan reglas sobrenaturales, poderes o explicaciones que la biblia, la memoria o la estructura no sostienen. Si tu propuesta lo necesita, márcala "newRule": true (se descartará): busca otra que corrija la causa.
+- Proporción: unos segundos de diferencia en la duración o en el momento de una revelación no son un problema narrativo; como mucho "minor" de tipo preferencia.
+
 Responde SOLO con un objeto JSON:
-{"scores": {"<criterio>": {"score": n, "evidence": ["..."]}}, "findings": [{"severity": "blocking|major|minor", "type": "contradiccion|logica|continuidad|identidad|revelacion_sin_pistas|repeticion|decision|psicologia|dialogo|veracidad|otro", "scenes": ["s1"], "evidence": "...", "conflictsWith": "...", "fix": "..."}], "corrections": [{"scene": "s1", "problem": "...", "proposal": "..."}], "strengths": ["..."], "summary": "2–4 frases"}`;
+{"scores": {"<criterio>": {"score": n, "evidence": ["..."]}}, "findings": [{"severity": "blocking|major|minor", "kind": "contradiccion|debilidad|misterio_intencional|pista_deliberada|preferencia", "type": "contradiccion|logica|continuidad|identidad|revelacion_sin_pistas|repeticion|decision|psicologia|dialogo|veracidad|otro", "scenes": ["s1"], "evidence": "...", "conflictsWith": "...", "fix": "...", "newRule": false}], "corrections": [{"scene": "s1", "problem": "...", "proposal": "..."}], "strengths": ["..."], "summary": "2–4 frases"}`;
 
 /** Hallazgo anterior todavía abierto, para que el crítico diga si quedó resuelto. */
 export interface OpenIssue { id: string; severity: 'blocking' | 'major' | 'minor'; scenes: string[]; problem: string }
@@ -147,7 +165,13 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number; 
   // Retención según el género y revisión factual (separada de la de ficción): ambas gratis.
   const genre = genreOf(s.series);
   const delta = mem.clues.filter((c) => c.episode === s.id && c.status !== 'discarded');
-  deterministic.push(...retentionCheck(s, previous, genre, { clues: loadDelta(s.series, s.id) ? delta.length : null }), ...factualCheck(s));
+  const outlineClues = s.outline ? s.outline.clues.length : null;
+  deterministic.push(...retentionCheck(s, previous, genre, { clues: outlineClues ?? (loadDelta(s.series, s.id) ? delta.length : null) }), ...factualCheck(s));
+  // Estructura aprobada (si el guion la tiene): su lógica y que el guion la respete, gratis.
+  if (s.outline) {
+    const lastDec = mem.decisions.filter((d) => d.episode !== s.id && previous.some((p) => p.id === d.episode)).slice(-1)[0];
+    deterministic.push(...checkOutline(s.outline, { series: s.series, previousDecisionHasVotes: lastDec ? !!lastDec.outcome && lastDec.outcome.source === 'publico' : null }), ...scriptFollowsOutline(s));
+  }
   const repetition = repetitionAgainst(s, previous, { series, signature: mem.signatureMotifs });
   for (const r of repetition.filter((x) => x.level === 'alta'))
     deterministic.push({ severity: 'major', code: 'repeticion_alta', text: `Repetición alta con ${r.against}: ${repetitionSummary(r)}` });
@@ -181,6 +205,7 @@ export function buildCriticContext(s: ScriptDef, opts: { maxPrevChars?: number; 
     memoryForPrompt(mem, { includeDraft: true }),
     `## EPISODIOS ANTERIORES (${previous.length})\n${blocks.join('\n\n') || '(ninguno: es el primer episodio)'}`,
     `## COMPROBACIONES AUTOMÁTICAS (deterministas; confírmalas o descártalas con evidencia)\n${deterministic.map((d) => `- [${d.severity}] ${d.code}: ${d.text}`).join('\n') || '- ninguna'}\n${repetition.map((r) => '- ' + repetitionSummary(r)).join('\n')}`,
+    s.outline ? `## ESTRUCTURA APROBADA (la lógica que el guion debe contar; sus misterios abiertos y pistas son intencionales)\n${outlineForReview(s.outline)}` : '',
     `## GUION A EVALUAR\n${scriptForReview(s, series)}`,
     '@@SEGUIMIENTO@@',
     open.length
@@ -211,10 +236,11 @@ export function scoreCritique(raw: RawCritique, ctx: Pick<ReviewContext, 'determ
     scores[r.key] = { score: Number.isFinite(n) ? Math.max(0, Math.min(r.max, Math.round(n * 10) / 10)) : 0, max: r.max, evidence: Array.isArray(v?.evidence) ? v!.evidence!.filter((x) => typeof x === 'string').slice(0, 6) : [] };
   }
   const total = Math.round(Object.values(scores).reduce((a, b) => a + b.score, 0) * 10) / 10;
-  const findings: CriticFinding[] = (raw.findings ?? [])
-    .filter((f) => f && typeof f.evidence === 'string')
+  const { kept, discardedFixes } = classifyFindings((raw.findings ?? []).filter((f) => f && typeof f.evidence === 'string') as (Partial<CriticFinding> & { newRule?: boolean })[]);
+  const findings: CriticFinding[] = kept
     .map((f) => ({
-      severity: f.severity === 'blocking' || f.severity === 'major' ? f.severity : 'minor',
+      severity: f.severity,
+      kind: f.kind,
       type: String(f.type ?? 'otro'),
       scenes: Array.isArray(f.scenes) ? f.scenes.map(String).slice(0, 12) : [],
       evidence: String(f.evidence),
@@ -255,6 +281,7 @@ export function scoreCritique(raw: RawCritique, ctx: Pick<ReviewContext, 'determ
     strengths: (raw.strengths ?? []).filter((x) => typeof x === 'string').slice(0, 8),
     summary: typeof raw.summary === 'string' ? raw.summary : '',
     ...(open.length ? { followUp } : {}),
+    ...(discardedFixes.length ? { discardedFixes } : {}),
   };
 }
 
@@ -293,6 +320,29 @@ export function listCritiques(series: string, scriptId: string): Critique[] {
     .sort((a, b) => b.at.localeCompare(a.at));
 }
 export const latestCritique = (series: string, scriptId: string) => listCritiques(series, scriptId)[0] ?? null;
+
+/**
+ * La evaluación que corresponde al CONTENIDO actual del guion (p. ej. tras recuperar una versión),
+ * no la más reciente. Evaluaciones antiguas sin huella: se buscan por la versión archivada con el
+ * mismo contenido y la nota anotada en ella. Sin coincidencia: null («sin evaluar»).
+ */
+export function critiqueForContent(s: ScriptDef, versions: { file: string; at?: string; critique?: { total: number; verdict: string } }[] = []): Critique | null {
+  const all = listCritiques(s.series, s.id);
+  const h = contentHash(s);
+  const exact = all.find((c) => c.contentHash === h);
+  if (exact) return exact;
+  for (const v of [...versions].reverse()) {
+    if (!v.critique) continue;
+    try {
+      if (contentHash(readJson<ScriptDef>(path.resolve(ROOT, v.file))) !== h) continue;
+    } catch {
+      continue;
+    }
+    const m = all.filter((c) => !c.contentHash && Math.abs(c.total - v.critique!.total) < 0.05 && c.verdict === v.critique!.verdict);
+    if (m.length) return m.sort((a, b) => Math.abs(Date.parse(a.at) - Date.parse(v.at ?? a.at)) - Math.abs(Date.parse(b.at) - Date.parse(v.at ?? b.at)))[0];
+  }
+  return null;
+}
 
 /** Para el corrector: observaciones del crítico convertidas en notas de reescritura. */
 export function critiqueNotes(c: Critique): string {
@@ -352,7 +402,7 @@ export async function critiqueScript(scriptFile: string, opts: { production?: st
   }
   if (!raw) throw new Error('El crítico no devolvió una evaluación válida en 2 intentos.');
   const scored = scoreCritique(raw, ctx, cfg.review.minScore);
-  const c: Critique = { rubricVersion: RUBRIC_VERSION, series: s.series, scriptId: s.id, script: scriptFile, hash, model, at: new Date().toISOString(), usd: Math.round(usd * 10000) / 10000, ...scored, deterministic: ctx.deterministic, repetition: ctx.repetition, minScore: cfg.review.minScore };
+  const c: Critique = { rubricVersion: RUBRIC_VERSION, series: s.series, scriptId: s.id, script: scriptFile, contentHash: contentHash(s), hash, model, at: new Date().toISOString(), usd: Math.round(usd * 10000) / 10000, ...scored, deterministic: ctx.deterministic, repetition: ctx.repetition, minScore: cfg.review.minScore };
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(c, null, 2) + '\n');
   log(`Crítico: ${c.total}/100 → ${c.verdict} (${c.findings.length} hallazgo(s), ${c.usd.toFixed(4)} USD).`);

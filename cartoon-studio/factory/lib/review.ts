@@ -36,6 +36,10 @@ import { readJson } from './validate';
 
 export type ReviewOutcome = 'aprobado' | 'intervencion_humana' | 'sin_critico' | 'bloqueado_determinista';
 
+/** Hallazgos que piden una corrección compleja (lógica, contradicciones): justifican el modelo de correcciones complejas. */
+export const isComplex = (issues: TrackedIssue[]) =>
+  issues.some((i) => i.status === 'pendiente' && (i.severity === 'blocking' || /contradic|logica|causa|conocimiento|revelacion|estructura|orden/.test(i.type)));
+
 export interface ReviewCycle {
   cycle: number;
   at: string;
@@ -45,7 +49,7 @@ export interface ReviewCycle {
   /** Comprobaciones gratuitas de esta versión (antes de cualquier gasto). */
   free?: { blocking: number; major: number };
   skipped?: string;
-  correction?: { ok: boolean; usd: number; attempts: number; errors: string[]; attemptErrors?: string[][]; from?: string };
+  correction?: { ok: boolean; usd: number; attempts: number; errors: string[]; attemptErrors?: string[][]; from?: string; rootCauses?: { cause: string; issues?: string[]; level?: string; fix?: string }[]; model?: 'normal' | 'complejo' };
   /** Se volvió a una versión mejor evaluada. */
   restored?: { version: string; total: number; reason: string };
 }
@@ -226,6 +230,7 @@ export function correctionBrief(issues: TrackedIssue[], k: Critique | null): str
   const weak = k ? RUBRIC.map((r) => ({ r, x: k.scores[r.key] })).filter(({ r, x }) => x && x.score < r.max * 0.8) : [];
   return [
     k ? `Evaluación del crítico: ${k.total}/100 (mínimo ${k.minScore}) → ${k.verdict}. ${k.summary}` : 'Sin evaluación del crítico: corrige los bloqueantes de las comprobaciones automáticas.',
+    'MÉTODO: varios hallazgos suelen tener la misma causa (un acontecimiento mal ordenado, una pista que falta, un personaje que sabe demasiado pronto, una motivación débil). Agrúpalos en "rootCauses" y corrige la causa una vez; cambiar frases sueltas no basta. Ignora las preferencias de estilo si chocan con la estructura aprobada.',
     'HALLAZGOS ABIERTOS (resuelve todos los bloqueantes y graves; responde en "fixes" por id):',
     ...open.map((i) => `- ${i.id} [${i.severity} · ${i.source}] ${i.scenes.join(',') || 'general'}: ${i.problem}${i.proposedFix ? ` → propuesta: ${i.proposedFix}` : ''}${i.reopened ? ` (REAPARECIÓ ${i.reopened} vez/veces: la corrección anterior no bastó)` : ''}`),
     ...(weak.length ? ['CRITERIOS DÉBILES (sube estos puntos sin romper el resto):', ...weak.map(({ r, x }) => `- ${r.label}: ${x.score}/${r.max}. ${x.evidence.slice(0, 2).join(' ')}`)] : []),
@@ -338,8 +343,10 @@ export async function reviewAndCorrect(scriptFile: string, opts: { production?: 
     const cur = readJson<ScriptDef>(path.resolve(ROOT, scriptFile));
     const { writeEpisode } = await import('./writer');
     try {
-      const w = await writeEpisode({ series: cur.series, idea: cur.logline, revise: scriptFile, notes: correctionBrief(issues, kForBrief), number: cur.number, durationTarget: cur.targetDuration, production: opts.production, agent: 'corrector', guard: { baselineCodes, resolvedCodes, maxRepetition } }, log);
-      c.correction = { ok: w.ok, usd: Math.round(w.usd * 10000) / 10000, attempts: w.attempts, errors: w.errors.slice(0, 10), attemptErrors: w.attemptErrors, from };
+      const complex = isComplex(issues) && !!cfg.agents.corrector.modelComplex;
+      if (complex) log(`Corrector: corrección compleja (lógica o contradicciones) con ${cfg.agents.corrector.modelComplex}.`);
+      const w = await writeEpisode({ series: cur.series, idea: cur.logline, revise: scriptFile, notes: correctionBrief(issues, kForBrief), number: cur.number, durationTarget: cur.targetDuration, production: opts.production, agent: 'corrector', complex, guard: { baselineCodes, resolvedCodes, maxRepetition } }, log);
+      c.correction = { ok: w.ok, usd: Math.round(w.usd * 10000) / 10000, attempts: w.attempts, errors: w.errors.slice(0, 10), attemptErrors: w.attemptErrors, from, ...(w.rootCauses?.length ? { rootCauses: w.rootCauses.map((x) => ({ cause: String(x.cause ?? ''), issues: Array.isArray(x.issues) ? x.issues.map(String) : [], level: x.level ? String(x.level) : undefined, fix: x.fix ? String(x.fix) : undefined })) } : {}), model: complex ? 'complejo' : 'normal' };
       for (const f of w.fixes ?? []) {
         const i = issues.find((x) => x.id === f.id);
         if (!i) continue;
