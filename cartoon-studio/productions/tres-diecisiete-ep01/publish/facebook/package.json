@@ -1,0 +1,26 @@
+{
+  "platform": "facebook",
+  "production": "tres-diecisiete-ep01",
+  "episode": "tres-diecisiete-ep01",
+  "channel": "el-publico-decide",
+  "video": "productions/tres-diecisiete-ep01/work/master.mp4",
+  "durationSeconds": 64.45,
+  "cover": "productions/tres-diecisiete-ep01/publish/cover.jpg",
+  "schedule": {
+    "suggested": "19:00–21:00 (hora local del público)",
+    "timezone": "America/El_Salvador",
+    "basis": "hipotesis_sin_datos",
+    "note": "Hipótesis sin datos propios para facebook: franja nocturna, cuando el público objetivo suele tener tiempo libre. Sustitúyela por el horario que muestren las estadísticas del canal."
+  },
+  "draft": false,
+  "aiDisclosure": "Animación 2D con voces sintéticas (ElevenLabs).",
+  "title": "3:17 — La mirilla",
+  "description": "A las 3:17 de la madrugada alguien tocó la puerta de Lucía. Era su propia voz. Por la mirilla vio su propia cara… y en la refrigeradora, una nota con su letra.\n\nUna de las dos es Lucía. ¿Qué harías tú?\nA. Abrir la puerta\nB. Entrar al cuarto\n\nEl capítulo 2 sigue la opción más votada.",
+  "hashtags": [
+    "#terrorpsicologico",
+    "#historiasdeterror",
+    "#misterio"
+  ],
+  "firstComment": "📌 Votación abierta 48 h: comenta A (abrir la puerta) o B (entrar al cuarto). Contamos un voto por persona y publicamos el resultado.",
+  "engagementStrategy": "Responder las primeras teorías sobre cuál es la verdadera Lucía (sin revelar nada), fijar el conteo parcial a las 24 h y anunciar el resultado con el capítulo 2."
+}

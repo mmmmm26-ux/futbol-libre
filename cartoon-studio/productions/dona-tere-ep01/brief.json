@@ -1,0 +1,17 @@
+{
+  "id": "dona-tere-ep01",
+  "channel": "dona-tere",
+  "series": "dona-tere",
+  "topic": "cartoon salvadoreño",
+  "durationTarget": 68,
+  "platforms": [
+    "tiktok",
+    "facebook",
+    "instagram",
+    "youtube"
+  ],
+  "maxCredits": 0,
+  "episode": "series/dona-tere/episodes/ep01-dos-de-queso.json",
+  "coverText": "Dos de queso",
+  "createdBy": "fábrica (episodio ya producido)"
+}

@@ -1,0 +1,40 @@
+{
+  "platform": "youtube",
+  "production": "tres-diecisiete-ep01",
+  "episode": "tres-diecisiete-ep01",
+  "channel": "el-publico-decide",
+  "video": "productions/tres-diecisiete-ep01/work/master.mp4",
+  "durationSeconds": 64.45,
+  "cover": "productions/tres-diecisiete-ep01/publish/cover.jpg",
+  "schedule": {
+    "suggested": "19:00–21:00 (hora local del público)",
+    "timezone": "America/El_Salvador",
+    "basis": "hipotesis_sin_datos",
+    "note": "Hipótesis sin datos propios para youtube: franja nocturna, cuando el público objetivo suele tener tiempo libre. Sustitúyela por el horario que muestren las estadísticas del canal."
+  },
+  "draft": false,
+  "aiDisclosure": "Animación 2D con voces sintéticas (ElevenLabs).",
+  "captionsFile": "productions/tres-diecisiete-ep01/publish/subtitulos.srt",
+  "title": "Se vio a sí misma por la mirilla a las 3:17 | 3:17 Cap. 1",
+  "description": "A las 3:17 de la madrugada alguien tocó la puerta de Lucía. Tenía su voz, su cara y su sonrisa… pero no parpadeaba.\n\n¿Qué harías tú? Escribe A (abrir la puerta) o B (entrar al cuarto): el capítulo 2 sigue la opción más votada.\n\nAnimación 2D original. Voces sintéticas (ElevenLabs).\n\n#terrorpsicologico #historiasdeterror #misterio",
+  "hashtags": [
+    "#terrorpsicologico",
+    "#historiasdeterror",
+    "#misterio"
+  ],
+  "tags": [
+    "terror psicológico",
+    "historia de terror animada",
+    "doppelgänger",
+    "3:17",
+    "misterio",
+    "historia interactiva",
+    "animación 2D"
+  ],
+  "pinnedComment": "Votación del capítulo 2: responde A (abrir la puerta) o B (entrar al cuarto). Cerramos en 48 h y contamos un voto por cuenta.",
+  "playlist": "3:17 — Terror a la hora muerta",
+  "coverFrameSeconds": 27.5,
+  "madeForKids": false,
+  "containsSyntheticMedia": false,
+  "note": "containsSyntheticMedia=false: animación claramente irreal (docs/research §IA); revísalo si el episodio incluye algo realista."
+}

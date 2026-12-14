@@ -1,0 +1,35 @@
+node_modules/
+out/stills/
+out/*.raw.mp4
+public/generated/**/*.raw.mp3
+out/
+
+# Política de almacenamiento (ver docs/auditoria.md): los medios pesados nuevos NO van a Git.
+# Lo ya versionado se conserva; lo nuevo queda en disco local / almacenamiento de objetos.
+data/*.db
+data/*.db-*
+data/backups/
+data/secrets/
+productions/*/work/
+public/generated/*__preview/
+.env
+.env.*
+productions/*/.lock
+data/reports/
+# Audio generado y entregas nuevas: quedan en disco local (los ya versionados se conservan).
+public/generated/**/*.wav
+public/generated/**/*.mp3
+entregas/*.mp4
+# Excepciones guardadas con Git LFS (ver .gitattributes)
+!public/generated/tres-diecisiete-ep01/**/*.wav
+!entregas/tres-diecisiete-ep01-la-mirilla.mp4
+
+# Claves locales para el cron del lote diario
+deploy/env.sh
+
+# Estado local de la fábrica (pausa) y registros del servicio
+data/control.json
+data/series-archivadas.json
+data/logs/
+data/daily.log
+data/criticas/

@@ -1,0 +1,1502 @@
+{
+  "id": "tres-diecisiete-ep01",
+  "series": "tres-diecisiete",
+  "number": 1,
+  "title": "La mirilla",
+  "targetDuration": {
+    "min": 55,
+    "max": 65
+  },
+  "lines": {
+    "n1": {
+      "speaker": "narrador",
+      "text": "A las tres y diecisiete, alguien tocó la puerta de Lucía.",
+      "ttsText": "[whispers] A las tres y diecisiete... alguien tocó la puerta de Lucía.",
+      "emphasis": [
+        "diecisiete",
+        "tocó",
+        "Lucía"
+      ]
+    },
+    "n2": {
+      "speaker": "narrador",
+      "text": "Vivía sola, en un cuarto piso. Nadie subía a esa hora.",
+      "ttsText": "Vivía sola... en un cuarto piso. Nadie subía a esa hora.",
+      "emphasis": [
+        "sola",
+        "Nadie"
+      ]
+    },
+    "l1": {
+      "speaker": "lucia",
+      "text": "¿Quién es?",
+      "ttsText": "[whispers, scared] ¿Quién es?"
+    },
+    "o1": {
+      "speaker": "otra",
+      "text": "Soy yo, Lucía. Ábreme.",
+      "ttsText": "[softly, sweetly] Soy yo, Lucía... Ábreme."
+    },
+    "n3": {
+      "speaker": "narrador",
+      "text": "Era su propia voz.",
+      "ttsText": "[whispers] Era su propia voz.",
+      "emphasis": [
+        "propia",
+        "voz"
+      ]
+    },
+    "n4": {
+      "speaker": "narrador",
+      "text": "Por la mirilla, el pasillo parecía vacío.",
+      "ttsText": "Por la mirilla... el pasillo parecía vacío.",
+      "emphasis": [
+        "mirilla",
+        "vacío"
+      ]
+    },
+    "n5": {
+      "speaker": "narrador",
+      "text": "Hasta que la luz parpadeó.",
+      "ttsText": "[whispers] Hasta que la luz... parpadeó.",
+      "emphasis": [
+        "parpadeó"
+      ]
+    },
+    "o2": {
+      "speaker": "otra",
+      "text": "¿Por qué no me abres?",
+      "ttsText": "[whispers, smiling] ¿Por qué no me abres?"
+    },
+    "n6": {
+      "speaker": "narrador",
+      "text": "Tenía su cara. Su pijama. Su sonrisa… pero no parpadeaba.",
+      "ttsText": "Tenía su cara. Su pijama. Su sonrisa... [whispers] pero no parpadeaba.",
+      "emphasis": [
+        "cara",
+        "sonrisa",
+        "parpadeaba"
+      ]
+    },
+    "n7": {
+      "speaker": "narrador",
+      "text": "Entonces vio la nota en la refrigeradora. Era su letra.",
+      "ttsText": "Entonces vio la nota en la refrigeradora... Era su letra.",
+      "emphasis": [
+        "nota",
+        "letra"
+      ]
+    },
+    "l2": {
+      "speaker": "lucia",
+      "text": "Yo no escribí esto…",
+      "ttsText": "[whispers, trembling] Yo no escribí esto..."
+    },
+    "o3": {
+      "speaker": "otra",
+      "text": "No le abras.",
+      "ttsText": "[whispers] No le abras.",
+      "fx": "whisper_close"
+    },
+    "o4": {
+      "speaker": "otra",
+      "text": "¡Lucía, ábreme! ¡Está contigo!",
+      "ttsText": "[desperate, shouting] ¡Lucía, ábreme! ¡Está contigo!",
+      "emphasis": [
+        "contigo"
+      ]
+    },
+    "n8": {
+      "speaker": "narrador",
+      "text": "Una de las dos es Lucía.",
+      "ttsText": "Una de las dos... es Lucía.",
+      "emphasis": [
+        "dos"
+      ]
+    },
+    "n9": {
+      "speaker": "narrador",
+      "text": "La otra lleva días viviendo en su casa.",
+      "ttsText": "[whispers] La otra... lleva días viviendo en su casa.",
+      "emphasis": [
+        "días",
+        "casa"
+      ]
+    },
+    "cta": {
+      "speaker": "narrador",
+      "text": "¿Qué harías tú? Escribe A o B. Lo que elijas decide el próximo capítulo.",
+      "ttsText": "¿Qué harías tú? Escribe A o B. Lo que elijas... decide el próximo capítulo.",
+      "emphasis": [
+        "A",
+        "B"
+      ]
+    }
+  },
+  "sfx": {
+    "lluvia": {
+      "prompt": "Steady night rain against an apartment window, muffled city far away, indoor",
+      "duration": 8
+    },
+    "refri": {
+      "prompt": "Quiet refrigerator electrical hum in a dark silent apartment at night",
+      "duration": 6
+    },
+    "toques": {
+      "prompt": "Three slow firm knocks on a wooden apartment door, indoors, close",
+      "duration": 2.5
+    },
+    "golpes": {
+      "prompt": "Frantic loud pounding with fists on a wooden apartment door, panicked",
+      "duration": 3
+    },
+    "pantuflas": {
+      "prompt": "Soft slow footsteps of slippers on a wooden floor",
+      "duration": 2
+    },
+    "fluorescente": {
+      "prompt": "Flickering fluorescent tube light buzzing and clicking in an empty building hallway",
+      "duration": 4
+    },
+    "puerta_cuarto": {
+      "prompt": "Slow long creak of a wooden bedroom door opening by itself in silence",
+      "duration": 3
+    },
+    "jadeo": {
+      "prompt": "Young woman gasping sharply in fear, close to the microphone",
+      "duration": 1
+    },
+    "latido": {
+      "prompt": "Slow heavy heartbeat thumping, horror tension",
+      "duration": 8
+    },
+    "impacto": {
+      "prompt": "Horror jump scare stinger: deep impact boom with screeching dissonant strings",
+      "duration": 2.5
+    },
+    "golpe": {
+      "prompt": "Dark cinematic boom hit with long reverb tail",
+      "duration": 2.5
+    },
+    "whoosh": {
+      "prompt": "Dark fast cinematic whoosh transition",
+      "duration": 1
+    }
+  },
+  "music": [
+    {
+      "id": "m1_insomnio",
+      "prompt": "Minimal psychological horror underscore: a lonely detuned piano note repeating, soft sub bass pulse, faint rain-like texture, cold and intimate, slowly building unease, instrumental",
+      "from": "s1.start",
+      "to": "s4.end",
+      "volume": 0.32,
+      "fadeIn": 1.5,
+      "fadeOut": 0.4
+    },
+    {
+      "id": "m2_doble",
+      "prompt": "Psychological horror climax: rising dissonant strings, pounding low heartbeat percussion, unsettling reversed whispers texture, then a suspended cliffhanger drone with a ticking clock, instrumental",
+      "from": "s6.start",
+      "to": "s8.end",
+      "volume": 0.34,
+      "fadeIn": 0.3,
+      "fadeOut": 1.2
+    }
+  ],
+  "sets": [
+    {
+      "id": "casa",
+      "type": "apartment_night",
+      "state": [
+        {
+          "at": 0,
+          "lights": 0,
+          "lamp": 0.55,
+          "clock": "3:17",
+          "doorGap": 1,
+          "feet": 0,
+          "chain": 1,
+          "bedroom": 0.08,
+          "eyes": 0,
+          "note": 1,
+          "rain": 1
+        },
+        {
+          "at": "n1[alguien].start",
+          "blend": 0.4,
+          "feet": 1
+        },
+        {
+          "at": "n1[tocó].start",
+          "knock": true
+        },
+        {
+          "at": "n1[tocó].start+0.45",
+          "knock": true
+        },
+        {
+          "at": "n1[tocó].start+0.9",
+          "knock": true
+        },
+        {
+          "at": "s7.start+0.2",
+          "blend": 2.2,
+          "bedroom": 0.55
+        },
+        {
+          "at": "o3.start-0.3",
+          "blend": 0.4,
+          "eyes": 1
+        },
+        {
+          "at": "o4.start",
+          "knock": true
+        },
+        {
+          "at": "o4.start+0.3",
+          "knock": true
+        },
+        {
+          "at": "o4.start+0.6",
+          "knock": true
+        },
+        {
+          "at": "o4.start+0.9",
+          "knock": true
+        }
+      ],
+      "actors": [
+        {
+          "id": "lucia",
+          "character": "lucia",
+          "x": 1080,
+          "y": 1900,
+          "scale": 0.8,
+          "facing": -1,
+          "z": 30,
+          "track": [
+            {
+              "at": 0,
+              "action": "idle",
+              "expression": "neutral"
+            },
+            {
+              "at": "s1.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 1080,
+                "y": 1900
+              },
+              "duration": 0.01,
+              "action": "hugSelf",
+              "expression": "tired",
+              "facing": -1
+            },
+            {
+              "at": "n1[Lucía].start",
+              "action": "startle",
+              "expression": "scared",
+              "look": [
+                560,
+                1580
+              ]
+            },
+            {
+              "at": "s2.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 1080,
+                "y": 1900
+              },
+              "duration": 0.01,
+              "action": "walk",
+              "params": {
+                "speed": 0.6
+              },
+              "expression": "worried",
+              "facing": -1,
+              "look": [
+                560,
+                1580
+              ]
+            },
+            {
+              "at": "s2.start+0.1",
+              "moveTo": {
+                "x": 560,
+                "y": 1880
+              },
+              "duration": 2.6,
+              "ease": "inOut"
+            },
+            {
+              "at": "s2.start+2.75",
+              "action": "idle",
+              "expression": "scared"
+            },
+            {
+              "at": "s3.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 560,
+                "y": 1880
+              },
+              "duration": 0.01,
+              "action": "frozen",
+              "expression": "frozen",
+              "facing": -1,
+              "look": [
+                560,
+                1580
+              ]
+            },
+            {
+              "at": "s4.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 470,
+                "y": 1830
+              },
+              "duration": 0.01,
+              "action": "peephole",
+              "expression": "suspicious",
+              "facing": -1
+            },
+            {
+              "at": "s5.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 560,
+                "y": 1880
+              },
+              "duration": 0.01,
+              "action": "handOverMouth",
+              "expression": "terrified",
+              "facing": -1
+            },
+            {
+              "at": "n6[sonrisa].start",
+              "action": "backstep",
+              "params": {
+                "speed": 0.5
+              },
+              "moveTo": {
+                "x": 1100,
+                "y": 2050
+              },
+              "duration": 2.4,
+              "ease": "inOut"
+            },
+            {
+              "at": "s6.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 1100,
+                "y": 2050
+              },
+              "duration": 0.01,
+              "action": "walk",
+              "params": {
+                "speed": 0.6
+              },
+              "expression": "worried",
+              "facing": 1,
+              "look": [
+                2080,
+                1620
+              ]
+            },
+            {
+              "at": "s6.start+0.1",
+              "moveTo": {
+                "x": 2080,
+                "y": 1920
+              },
+              "duration": 2.2,
+              "ease": "inOut"
+            },
+            {
+              "at": "s6.start+2.35",
+              "action": "leanIn",
+              "expression": "scared",
+              "look": [
+                2080,
+                1620
+              ]
+            },
+            {
+              "at": "s7.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 2080,
+                "y": 1920
+              },
+              "duration": 0.01,
+              "action": "frozen",
+              "expression": "frozen",
+              "facing": -1,
+              "look": [
+                1500,
+                1630
+              ]
+            },
+            {
+              "at": "o4.start",
+              "action": "flinch",
+              "expression": "terrified",
+              "look": [
+                560,
+                1580
+              ]
+            },
+            {
+              "at": "s8.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 1100,
+                "y": 2050
+              },
+              "duration": 0.01,
+              "action": "hugSelf",
+              "expression": "terrified",
+              "facing": 1,
+              "look": [
+                560,
+                1580
+              ]
+            },
+            {
+              "at": "n9.start",
+              "look": [
+                1500,
+                1630
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirilla",
+      "type": "peephole_view",
+      "state": [
+        {
+          "at": 0,
+          "light": 1,
+          "flicker": 0,
+          "blackout": 0,
+          "breath": 0
+        },
+        {
+          "at": "n5.start",
+          "flicker": 1
+        },
+        {
+          "at": "n5[parpadeó].start+0.2",
+          "blackout": 1
+        },
+        {
+          "at": "n5.end+0.12",
+          "blackout": 0,
+          "flicker": 0.25,
+          "breath": 1
+        }
+      ],
+      "actors": [
+        {
+          "id": "otra",
+          "character": "lucia_otra",
+          "x": 540,
+          "y": 1330,
+          "scale": 1,
+          "facing": 1,
+          "z": 40,
+          "track": [
+            {
+              "at": 0,
+              "action": "idle",
+              "expression": "neutral"
+            },
+            {
+              "at": "s4.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": -3000,
+                "y": 1330
+              },
+              "duration": 0.01,
+              "action": "idle",
+              "expression": "neutral"
+            },
+            {
+              "at": "n5[parpadeó].start+0.3",
+              "look": "camera",
+              "moveTo": {
+                "x": 560,
+                "y": 3640
+              },
+              "duration": 0.02,
+              "ease": "inOut"
+            },
+            {
+              "at": "s5.start",
+              "blend": 0.01,
+              "moveTo": {
+                "x": 560,
+                "y": 3640
+              },
+              "duration": 0.01,
+              "action": "idle",
+              "expression": "neutral",
+              "look": "camera"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "title": "gancho — inquietud súbita",
+      "lines": [
+        {
+          "line": "n1",
+          "at": 0.5
+        }
+      ],
+      "shots": [
+        {
+          "id": "s1_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1485,
+              "y": 1440,
+              "zoom": 6
+            },
+            {
+              "at": "shot.end",
+              "x": 1485,
+              "y": 1440,
+              "zoom": 6.96,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s1_p2",
+          "at": "n1[alguien].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 410,
+              "y": 1650,
+              "zoom": 4.2
+            },
+            {
+              "at": "shot.end",
+              "x": 410,
+              "y": 1650,
+              "zoom": 4.87,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s1_p3",
+          "at": "n1[tocó].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 410,
+              "y": 1180,
+              "zoom": 1.35
+            },
+            {
+              "at": "shot.end",
+              "x": 410,
+              "y": 1180,
+              "zoom": 1.96,
+              "ease": "in"
+            }
+          ],
+          "shake": [
+            {
+              "at": 0,
+              "intensity": 0.6,
+              "duration": 0.6
+            }
+          ]
+        },
+        {
+          "id": "s1_p4",
+          "at": "n1[Lucía].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1053,
+              "y": 1206,
+              "zoom": 2.42
+            },
+            {
+              "at": "shot.end",
+              "x": 1053,
+              "y": 1206,
+              "zoom": 2.81,
+              "ease": "linear"
+            }
+          ],
+          "transitionIn": {
+            "type": "whip",
+            "duration": 0.25
+          }
+        }
+      ],
+      "end": "n1.end+0.4",
+      "sfx": [
+        {
+          "sound": "lluvia",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.35,
+          "fadeIn": 0.5
+        },
+        {
+          "sound": "toques",
+          "at": "n1[tocó].start",
+          "volume": 0.9
+        },
+        {
+          "sound": "jadeo",
+          "at": "n1[Lucía].start+0.1",
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "contexto — soledad, alerta",
+      "lines": [
+        {
+          "line": "n2",
+          "at": 0.2
+        },
+        {
+          "line": "l1",
+          "at": "n2.end+0.3"
+        }
+      ],
+      "shots": [
+        {
+          "id": "s2_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1100,
+              "y": 1350,
+              "zoom": 0.78
+            },
+            {
+              "at": "shot.end",
+              "x": 1142,
+              "y": 1350,
+              "zoom": 0.82,
+              "ease": "linear"
+            }
+          ],
+          "transitionIn": {
+            "type": "fade",
+            "duration": 0.3
+          }
+        },
+        {
+          "id": "s2_p2",
+          "at": "n2[Nadie].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 410,
+              "y": 1180,
+              "zoom": 1.35
+            },
+            {
+              "at": "shot.end",
+              "x": 410,
+              "y": 1180,
+              "zoom": 1.57,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s2_p3",
+          "at": "l1.start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 545,
+              "y": 1092,
+              "zoom": 4.26
+            },
+            {
+              "at": "shot.end",
+              "x": 545,
+              "y": 1092,
+              "zoom": 4.35,
+              "ease": "linear"
+            }
+          ]
+        }
+      ],
+      "end": "l1.end+0.4",
+      "sfx": [
+        {
+          "sound": "lluvia",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.3
+        },
+        {
+          "sound": "pantuflas",
+          "at": 0.2,
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "conflicto — escalofrío",
+      "lines": [
+        {
+          "line": "o1",
+          "at": 0.6
+        },
+        {
+          "line": "n3",
+          "at": "o1.end+0.35"
+        }
+      ],
+      "shots": [
+        {
+          "id": "s3_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 410,
+              "y": 1650,
+              "zoom": 4.2
+            },
+            {
+              "at": "shot.end",
+              "x": 410,
+              "y": 1650,
+              "zoom": 4.87,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s3_p2",
+          "at": "o1[Ábreme].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 534,
+              "y": 1194,
+              "zoom": 2.45,
+              "rot": -3
+            },
+            {
+              "at": "shot.end",
+              "x": 534,
+              "y": 1194,
+              "zoom": 2.84,
+              "ease": "linear",
+              "rot": -3.5999999999999996
+            }
+          ]
+        },
+        {
+          "id": "s3_p3",
+          "at": "n3.start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 551,
+              "y": 1050,
+              "zoom": 7.53
+            },
+            {
+              "at": "shot.end",
+              "x": 551,
+              "y": 1050,
+              "zoom": 10.92,
+              "ease": "in"
+            }
+          ],
+          "grade": "cold"
+        }
+      ],
+      "end": "n3.end+0.4",
+      "sfx": [
+        {
+          "sound": "refri",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.3
+        },
+        {
+          "sound": "latido",
+          "at": "n3.start",
+          "volume": 0.5,
+          "fadeIn": 0.3
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "desarrollo — terror contenido",
+      "lines": [
+        {
+          "line": "n4",
+          "at": 0.9
+        },
+        {
+          "line": "n5",
+          "at": "n4.end+0.2"
+        },
+        {
+          "line": "o2",
+          "at": "n5.end+0.5"
+        }
+      ],
+      "shots": [
+        {
+          "id": "s4_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 410,
+              "y": 1030,
+              "zoom": 5.5
+            },
+            {
+              "at": "shot.end",
+              "x": 410,
+              "y": 1030,
+              "zoom": 7.98,
+              "ease": "in"
+            }
+          ],
+          "transitionIn": {
+            "type": "iris",
+            "duration": 0.25
+          }
+        },
+        {
+          "id": "s4_p2",
+          "at": "n4[pasillo].start-0.1",
+          "set": "mirilla",
+          "camera": [
+            {
+              "at": 0,
+              "x": 540,
+              "y": 960,
+              "zoom": 1
+            },
+            {
+              "at": "shot.end",
+              "x": 572,
+              "y": 960,
+              "zoom": 1.05,
+              "ease": "linear"
+            }
+          ],
+          "transitionIn": {
+            "type": "fade",
+            "duration": 0.3
+          }
+        },
+        {
+          "id": "s4_p3",
+          "at": "n5.end+0.1",
+          "set": "mirilla",
+          "camera": [
+            {
+              "at": 0,
+              "x": 540,
+              "y": 960,
+              "zoom": 1
+            },
+            {
+              "at": "shot.end",
+              "x": 540,
+              "y": 960,
+              "zoom": 1.45,
+              "ease": "in"
+            }
+          ],
+          "shake": [
+            {
+              "at": 0,
+              "intensity": 0.5,
+              "duration": 0.6
+            }
+          ]
+        }
+      ],
+      "end": "o2.end+0.4",
+      "sfx": [
+        {
+          "sound": "fluorescente",
+          "at": 0.3,
+          "until": "n5.end",
+          "loop": true,
+          "volume": 0.5
+        },
+        {
+          "sound": "impacto",
+          "at": "n5.end+0.1",
+          "volume": 0.95
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "escalada — horror de reconocerse",
+      "lines": [
+        {
+          "line": "n6",
+          "at": 0.2
+        }
+      ],
+      "shots": [
+        {
+          "id": "s5_p1",
+          "at": 0,
+          "set": "mirilla",
+          "camera": [
+            {
+              "at": 0,
+              "x": 540,
+              "y": 900,
+              "zoom": 1.5
+            },
+            {
+              "at": "shot.end",
+              "x": 540,
+              "y": 900,
+              "zoom": 1.74,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s5_p2",
+          "at": "n6[pijama].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 545,
+              "y": 1092,
+              "zoom": 4.26,
+              "rot": 4
+            },
+            {
+              "at": "shot.end",
+              "x": 545,
+              "y": 1092,
+              "zoom": 6.18,
+              "ease": "in",
+              "rot": 4.8
+            }
+          ]
+        },
+        {
+          "id": "s5_p3",
+          "at": "n6[sonrisa].start-0.1",
+          "set": "mirilla",
+          "camera": [
+            {
+              "at": 0,
+              "x": 540,
+              "y": 900,
+              "zoom": 1.5
+            },
+            {
+              "at": "shot.end",
+              "x": 540,
+              "y": 900,
+              "zoom": 1.74,
+              "ease": "linear"
+            }
+          ],
+          "grade": "eerie"
+        },
+        {
+          "id": "s5_p4",
+          "at": "n6[pero].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1100,
+              "y": 1350,
+              "zoom": 0.78
+            },
+            {
+              "at": "shot.end",
+              "x": 1100,
+              "y": 1350,
+              "zoom": 0.67,
+              "ease": "linear"
+            }
+          ]
+        }
+      ],
+      "end": "n6.end+0.4",
+      "sfx": [
+        {
+          "sound": "latido",
+          "at": 0,
+          "volume": 0.55
+        },
+        {
+          "sound": "whoosh",
+          "at": "n6[pijama].start-0.1",
+          "volume": 0.5
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "title": "desarrollo (misterio) — extrañeza, duda de sí misma",
+      "lines": [
+        {
+          "line": "n7",
+          "at": 0.3
+        },
+        {
+          "line": "l2",
+          "at": "n7.end+0.5"
+        }
+      ],
+      "shots": [
+        {
+          "id": "s6_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1950,
+              "y": 1250,
+              "zoom": 1.35
+            },
+            {
+              "at": "shot.end",
+              "x": 1974,
+              "y": 1250,
+              "zoom": 1.42,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s6_p2",
+          "at": "n7[nota].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 2060,
+              "y": 870,
+              "zoom": 6
+            },
+            {
+              "at": "shot.end",
+              "x": 2060,
+              "y": 870,
+              "zoom": 6.96,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s6_p3",
+          "at": "l2.start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 2096,
+              "y": 1112,
+              "zoom": 4.16
+            },
+            {
+              "at": "shot.end",
+              "x": 2096,
+              "y": 1112,
+              "zoom": 4.83,
+              "ease": "linear"
+            }
+          ]
+        }
+      ],
+      "end": "l2.end+0.4",
+      "sfx": [
+        {
+          "sound": "refri",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.35
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "title": "clímax — pánico entre dos voces",
+      "lines": [
+        {
+          "line": "o3",
+          "at": 2.4
+        },
+        {
+          "line": "o4",
+          "at": "o3.end+0.35"
+        }
+      ],
+      "shots": [
+        {
+          "id": "s7_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1720,
+              "y": 1150,
+              "zoom": 1.6
+            },
+            {
+              "at": "shot.end",
+              "x": 1720,
+              "y": 1150,
+              "zoom": 1.86,
+              "ease": "linear"
+            }
+          ],
+          "transitionIn": {
+            "type": "fade",
+            "duration": 0.3
+          }
+        },
+        {
+          "id": "s7_p2",
+          "at": "o3.start-0.3",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1837,
+              "y": 1120,
+              "zoom": 4.6
+            },
+            {
+              "at": "shot.end",
+              "x": 1837,
+              "y": 1120,
+              "zoom": 5.34,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "s7_p3",
+          "at": "o4.start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 410,
+              "y": 1180,
+              "zoom": 1.35
+            },
+            {
+              "at": "shot.end",
+              "x": 410,
+              "y": 1180,
+              "zoom": 1.96,
+              "ease": "in"
+            }
+          ],
+          "shake": [
+            {
+              "at": 0,
+              "intensity": 0.8,
+              "duration": 0.6
+            }
+          ]
+        },
+        {
+          "id": "s7_p4",
+          "at": "o4[Está].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 2064,
+              "y": 1112,
+              "zoom": 4.16,
+              "rot": -5
+            },
+            {
+              "at": "shot.end",
+              "x": 2064,
+              "y": 1112,
+              "zoom": 4.24,
+              "ease": "linear",
+              "rot": -6
+            }
+          ]
+        }
+      ],
+      "end": "o4.end+0.4",
+      "sfx": [
+        {
+          "sound": "puerta_cuarto",
+          "at": 0.3,
+          "volume": 0.8
+        },
+        {
+          "sound": "golpes",
+          "at": "o4.start",
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "title": "revelación — vértigo",
+      "lines": [
+        {
+          "line": "n8",
+          "at": 0.3
+        },
+        {
+          "line": "n9",
+          "at": "n8.end+0.35"
+        }
+      ],
+      "shots": [
+        {
+          "id": "s8_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1100,
+              "y": 1350,
+              "zoom": 0.78
+            },
+            {
+              "at": "shot.end",
+              "x": 1100,
+              "y": 1350,
+              "zoom": 0.9,
+              "ease": "linear"
+            }
+          ],
+          "transitionIn": {
+            "type": "flash",
+            "duration": 0.25
+          }
+        },
+        {
+          "id": "s8_p2",
+          "at": "n9.start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1837,
+              "y": 1120,
+              "zoom": 4.6
+            },
+            {
+              "at": "shot.end",
+              "x": 1837,
+              "y": 1120,
+              "zoom": 6.67,
+              "ease": "in"
+            }
+          ]
+        },
+        {
+          "id": "s8_p3",
+          "at": "n9[casa].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1117,
+              "y": 1180,
+              "zoom": 3.86
+            },
+            {
+              "at": "shot.end",
+              "x": 1117,
+              "y": 1180,
+              "zoom": 3.94,
+              "ease": "linear"
+            }
+          ],
+          "grade": "freeze",
+          "freezeAt": "n9.end"
+        }
+      ],
+      "end": "n9.end+0.6",
+      "sfx": [
+        {
+          "sound": "golpe",
+          "at": "n9[casa].start",
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "title": "decisión (CTA contextual) — participación",
+      "lines": [
+        {
+          "line": "cta",
+          "at": 0.6
+        }
+      ],
+      "shots": [
+        {
+          "id": "s9_p1",
+          "at": 0,
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1100,
+              "y": 1350,
+              "zoom": 0.78
+            },
+            {
+              "at": "shot.end",
+              "x": 1100,
+              "y": 1350,
+              "zoom": 0.9,
+              "ease": "linear"
+            }
+          ],
+          "transitionIn": {
+            "type": "fade",
+            "duration": 0.3
+          },
+          "grade": "void",
+          "subtitles": "none",
+          "overlays": [
+            {
+              "type": "choice",
+              "at": 0.1,
+              "props": {
+                "sinceTime": "s9.start+0.1",
+                "ctaTime": "cta[Escribe].start",
+                "like": ""
+              }
+            }
+          ]
+        },
+        {
+          "id": "s9_p2",
+          "at": "cta[Lo].start-0.1",
+          "set": "casa",
+          "camera": [
+            {
+              "at": 0,
+              "x": 1720,
+              "y": 1150,
+              "zoom": 1.6
+            },
+            {
+              "at": "shot.end",
+              "x": 1720,
+              "y": 1150,
+              "zoom": 1.86,
+              "ease": "linear"
+            }
+          ],
+          "grade": "void",
+          "subtitles": "none",
+          "overlays": [
+            {
+              "type": "choice",
+              "props": {
+                "sinceTime": "s9.start+0.1",
+                "ctaTime": "cta[Escribe].start",
+                "like": ""
+              }
+            }
+          ]
+        }
+      ],
+      "end": "cta.end+1",
+      "sfx": [
+        {
+          "sound": "refri",
+          "at": 0,
+          "until": "scene.end",
+          "loop": true,
+          "volume": 0.25
+        },
+        {
+          "sound": "golpe",
+          "at": 0.05,
+          "volume": 0.7
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "question": "¿Qué harías tú?\nSON LAS 3:17",
+    "options": [
+      {
+        "key": "A",
+        "label": "Abrir la\npuerta",
+        "icon": "door"
+      },
+      {
+        "key": "B",
+        "label": "Entrar al\ncuarto",
+        "icon": "room"
+      }
+    ],
+    "cta": "ESCRIBE A o B"
+  }
+}

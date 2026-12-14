@@ -1,0 +1,274 @@
+{
+  "id": "tres-diecisiete-ep01",
+  "brief": {
+    "id": "tres-diecisiete-ep01",
+    "channel": "el-publico-decide",
+    "series": "tres-diecisiete",
+    "idea": "Piloto de terror psicológico y misterio: una mujer se ve a sí misma por la mirilla a las 3:17.",
+    "topic": "terror psicológico",
+    "style": "cinematic",
+    "durationTarget": 60,
+    "platforms": [
+      "tiktok",
+      "facebook",
+      "instagram",
+      "youtube"
+    ],
+    "maxCredits": 0,
+    "proposal": "series/tres-diecisiete/proposals/ep01-la-mirilla.json",
+    "script": "series/tres-diecisiete/scripts/ep01-la-mirilla.script.json",
+    "coverText": "La mirilla",
+    "createdBy": "fábrica (piloto solicitado por el usuario)",
+    "coverAt": 27.5
+  },
+  "createdAt": "2026-12-13T02:24:37.260Z",
+  "updatedAt": "2026-12-13T02:58:08.317Z",
+  "status": "published",
+  "currentStage": "metrics",
+  "stages": {
+    "research": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:24:37.260Z",
+      "outputs": {
+        "proposal": "series/tres-diecisiete/proposals/ep01-la-mirilla.json",
+        "warnings": []
+      },
+      "finishedAt": "2026-12-13T02:24:37.261Z"
+    },
+    "selection": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:24:37.490Z",
+      "outputs": {
+        "title": "3:17 — La mirilla"
+      },
+      "finishedAt": "2026-12-13T02:24:37.491Z"
+    },
+    "rights": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:24:37.492Z",
+      "outputs": {
+        "declared": true,
+        "detail": "Tipo de contenido: ficcion_original. Fuentes: ninguna (ficción original).\nVoces, efectos y música: ElevenLabs. El uso comercial exige un plan de pago activo (docs/research/plataformas-y-apis.md §ElevenLabs); el plan de la cuenta no se puede leer con la clave actual."
+      },
+      "finishedAt": "2026-12-13T02:24:37.493Z"
+    },
+    "script": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:32:04.496Z",
+      "outputs": {
+        "episode": "series/tres-diecisiete/episodes/tres-diecisiete-ep01.json",
+        "stats": {
+          "lines": 16,
+          "scenes": 9,
+          "shots": 29,
+          "sfx": 12,
+          "music": 2,
+          "estimatedSpeechSeconds": 53.3
+        }
+      },
+      "finishedAt": "2026-12-13T02:32:04.505Z"
+    },
+    "storyboard": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:32:04.515Z",
+      "outputs": {
+        "html": "out/previews/tres-diecisiete-ep01/storyboard.html",
+        "sheet": "out/previews/tres-diecisiete-ep01/storyboard.png",
+        "frames": 29,
+        "estimatedDuration": 64.4
+      },
+      "finishedAt": "2026-12-13T02:32:19.891Z"
+    },
+    "cast": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:32:19.894Z",
+      "outputs": {
+        "characters": [
+          "lucia",
+          "lucia_otra"
+        ],
+        "speakers": [
+          "narrador",
+          "lucia",
+          "otra"
+        ]
+      },
+      "finishedAt": "2026-12-13T02:32:19.895Z"
+    },
+    "sets": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:32:19.897Z",
+      "outputs": {
+        "sets": [
+          "apartment_night",
+          "peephole_view"
+        ]
+      },
+      "finishedAt": "2026-12-13T02:32:19.898Z"
+    },
+    "estimate": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:32:19.901Z",
+      "outputs": {
+        "pendingCredits": 0,
+        "totalIfUncached": 3288,
+        "pendingUsd": null,
+        "items": 30
+      },
+      "finishedAt": "2026-12-13T02:32:19.906Z"
+    },
+    "approval_budget": {
+      "status": "done",
+      "attempts": 3,
+      "startedAt": "2026-12-13T02:32:19.909Z",
+      "note": "No hay gasto: todo el audio está en caché o se reutiliza.",
+      "outputs": {
+        "approvedCredits": 0
+      },
+      "finishedAt": "2026-12-13T02:32:19.909Z"
+    },
+    "audio": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:32:19.911Z",
+      "outputs": {
+        "generatedEstimatedCredits": 0
+      },
+      "finishedAt": "2026-12-13T02:32:20.017Z"
+    },
+    "animation": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:32:20.019Z",
+      "outputs": {
+        "duration": 64.45,
+        "shots": 29,
+        "warnings": 0
+      },
+      "finishedAt": "2026-12-13T02:32:20.026Z"
+    },
+    "render": {
+      "status": "done",
+      "attempts": 3,
+      "startedAt": "2026-12-13T02:36:24.078Z",
+      "progress": 100,
+      "outputs": {
+        "master": "productions/tres-diecisiete-ep01/work/master.mp4",
+        "bytes": 24302817
+      },
+      "finishedAt": "2026-12-13T02:39:34.438Z"
+    },
+    "qc": {
+      "status": "done",
+      "attempts": 3,
+      "startedAt": "2026-12-13T02:39:34.447Z",
+      "note": "1 aviso(s), 7 punto(s) de revisión humana.",
+      "outputs": {
+        "ok": true,
+        "warnings": 1,
+        "manual": 7
+      },
+      "finishedAt": "2026-12-13T02:39:46.173Z"
+    },
+    "cover": {
+      "status": "done",
+      "attempts": 3,
+      "startedAt": "2026-12-13T02:40:46.627Z",
+      "outputs": {
+        "cover": "productions/tres-diecisiete-ep01/publish/cover.jpg",
+        "at": 27.5
+      },
+      "finishedAt": "2026-12-13T02:40:50.671Z"
+    },
+    "packages": {
+      "status": "done",
+      "attempts": 4,
+      "startedAt": "2026-12-13T02:47:45.722Z",
+      "outputs": {
+        "platforms": [
+          "tiktok",
+          "facebook",
+          "instagram",
+          "youtube"
+        ],
+        "dir": "productions/tres-diecisiete-ep01/publish"
+      },
+      "finishedAt": "2026-12-13T02:47:45.797Z"
+    },
+    "approval_publish": {
+      "status": "done",
+      "attempts": 5,
+      "startedAt": "2026-12-13T02:58:08.166Z",
+      "note": "Aprobado por usuario (aprobado en el chat, 2026-12-13) el 2026-12-13T02:58:07.836Z.",
+      "finishedAt": "2026-12-13T02:58:08.167Z"
+    },
+    "distribution": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:58:08.177Z",
+      "note": "Paquetes listos para publicación manual; registra cada enlace con \"factory published\".",
+      "outputs": {
+        "tiktok": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de TikTok."
+        },
+        "facebook": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de Meta."
+        },
+        "instagram": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de Meta."
+        },
+        "youtube": {
+          "status": "ready_manual",
+          "reason": "Sin credenciales de Google."
+        },
+        "kit": "productions/tres-diecisiete-ep01/publish/LISTO-PARA-PUBLICAR.md"
+      },
+      "finishedAt": "2026-12-13T02:58:08.311Z"
+    },
+    "metrics": {
+      "status": "waiting_data",
+      "attempts": 1,
+      "startedAt": "2026-12-13T02:58:08.313Z",
+      "note": "Sin métricas todavía: impórtalas con \"factory metrics import\" (24 h, 72 h, 7 d, 30 d tras publicar).",
+      "finishedAt": "2026-12-13T02:58:08.314Z"
+    },
+    "analysis": {
+      "status": "pending",
+      "attempts": 0
+    },
+    "learnings": {
+      "status": "pending",
+      "attempts": 0
+    }
+  },
+  "approvals": {
+    "budget": {
+      "by": "usuario (pidió producir el piloto con ElevenLabs, 2026-12-13)",
+      "at": "2026-12-13T02:24:55.745Z",
+      "credits": 3500
+    },
+    "publicacion": {
+      "by": "usuario (aprobado en el chat, 2026-12-13)",
+      "at": "2026-12-13T02:58:07.836Z"
+    }
+  },
+  "files": {
+    "proposal": "series/tres-diecisiete/proposals/ep01-la-mirilla.json",
+    "script": "series/tres-diecisiete/scripts/ep01-la-mirilla.script.json",
+    "episode": "series/tres-diecisiete/episodes/tres-diecisiete-ep01.json",
+    "master": "productions/tres-diecisiete-ep01/work/master.mp4",
+    "qc": "productions/tres-diecisiete-ep01/qc.md",
+    "cover": "productions/tres-diecisiete-ep01/publish/cover.jpg"
+  }
+}

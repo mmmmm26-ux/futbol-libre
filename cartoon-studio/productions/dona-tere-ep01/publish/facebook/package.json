@@ -1,0 +1,26 @@
+{
+  "platform": "facebook",
+  "production": "dona-tere-ep01",
+  "episode": "dona-tere-ep01",
+  "channel": "dona-tere",
+  "video": "productions/dona-tere-ep01/work/master.mp4",
+  "durationSeconds": 67.66,
+  "cover": "productions/dona-tere-ep01/publish/cover.jpg",
+  "schedule": {
+    "suggested": "19:00–21:00 (hora local del público)",
+    "timezone": "America/El_Salvador",
+    "basis": "hipotesis_sin_datos",
+    "note": "Hipótesis sin datos propios para facebook: franja nocturna, cuando el público objetivo suele tener tiempo libre. Sustitúyela por el horario que muestren las estadísticas del canal."
+  },
+  "draft": true,
+  "aiDisclosure": "Animación 2D con voces sintéticas (ElevenLabs).",
+  "title": "Dos de queso",
+  "description": "Cartoon salvadoreño de misterio y humor oscuro: una pupusera de Morazán recibe pedidos imposibles a medianoche.",
+  "hashtags": [
+    "#DonaTereylospedidosdemedianoche",
+    "#cartoonsalvadoreno",
+    "#misterio"
+  ],
+  "firstComment": "¿Qué harías tú? Cuéntanos en los comentarios.",
+  "engagementStrategy": "Responder a los primeros comentarios con preguntas abiertas sobre la decisión; no pedir likes ni compartir de forma insistente."
+}

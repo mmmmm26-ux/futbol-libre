@@ -1,0 +1,13 @@
+{
+  "_doc": "Repertorio de voces de ElevenLabs ya probadas en producción y añadidas a la cuenta. El guionista automático solo asigna voces de esta lista; para añadir otra, elígela con la skill voice-director y regístrala aquí. Ninguna es clon de una persona real.",
+  "voices": {
+    "nicole": { "voiceId": "ji5tAyfeTqxJsvOg94Jf", "label": "Nicole – Neutral Spanish, Narrative", "gender": "femenina", "age": "adulta", "accent": "español neutro", "tone": "íntima, serena, de narradora", "model": "eleven_v3", "usedIn": ["tres-diecisiete"] },
+    "amelia": { "voiceId": "uDhfdG2VwEjWZ4JYzggn", "label": "Amelia – Mellow, Natural", "gender": "femenina", "age": "joven", "accent": "español latinoamericano", "tone": "natural, suave, vulnerable", "model": "eleven_v3", "usedIn": ["tres-diecisiete"] },
+    "leon": { "voiceId": "4KqeipGJCCqs2hVhiUFn", "label": "Leon – Cinema & Thriller", "gender": "masculina", "age": "adulto", "accent": "latinoamericano", "tone": "grave, cinematográfica, misteriosa", "model": "eleven_v3", "usedIn": ["voz-tumba"] },
+    "ivan": { "voiceId": "oqO5cdAzjE5Ik5xWIZRL", "label": "Ivan", "gender": "masculina", "age": "adulto mayor", "accent": "neutro", "tone": "culta, tensa", "model": "eleven_v3", "usedIn": ["voz-tumba"] },
+    "god": { "voiceId": "HNSF1CTQmub252yhXROX", "label": "God", "gender": "masculina", "age": "indefinida", "accent": "neutro", "tone": "profunda, sobrenatural (usar con fx tomb_voice)", "model": "eleven_v3", "usedIn": ["voz-tumba"] },
+    "alberto": { "voiceId": "l1zE9xgNpUTaQCZzpNJa", "label": "Alberto Rodríguez", "gender": "masculina", "age": "adulto", "accent": "latinoamericano", "tone": "narrador cálido de cuento", "model": "eleven_multilingual_v2", "usedIn": ["dona-tere"] },
+    "guadalupe": { "voiceId": "4SvoAvHFF1wAZU7uCg9D", "label": "Guadalupe", "gender": "femenina", "age": "mediana edad", "accent": "mexicano/centroamericano", "tone": "popular, expresiva", "model": "eleven_multilingual_v2", "usedIn": ["dona-tere"] },
+    "aurora": { "voiceId": "aYQAm4rWuigkeuRA5i92", "label": "Grandma Aurora", "gender": "femenina", "age": "anciana", "accent": "latinoamericano", "tone": "abuela, frágil (fx phone_ghost para fantasma)", "model": "eleven_multilingual_v2", "usedIn": ["dona-tere"] }
+  }
+}

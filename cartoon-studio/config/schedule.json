@@ -1,0 +1,38 @@
+{
+  "_doc": "Lotes diarios (factory daily). Desactivado y sin presupuesto por defecto: con budget en 0 la fábrica escribe guiones (si config/writer.json lo permite), estima y se DETIENE a pedir aprobación antes de generar audio. Para autorizar gasto automático, una persona fija los límites y su nombre en budget.setBy.",
+  "enabled": false,
+  "perDay": 3,
+  "runAt": "08:40",
+  "timezone": "America/El_Salvador",
+  "rotation": [
+    {
+      "series": "tres-diecisiete",
+      "channel": "el-publico-decide",
+      "weight": 1
+    },
+    {
+      "series": "voz-tumba",
+      "channel": "historias-prohibidas-lovecraft",
+      "weight": 1
+    },
+    {
+      "series": "dona-tere",
+      "channel": "dona-tere",
+      "weight": 1
+    }
+  ],
+  "platforms": [
+    "tiktok",
+    "facebook",
+    "instagram",
+    "youtube"
+  ],
+  "durationTarget": 60,
+  "stopAfter": "packages",
+  "budget": {
+    "maxCreditsPerEpisode": 0,
+    "maxCreditsPerDay": 0,
+    "maxCreditsPerMonth": 0,
+    "setBy": null
+  }
+}

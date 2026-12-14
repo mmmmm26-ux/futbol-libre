@@ -1,0 +1,70 @@
+{
+  "id": "misterios-historicos",
+  "name": "Misterios históricos",
+  "status": "template",
+  "description": "Misterios históricos documentados, separando lo comprobado de las hipótesis.",
+  "series": [],
+  "audience": "Adultos interesados en historia y misterio.",
+  "topics": [
+    "misterios",
+    "historia universal",
+    "arqueología"
+  ],
+  "language": "es",
+  "timezone": "America/El_Salvador",
+  "identity": {
+    "look": "noir1920",
+    "palette": [
+      "#1C1C1C",
+      "#7A6A53",
+      "#E8DCC2",
+      "#B23A48"
+    ],
+    "fonts": {
+      "subtitles": "Oswald",
+      "captions": "Special Elite"
+    },
+    "logo": null,
+    "narratorVoice": null
+  },
+  "accounts": {
+    "tiktok": {
+      "handle": null,
+      "tokenEnv": "MISTERIOS_HISTORIC_TIKTOK_TOKEN",
+      "connected": false
+    },
+    "facebook": {
+      "handle": null,
+      "tokenEnv": "MISTERIOS_HISTORIC_FACEBOOK_TOKEN",
+      "connected": false
+    },
+    "instagram": {
+      "handle": null,
+      "tokenEnv": "MISTERIOS_HISTORIC_INSTAGRAM_TOKEN",
+      "connected": false
+    },
+    "youtube": {
+      "handle": null,
+      "tokenEnv": "MISTERIOS_HISTORIC_YOUTUBE_TOKEN",
+      "connected": false
+    }
+  },
+  "budget": {
+    "monthlyCredits": 0,
+    "perEpisodeCredits": 0,
+    "monthlyUsd": null
+  },
+  "calendar": {
+    "episodesPerWeek": 0,
+    "preferredDays": []
+  },
+  "monetization": {
+    "strategies": [],
+    "notes": "Plantilla: definir al activar."
+  },
+  "contentTypes": [
+    "hecho_historico",
+    "divulgacion"
+  ],
+  "_doc": "budget en 0 = sin presupuesto preaprobado: cada gasto de créditos requiere 'factory approve'. accounts guarda solo el NOMBRE de la variable de entorno del token."
+}

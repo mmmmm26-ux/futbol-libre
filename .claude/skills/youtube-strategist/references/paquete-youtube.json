@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cartoon-studio/publish/youtube/package.json",
+  "title": "Paquete de publicación de YouTube Shorts (productions/<id>/publish/youtube/package.json)",
+  "description": "Lo escribe youtube-strategist; lo valida y sube cross-platform-publisher. La aprobación NO va aquí: la registra una persona con `factory approve <id> publicacion`.",
+  "type": "object",
+  "required": ["schema_version", "production_id", "platform", "estado", "video", "titulo", "descripcion", "hashtags", "tags", "portada", "comentario_fijado", "horario", "lista_reproduccion", "privacy_status", "divulgacion_ia", "cumplimiento", "no_verificado"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "production_id": { "type": "string" },
+    "platform": { "const": "youtube" },
+    "estado": { "enum": ["borrador", "listo_para_aprobacion", "bloqueado"] },
+    "video": {
+      "type": "object",
+      "required": ["archivo", "duracion_s", "sha256", "es_short"],
+      "properties": {
+        "archivo": { "type": "string" },
+        "duracion_s": { "type": "number", "maximum": 180 },
+        "sha256": { "type": "string" },
+        "es_short": { "type": "boolean", "description": "Vertical o cuadrado y ≤3 min [OFICIAL-B]" }
+      }
+    },
+    "titulo": { "type": "string", "maxLength": 100, "pattern": "^[^<>]*$" },
+    "descripcion": { "type": "string", "maxLength": 5000, "description": "Incluye hashtags, enlaces a la lista y créditos de licencias" },
+    "hashtags": { "type": "array", "items": { "type": "string", "pattern": "^#" }, "maxItems": 3 },
+    "tags": { "type": "array", "items": { "type": "string" }, "description": "Suma total ≤500 caracteres [OFICIAL-B]; el validador debe sumarlos" },
+    "portada": {
+      "type": "object",
+      "required": ["archivo", "timestamp_ms", "metodo"],
+      "properties": {
+        "archivo": { "const": "cover.jpg" },
+        "timestamp_ms": { "type": "integer" },
+        "metodo": { "enum": ["studio_escritorio", "fotograma_app"], "description": "Personalizada: Studio en computadora, 9:16, cuenta verificada. Por API: NO VERIFICADO." },
+        "cuenta_verificada": { "type": ["boolean", "null"] }
+      }
+    },
+    "comentario_fijado": {
+      "type": ["object", "null"],
+      "required": ["texto", "proposito"],
+      "properties": {
+        "texto": { "type": "string" },
+        "proposito": { "enum": ["votacion_ab", "orden_de_capitulos", "pregunta_abierta", "creditos"] },
+        "votacion_id": { "type": "string" }
+      }
+    },
+    "horario": {
+      "type": "object",
+      "required": ["fecha_local", "hora_local", "zona", "base", "publicaciones_analizadas", "umbral_n"],
+      "properties": {
+        "fecha_local": { "type": "string", "format": "date" },
+        "hora_local": { "type": "string" },
+        "zona": { "type": "string" },
+        "base": { "enum": ["hipotesis_sin_datos_propios", "analytics_propios"] },
+        "publicaciones_analizadas": { "type": "integer" },
+        "umbral_n": { "type": "integer", "default": 20 },
+        "evidencia": { "type": "string" }
+      }
+    },
+    "lista_reproduccion": {
+      "type": "object",
+      "required": ["serie", "nombre", "posicion", "crear"],
+      "properties": {
+        "serie": { "type": "string" },
+        "nombre": { "type": "string" },
+        "playlist_id": { "type": ["string", "null"] },
+        "posicion": { "type": "integer" },
+        "crear": { "type": "boolean" }
+      }
+    },
+    "privacy_status": { "const": "private", "description": "Siempre explícito en la subida; público solo tras la aprobación" },
+    "divulgacion_ia": {
+      "type": "object",
+      "required": ["marcar", "motivo"],
+      "properties": { "marcar": { "type": "boolean" }, "motivo": { "type": "string" } }
+    },
+    "cumplimiento": {
+      "type": "object",
+      "required": ["originalidad", "comparado_con", "creditos_licencias", "fuente_politicas"],
+      "properties": {
+        "originalidad": { "type": "string" },
+        "comparado_con": { "type": "array", "items": { "type": "string" }, "description": "IDs de episodios previos revisados por riesgo de contenido inauténtico" },
+        "creditos_licencias": { "type": "array", "items": { "type": "string" } },
+        "fuente_politicas": { "type": "string" }
+      }
+    },
+    "no_verificado": { "type": "array", "items": { "type": "string" } }
+  },
+  "examples": [
+    {
+      "schema_version": "1",
+      "production_id": "dona-tere-ep02",
+      "platform": "youtube",
+      "estado": "listo_para_aprobacion",
+      "video": { "archivo": "out/dona-tere-ep02.mp4", "duracion_s": 64.3, "sha256": "<sha256 del MP4>", "es_short": true },
+      "titulo": "¿40 pupusas a las 3 a. m.? | Doña Tere Cap. 2",
+      "descripcion": "Doña Tere atiende su pupusería de noche y alguien pide 40 pupusas a las 3 a. m.\n\nTodos los capítulos en orden: <enlace a la lista>\nCapítulo anterior: <enlace>\n\nMúsica y efectos: <créditos según licencia>\n\n#DoñaTere #animación #Shorts",
+      "hashtags": ["#DoñaTere", "#animación", "#Shorts"],
+      "tags": ["Doña Tere", "pupusería", "animación salvadoreña", "cartoon", "humor", "Dona Tere"],
+      "portada": { "archivo": "cover.jpg", "timestamp_ms": 12400, "metodo": "studio_escritorio", "cuenta_verificada": null },
+      "comentario_fijado": { "texto": "Capítulo 3: ¿abre la puerta? A = sí, B = no. Un voto por cuenta hasta el 20-dic a las 20:00 (El Salvador).", "proposito": "votacion_ab", "votacion_id": "dona-tere-ep02-v1" },
+      "horario": { "fecha_local": "2026-12-18", "hora_local": "18:30", "zona": "America/El_Salvador", "base": "hipotesis_sin_datos_propios", "publicaciones_analizadas": 0, "umbral_n": 20 },
+      "lista_reproduccion": { "serie": "dona-tere", "nombre": "Doña Tere y los pedidos de medianoche — capítulos en orden", "playlist_id": null, "posicion": 2, "crear": true },
+      "privacy_status": "private",
+      "divulgacion_ia": { "marcar": false, "motivo": "Animación cartoon claramente irreal; voces de personajes ficticios, no clonadas de personas reales." },
+      "cumplimiento": { "originalidad": "Conflicto, escenario y estructura distintos al cap. 1.", "comparado_con": ["dona-tere-ep01"], "creditos_licencias": [], "fuente_politicas": "docs/research/plataformas-y-apis.md (2026-12-13)" },
+      "no_verificado": ["miniatura de Short por API", "publishAt por API", "creación de listas por API", "cuenta verificada del canal"]
+    }
+  ]
+}

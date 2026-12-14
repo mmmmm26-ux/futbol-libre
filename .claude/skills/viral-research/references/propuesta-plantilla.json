@@ -1,0 +1,41 @@
+{
+  "id": "serie-ep00-slug-corto",
+  "title": "<título de trabajo del episodio>",
+  "topic": "<tema en una o dos frases: qué pasa y por qué interesa>",
+  "contentType": "ficcion_original",
+  "channel": "<id de config/channels/<canal>.json (opcional)>",
+  "series": "<id de series/<serie> (opcional)>",
+  "audience": "<público objetivo: edad aproximada, idioma o variante, intereses, plataforma principal>",
+  "narrativePotential": {
+    "score": 3,
+    "why": "<conflicto, giro y emoción concretos que lo justifican>"
+  },
+  "interactionPotential": {
+    "score": 3,
+    "why": "<qué invita a comentar o decidir; datos de tendencia con URL o 'sin verificar'>"
+  },
+  "productionDifficulty": {
+    "score": 3,
+    "why": "<qué personajes, sets y acciones del catálogo sirven y qué falta crear>"
+  },
+  "estimatedCredits": 0,
+  "sources": [
+    {
+      "title": "<título de la fuente>",
+      "url": "https://<url completa>",
+      "rights": "<dominio_publico | cc-by-4.0 | propio | hecho_historico | protegido | sin_verificar>",
+      "accessed": "2026-12-13"
+    }
+  ],
+  "copyrightRisks": "<riesgos concretos o 'Ninguno identificado' y por qué>",
+  "seriesPotential": {
+    "score": 3,
+    "why": "<cuántos episodios podría sostener y con qué mecanismo>"
+  },
+  "factVsFiction": "<qué es hecho verificado, qué es leyenda y qué es invención propia>",
+  "status": "draft",
+  "hookIdeas": [
+    "<idea de gancho opcional; las variantes finales son de hook-engineering>"
+  ],
+  "notes": "<opcional>"
+}

@@ -1,0 +1,11 @@
+# HTTPS público para el panel (perfil «publico» de docker-compose.yml).
+# DOMINIO viene de CS_DOMINIO en /opt/cartoon-studio/cs.conf.
+{$DOMINIO} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	reverse_proxy panel:4310
+}

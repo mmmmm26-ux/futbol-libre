@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f1ea" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Studio" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Cartoon Studio · Panel</title>
+  <link rel="apple-touch-icon" href="/icono-180.png" />
+  <link rel="icon" type="image/png" href="/icono-180.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="shell">
+    <nav class="nav" id="nav" aria-label="Secciones">
+      <div class="brand">Cartoon<span>Studio</span></div>
+      <a href="#/" data-nav="inicio"><i>◐</i><span>Inicio</span></a>
+      <a href="#/revisar" data-nav="revisar"><i>✓</i><span>Revisar</span><b class="badge" id="badge-revisar" hidden></b></a>
+      <a href="#/producir" data-nav="producir"><i>＋</i><span>Producir</span></a>
+      <a href="#/series" data-nav="series"><i>▤</i><span>Series</span></a>
+      <a href="#/mas" data-nav="mas"><i>⋯</i><span>Más</span></a>
+    </nav>
+    <main id="view" class="view" tabindex="-1" aria-live="polite"></main>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

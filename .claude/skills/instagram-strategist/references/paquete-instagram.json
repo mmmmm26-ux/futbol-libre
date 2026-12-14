@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cartoon-studio/publish/instagram/package.json",
+  "title": "Paquete de publicación de Instagram Reels (productions/<id>/publish/instagram/package.json)",
+  "description": "Lo escribe instagram-strategist; lo valida cross-platform-publisher. La aprobación NO va aquí: la registra una persona con `factory approve <id> publicacion`.",
+  "type": "object",
+  "required": ["schema_version", "production_id", "platform", "estado", "video", "caption", "hashtags", "palabras_clave", "portada", "estrategia_compartidos_guardados", "horario", "etiqueta_ai_info", "cumplimiento", "no_verificado"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "production_id": { "type": "string" },
+    "platform": { "const": "instagram" },
+    "estado": { "enum": ["borrador", "listo_para_aprobacion", "bloqueado"] },
+    "video": {
+      "type": "object",
+      "required": ["archivo", "duracion_s", "sha256", "tamano_mb"],
+      "properties": {
+        "archivo": { "type": "string" },
+        "duracion_s": { "type": "number", "description": "API: 3 s–15 min [OFICIAL-B]" },
+        "tamano_mb": { "type": "number", "maximum": 300 },
+        "sha256": { "type": "string" }
+      }
+    },
+    "caption": { "type": "string", "maxLength": 2200, "description": "Sin los hashtags; 20 menciones máx. por API" },
+    "hashtags": { "type": "array", "items": { "type": "string", "pattern": "^#" }, "maxItems": 5, "description": "≤5 por el [CONFLICTO] 30 vs 5" },
+    "palabras_clave": { "type": "array", "items": { "type": "string" }, "minItems": 3, "maxItems": 6, "description": "Integradas en el caption; efecto en búsqueda NO VERIFICADO" },
+    "portada": {
+      "type": "object",
+      "required": ["archivo", "metodo", "zona_segura_grilla", "verificada_en_app"],
+      "properties": {
+        "archivo": { "const": "cover.jpg" },
+        "metodo": { "enum": ["cover_url", "thumb_offset"], "description": "Si van ambos, gana cover_url [OFICIAL-B]" },
+        "thumb_offset_ms": { "type": "integer" },
+        "formato": { "const": "JPEG sRGB 1080x1920, <= 8 MB" },
+        "zona_segura_grilla": {
+          "type": "object",
+          "description": "Rectángulo con todo lo esencial; regla de la casa: cuadrado centrado. La proporción real del recorte es NO VERIFICADO.",
+          "properties": { "x": { "type": "integer" }, "y": { "type": "integer" }, "ancho": { "type": "integer" }, "alto": { "type": "integer" } }
+        },
+        "plantilla_serie": { "type": "string" },
+        "verificada_en_app": { "type": "boolean", "description": "true solo cuando una persona vio la vista previa del perfil" }
+      }
+    },
+    "estrategia_compartidos_guardados": {
+      "type": "object",
+      "required": ["motivo_compartir", "motivo_guardar", "invitacion_en_caption"],
+      "properties": {
+        "motivo_compartir": { "type": "string" },
+        "motivo_guardar": { "type": "string" },
+        "invitacion_en_caption": { "type": ["string", "null"], "description": "Como máximo una, suave y sin urgencia" }
+      }
+    },
+    "horario": {
+      "type": "object",
+      "required": ["fecha_local", "hora_local", "zona", "base", "publicaciones_analizadas", "umbral_n"],
+      "properties": {
+        "fecha_local": { "type": "string", "format": "date" },
+        "hora_local": { "type": "string" },
+        "zona": { "type": "string" },
+        "base": { "enum": ["hipotesis_sin_datos_propios", "analytics_propios"] },
+        "publicaciones_analizadas": { "type": "integer" },
+        "umbral_n": { "type": "integer", "default": 20 },
+        "evidencia": { "type": "string" }
+      }
+    },
+    "etiqueta_ai_info": {
+      "type": "object",
+      "required": ["aplicar", "motivo"],
+      "properties": { "aplicar": { "type": "boolean" }, "motivo": { "type": "string" } }
+    },
+    "cumplimiento": {
+      "type": "object",
+      "required": ["originalidad", "fuente_politicas"],
+      "properties": { "originalidad": { "type": "string" }, "fuente_politicas": { "type": "string" } }
+    },
+    "no_verificado": { "type": "array", "items": { "type": "string" } }
+  },
+  "examples": [
+    {
+      "schema_version": "1",
+      "production_id": "dona-tere-ep02",
+      "platform": "instagram",
+      "estado": "listo_para_aprobacion",
+      "video": { "archivo": "out/dona-tere-ep02.mp4", "duracion_s": 64.3, "tamano_mb": 38.2, "sha256": "<sha256 del MP4>" },
+      "caption": "A las 3 a. m. alguien pide 40 pupusas a Doña Tere.\nCapítulo 2 de nuestra serie de animación salvadoreña sobre una pupusería que solo abre de noche.\n¿Abre la puerta? Escribe A o B: decide el capítulo 3.",
+      "hashtags": ["#DoñaTere", "#animación", "#ElSalvador"],
+      "palabras_clave": ["animación salvadoreña", "pupusería", "humor de medianoche"],
+      "portada": {
+        "archivo": "cover.jpg",
+        "metodo": "cover_url",
+        "formato": "JPEG sRGB 1080x1920, <= 8 MB",
+        "zona_segura_grilla": { "x": 0, "y": 420, "ancho": 1080, "alto": 1080 },
+        "plantilla_serie": "dona-tere: título amarillo #FFD84D arriba del rostro, fondo nocturno",
+        "verificada_en_app": false
+      },
+      "estrategia_compartidos_guardados": {
+        "motivo_compartir": "La reacción de Doña Tere al oír «40 pupusas»: momento reconocible para quien trabaja de noche.",
+        "motivo_guardar": "Serie con votación semanal; el cap. 3 depende del resultado.",
+        "invitacion_en_caption": null
+      },
+      "horario": { "fecha_local": "2026-12-18", "hora_local": "19:00", "zona": "America/El_Salvador", "base": "hipotesis_sin_datos_propios", "publicaciones_analizadas": 0, "umbral_n": 20 },
+      "etiqueta_ai_info": { "aplicar": true, "motivo": "Voces sintéticas realistas; interpretación prudente de la regla de Meta." },
+      "cumplimiento": { "originalidad": "Episodio nuevo; no reutiliza recortes del cap. 1.", "fuente_politicas": "docs/research/plataformas-y-apis.md (2026-12-13)" },
+      "no_verificado": ["límite vigente de hashtags (30 vs 5) [CONFLICTO]", "proporción del recorte de la grilla", "efecto de palabras clave en búsqueda"]
+    }
+  ]
+}

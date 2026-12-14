@@ -1,0 +1,207 @@
+{
+  "id": "dona-tere-ep02",
+  "series": "dona-tere",
+  "number": 2,
+  "workingTitle": "La tercera baldosa",
+  "contentType": "ficcion_original",
+  "targetDuration": 60,
+  "logline": "Doña Tere levanta la baldosa que le pidió la voz de su madre muerta y encuentra la lata donde ella guardaba un secreto del pueblo.",
+  "structure": {
+    "hook": "La tercera baldosa está tibia, como si alguien respirara debajo.",
+    "premise": "Una voz con la voz de su madre muerta le pidió a Tere levantar una baldosa de su pupusería.",
+    "context": "Pupusería de un pueblo de Morazán, medianoche, la noche siguiente a la llamada.",
+    "conflict": "Tere quiere saber qué hay debajo, pero la voz le ordena esperar a 'alguien'.",
+    "development": "Tere se arrodilla, duda, el teléfono vuelve a sonar.",
+    "escalation": "Golpes desde debajo del piso; la baldosa brilla y se agrieta.",
+    "climax": "La baldosa se parte sola.",
+    "reveal": "Debajo hay la lata de galletas de su mamá, 'con lo que le debemos al pueblo'.",
+    "resolution": "Tere queda sola frente a la lata cerrada.",
+    "cta": "¿Abre la lata o sale corriendo? Comentá A o B.",
+    "continuation": "¿Qué le debe la familia de Tere al pueblo?"
+  },
+  "hookVariants": [
+    { "id": "h1", "technique": "imagen_inquietante", "text": "La tercera baldosa estaba tibia, como si alguien respirara debajo." },
+    { "id": "h2", "technique": "pregunta_directa", "text": "¿Levantarías una baldosa porque te lo pidió tu mamá muerta?" },
+    { "id": "h3", "technique": "in_media_res", "text": "Mamá... si esto es una broma, no tiene gracia." }
+  ],
+  "sets": [
+    { "id": "pueblo", "type": "village_night", "state": { "windowLight": 1 } },
+    {
+      "id": "pupuseria",
+      "type": "pupuseria_interior",
+      "state": { "lights": 0, "embers": 0.5, "steam": 0.1, "dirt": 0, "coins": 0, "receiverOn": 1, "candles": 0.8, "photoEyes": 0, "ghost": 0, "tileCount": 3, "tileGlow": 0.3, "tileCrack": 0, "cordX": 1452, "cordY": 1112, "ghostX": 1545, "ghostY": 1045 }
+    }
+  ],
+  "actors": [{ "id": "tere", "character": "dona_tere", "set": "pupuseria", "mark": "baldosa", "x": 1300, "y": 2000, "scale": 0.9, "facing": 1 }],
+  "sfx": {
+    "noche": { "prompt": "Night ambience in a small Latin American mountain village: crickets, soft wind", "duration": 10 },
+    "timbre": { "prompt": "Old red rotary telephone ringing loudly in a small empty room", "duration": 3 },
+    "golpe": { "prompt": "Three heavy knocks coming from under a tiled floor, muffled and hollow", "duration": 3 },
+    "grieta": { "prompt": "Ceramic floor tile cracking slowly and then snapping in two", "duration": 2 },
+    "latido": { "prompt": "Slow heavy heartbeat thumping, suspense", "duration": 6 }
+  },
+  "music": [
+    { "id": "m1", "prompt": "Soft eerie marimba and low strings, Latin American folk horror, suspense", "from": "s1_gancho", "to": "s4_golpes", "volume": 0.35 }
+  ],
+  "scenes": [
+    {
+      "id": "s1_gancho",
+      "function": "gancho",
+      "emotion": "inquietud",
+      "durationTarget": 8,
+      "set": "pupuseria",
+      "lighting": "solo las velas del altar y las brasas; la baldosa con brillo tenue",
+      "lines": [
+        { "id": "n1", "speaker": "narrador", "text": "La tercera baldosa estaba tibia, como si alguien respirara debajo.", "tts": "La tercera baldosa estaba tibia... como si alguien respirara debajo.", "emphasis": ["tibia", "respirara"], "gap": 0.2 },
+        { "id": "t1", "speaker": "tere", "text": "Mamá... si esto es una broma, no tiene gracia.", "emphasis": ["broma"] }
+      ],
+      "blocking": { "tere": { "action": "lookDown", "expression": "worried", "look": "baldosa" } },
+      "beats": [
+        { "at": "n1[respirara]", "state": { "tileGlow": 0.6, "blend": 0.8 } },
+        { "at": "t1", "actor": "tere", "expression": "scared", "look": "camera" }
+      ],
+      "shots": [
+        { "framing": "set", "subject": "baldosa", "move": "pushIn", "grade": "eerie" },
+        { "at": "n1[como]", "framing": "closeup", "subject": "tere", "move": "drift" },
+        { "at": "t1", "framing": "medium", "subject": "tere", "move": "pushIn" }
+      ],
+      "sfx": [{ "sound": "latido", "at": 0, "volume": 0.5 }]
+    },
+    {
+      "id": "s2_contexto",
+      "function": "contexto",
+      "emotion": "curiosidad",
+      "durationTarget": 9,
+      "set": "pueblo",
+      "lighting": "luna llena; una sola ventana encendida",
+      "lines": [
+        { "id": "n2", "speaker": "narrador", "text": "La noche anterior, su madre, muerta hace doce años, la llamó para pedirle dos pupusas de queso.", "emphasis": ["muerta", "queso"] },
+        { "id": "n3", "speaker": "narrador", "text": "Y antes de colgar, le ordenó levantar esa baldosa.", "emphasis": ["baldosa"] }
+      ],
+      "shots": [
+        { "framing": "set", "subject": "cielo", "move": "tiltDown", "transitionIn": "fade" },
+        { "at": "n2[muerta]", "framing": "set", "subject": "fachada", "move": "pushIn" },
+        { "at": "n3", "framing": "set", "subject": "ventana", "move": "pushInFast", "transitionOut": "whip" }
+      ],
+      "sfx": [{ "sound": "noche", "at": 0, "until": "scene.end", "volume": 0.4 }]
+    },
+    {
+      "id": "s3_llamada",
+      "function": "conflicto",
+      "emotion": "tensión",
+      "durationTarget": 10,
+      "set": "pupuseria",
+      "lighting": "igual que el gancho; el teléfono rojo destaca",
+      "lines": [
+        { "id": "v1", "speaker": "voz_misteriosa", "text": "No la levantés sola, Tere. Esperá a que llegue.", "tts": "No la levantés sola, Tere... Esperá a que llegue.", "emphasis": ["sola", "llegue"], "gap": 1.4 },
+        { "id": "t2", "speaker": "tere", "text": "¿Quién va a llegar? ¡Son las doce de la noche!", "emphasis": ["doce"] }
+      ],
+      "blocking": { "tere": { "mark": "telefono", "action": "phone", "hold": "receiver", "expression": "surprised", "look": null } },
+      "beats": [
+        { "at": 0, "state": { "phoneRing": 1, "receiverOn": 1 } },
+        { "at": 1.2, "state": { "phoneRing": 0, "receiverOn": 0, "ghost": 0.6, "blend": 0.6 } },
+        { "at": "v1[sola]", "actor": "tere", "expression": "confused" },
+        { "at": "t2", "actor": "tere", "action": "phoneFrozen", "expression": "annoyed" }
+      ],
+      "shots": [
+        { "framing": "set", "subject": "telefono", "move": "static", "transitionIn": "flash" },
+        { "at": "v1", "framing": "closeup", "subject": "tere", "move": "pushIn", "grade": "eerie" },
+        { "at": "t2", "framing": "medium", "subject": "tere", "move": "drift", "dutch": 3 }
+      ],
+      "sfx": [{ "sound": "timbre", "at": 0, "until": 1.2, "volume": 0.8 }]
+    },
+    {
+      "id": "s4_golpes",
+      "function": "escalada",
+      "emotion": "miedo",
+      "durationTarget": 9,
+      "set": "pupuseria",
+      "lighting": "la baldosa brilla cada vez más; las velas tiemblan",
+      "lines": [
+        { "id": "n4", "speaker": "narrador", "text": "Entonces empezaron los golpes. Uno. Dos. Tres. Desde abajo.", "tts": "Entonces empezaron los golpes... Uno... Dos... Tres... Desde abajo.", "emphasis": ["golpes", "abajo"] },
+        { "id": "t3", "speaker": "tere", "text": "Eso no es un ratón...", "emphasis": ["ratón"] }
+      ],
+      "blocking": { "tere": { "action": "frozen", "hold": null, "expression": "frozen", "look": "baldosa" } },
+      "beats": [
+        { "at": "n4[Uno]", "state": { "knock": true, "tileGlow": 0.7 } },
+        { "at": "n4[Uno]", "actor": "tere", "action": "flinch", "expression": "terrified" },
+        { "at": "n4[Dos]", "state": { "knock": true } },
+        { "at": "n4[Tres]", "state": { "knock": true, "tileGlow": 0.9 } },
+        { "at": "t3", "actor": "tere", "action": "handsOnCheeks" }
+      ],
+      "shots": [
+        { "framing": "set", "subject": "general", "move": "static" },
+        { "at": "n4[Uno]", "framing": "set", "subject": "baldosa", "move": "pushInFast", "shake": 0.6 },
+        { "at": "n4[Desde]", "framing": "closeup", "subject": "tere", "move": "pushIn" },
+        { "at": "t3", "framing": "extreme", "subject": "tere", "move": "static", "grade": "cold" }
+      ],
+      "sfx": [{ "sound": "golpe", "at": "n4[Uno]", "volume": 0.9 }]
+    },
+    {
+      "id": "s5_grieta",
+      "function": "clímax",
+      "emotion": "sobresalto",
+      "durationTarget": 8,
+      "set": "pupuseria",
+      "lighting": "destello blanco desde la grieta",
+      "lines": [
+        { "id": "n5", "speaker": "narrador", "text": "La baldosa se partió sola. Debajo había una lata de galletas, igualita a la de su mamá.", "tts": "La baldosa se partió sola... Debajo había una lata de galletas... igualita a la de su mamá.", "emphasis": ["sola", "lata", "mamá"] }
+      ],
+      "endPad": 1.3,
+      "blocking": { "tere": { "action": "backstep", "params": { "speed": 0.6 }, "expression": "terrified" } },
+      "beats": [
+        { "at": 0.2, "state": { "tileCrack": 1, "tileGlow": 1, "blend": 0.6, "ease": "in" } },
+        { "at": "n5[Debajo]", "actor": "tere", "action": "frozen", "expression": "surprised", "look": "baldosa" }
+      ],
+      "shots": [
+        { "framing": "set", "subject": "baldosa", "move": "pushIn", "transitionIn": "flash" },
+        { "at": "n5[Debajo]", "framing": "wide", "subject": "tere", "move": "pullOut" },
+        { "at": "n5[igualita]", "framing": "set", "subject": "baldosa", "move": "static", "grade": "eerie" }
+      ],
+      "sfx": [{ "sound": "grieta", "at": 0.1, "volume": 0.9 }]
+    },
+    {
+      "id": "s6_revelacion",
+      "function": "revelación",
+      "emotion": "asombro",
+      "durationTarget": 6,
+      "set": "pupuseria",
+      "lighting": "el fantasma aparece a contraluz",
+      "state": { "ghost": 1, "blend": 0.6 },
+      "lines": [
+        { "id": "v2", "speaker": "voz_misteriosa", "text": "Ahí guardé lo que le debemos a todo el pueblo.", "tts": "Ahí guardé... lo que le debemos... a todo el pueblo.", "emphasis": ["debemos", "pueblo"], "gap": 0.4 }
+      ],
+      "endPad": 1.0,
+      "blocking": { "tere": { "expression": "frozen", "look": "camera" } },
+      "shots": [
+        { "framing": "closeup", "subject": "tere", "move": "pushIn", "grade": "eerie" },
+        { "at": "v2[pueblo]", "framing": "extreme", "subject": "tere", "move": "static", "grade": "void" }
+      ]
+    },
+    {
+      "id": "s7_decision",
+      "function": "decisión",
+      "emotion": "participación",
+      "durationTarget": 8,
+      "set": "pupuseria",
+      "lines": [
+        { "id": "cta", "speaker": "narrador", "text": "¿Abre la lata o sale corriendo? Comentá A o B, y dale like si querés el próximo capítulo.", "emphasis": ["A", "B"] }
+      ],
+      "endPad": 0.8,
+      "choice": { "ctaWord": "Comentá", "likeWord": "like" },
+      "shots": [
+        { "framing": "set", "subject": "baldosa", "move": "pushIn", "transitionIn": "fade" },
+        { "at": "cta[Comentá]", "framing": "medium", "subject": "tere", "move": "drift" },
+        { "at": "cta[like]", "framing": "set", "subject": "general", "move": "pullOut" }
+      ]
+    }
+  ],
+  "decision": {
+    "question": "¿Qué debe hacer Doña Tere?",
+    "options": [
+      { "key": "A", "label": "Abrir\nla lata", "icon": "tile" },
+      { "key": "B", "label": "Salir\ncorriendo", "icon": "run" }
+    ],
+    "cta": "COMENTÁ  A  o  B"
+  }
+}

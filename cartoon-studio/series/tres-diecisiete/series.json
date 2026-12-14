@@ -1,0 +1,56 @@
+{
+  "id": "tres-diecisiete",
+  "title": "3:17",
+  "subtitle": "Terror a la hora muerta",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "language": "es",
+  "style": {
+    "look": "cinematic",
+    "subtitleFont": "Oswald",
+    "captionFont": "Special Elite",
+    "emphasisColor": "#E8433A"
+  },
+  "cast": {
+    "narrador": {
+      "name": "Narradora",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "ji5tAyfeTqxJsvOg94Jf",
+        "model": "eleven_v3",
+        "settings": { "stability": 0.5, "similarity_boost": 0.8, "use_speaker_boost": true }
+      },
+      "fx": "intimate_narrator",
+      "subtitleColor": "#F2EEE6",
+      "tempo": 1.05
+    },
+    "lucia": {
+      "name": "Lucía",
+      "character": "lucia",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "uDhfdG2VwEjWZ4JYzggn",
+        "model": "eleven_v3",
+        "settings": { "stability": 0.5, "similarity_boost": 0.8, "use_speaker_boost": true }
+      },
+      "fx": "room",
+      "subtitleColor": "#F3D27A",
+      "tempo": 1.0
+    },
+    "otra": {
+      "name": "La otra Lucía",
+      "character": "lucia_otra",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "uDhfdG2VwEjWZ4JYzggn",
+        "model": "eleven_v3",
+        "settings": { "stability": 0.5, "similarity_boost": 0.8, "use_speaker_boost": true }
+      },
+      "fx": "through_door",
+      "subtitleColor": "#C9D6DC",
+      "subtitleStyle": "eerie",
+      "tempo": 1.0
+    }
+  }
+}

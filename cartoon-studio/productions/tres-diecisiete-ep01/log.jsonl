@@ -1,0 +1,1033 @@
+{"at":"2026-12-13T02:24:37.260Z","stage":null,"level":"info","msg":"Producción creada para el canal Historias donde el público decide, serie tres-diecisiete."}
+{"at":"2026-12-13T02:24:37.261Z","stage":"research","level":"info","msg":"▶ Investigación"}
+{"at":"2026-12-13T02:24:37.261Z","stage":"research","level":"info","msg":"✔ Investigación: done"}
+{"at":"2026-12-13T02:24:37.491Z","stage":"selection","level":"info","msg":"▶ Selección de historia"}
+{"at":"2026-12-13T02:24:37.491Z","stage":"selection","level":"info","msg":"✔ Selección de historia: done"}
+{"at":"2026-12-13T02:24:37.493Z","stage":"rights","level":"info","msg":"▶ Fuentes y derechos"}
+{"at":"2026-12-13T02:24:37.493Z","stage":"rights","level":"info","msg":"✔ Fuentes y derechos: done"}
+{"at":"2026-12-13T02:24:37.495Z","stage":"script","level":"info","msg":"▶ Guion"}
+{"at":"2026-12-13T02:24:37.504Z","stage":"script","level":"info","msg":"Validación de tres-diecisiete-ep01: OK (0 errores, 0 avisos)\n  ℹ [audio] Sin audio generado: validación estática (sin duraciones reales).\n  Estadísticas: lines=16, scenes=9, shots=29, sfx=12, music=2, estimatedSpeechSeconds=53.3"}
+{"at":"2026-12-13T02:24:37.504Z","stage":"script","level":"info","msg":"✔ Guion: done"}
+{"at":"2026-12-13T02:24:37.509Z","stage":"storyboard","level":"info","msg":"▶ Storyboard"}
+{"at":"2026-12-13T02:24:40.483Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:40.483Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020234.91 MB"}
+{"at":"2026-12-13T02:24:40.483Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14941.38 MB"}
+{"at":"2026-12-13T02:24:40.483Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:40.483Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:40.614Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:40.614Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020166.84 MB"}
+{"at":"2026-12-13T02:24:40.614Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14873.54 MB"}
+{"at":"2026-12-13T02:24:40.614Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:40.614Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:40.764Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:40.764Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020223.51 MB"}
+{"at":"2026-12-13T02:24:40.764Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14836.04 MB"}
+{"at":"2026-12-13T02:24:40.764Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:40.764Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:40.876Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:40.876Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020171.64 MB"}
+{"at":"2026-12-13T02:24:40.876Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14821.98 MB"}
+{"at":"2026-12-13T02:24:40.876Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:40.876Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:41.150Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:41.150Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020227.61 MB"}
+{"at":"2026-12-13T02:24:41.150Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14859.89 MB"}
+{"at":"2026-12-13T02:24:41.150Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:41.150Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:41.250Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:41.250Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020161.80 MB"}
+{"at":"2026-12-13T02:24:41.250Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14842.21 MB"}
+{"at":"2026-12-13T02:24:41.250Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:41.250Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:41.517Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:41.517Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020217.55 MB"}
+{"at":"2026-12-13T02:24:41.517Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14873.65 MB"}
+{"at":"2026-12-13T02:24:41.517Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:41.517Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:41.623Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:41.623Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020150.34 MB"}
+{"at":"2026-12-13T02:24:41.623Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14855.88 MB"}
+{"at":"2026-12-13T02:24:41.623Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:41.623Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:41.897Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:41.897Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020223.35 MB"}
+{"at":"2026-12-13T02:24:41.897Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14849.90 MB"}
+{"at":"2026-12-13T02:24:41.897Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:41.897Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:42.003Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:42.003Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020157.25 MB"}
+{"at":"2026-12-13T02:24:42.003Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14837.66 MB"}
+{"at":"2026-12-13T02:24:42.003Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:42.003Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:42.286Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:42.286Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020214.64 MB"}
+{"at":"2026-12-13T02:24:42.286Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14856.26 MB"}
+{"at":"2026-12-13T02:24:42.286Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:42.286Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:42.393Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:42.393Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020147.28 MB"}
+{"at":"2026-12-13T02:24:42.393Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14843.90 MB"}
+{"at":"2026-12-13T02:24:42.393Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:42.393Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:42.647Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:42.647Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020223.14 MB"}
+{"at":"2026-12-13T02:24:42.647Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14836.69 MB"}
+{"at":"2026-12-13T02:24:42.647Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:42.647Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:42.750Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:42.750Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020157.09 MB"}
+{"at":"2026-12-13T02:24:42.750Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14823.25 MB"}
+{"at":"2026-12-13T02:24:42.750Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:42.750Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:43.029Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:43.029Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020213.66 MB"}
+{"at":"2026-12-13T02:24:43.029Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14818.93 MB"}
+{"at":"2026-12-13T02:24:43.029Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:43.029Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:43.131Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:43.131Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020147.61 MB"}
+{"at":"2026-12-13T02:24:43.131Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14817.19 MB"}
+{"at":"2026-12-13T02:24:43.131Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:43.131Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:43.398Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:43.398Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020222.52 MB"}
+{"at":"2026-12-13T02:24:43.398Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14841.44 MB"}
+{"at":"2026-12-13T02:24:43.398Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:43.398Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:43.501Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:43.501Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020156.61 MB"}
+{"at":"2026-12-13T02:24:43.501Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14820.48 MB"}
+{"at":"2026-12-13T02:24:43.501Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:43.501Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:43.749Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:43.749Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020213.00 MB"}
+{"at":"2026-12-13T02:24:43.749Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14849.99 MB"}
+{"at":"2026-12-13T02:24:43.749Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:43.749Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:43.852Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:43.852Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020146.95 MB"}
+{"at":"2026-12-13T02:24:43.852Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14820.20 MB"}
+{"at":"2026-12-13T02:24:43.852Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:43.852Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:44.123Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:44.123Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020220.50 MB"}
+{"at":"2026-12-13T02:24:44.123Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14812.39 MB"}
+{"at":"2026-12-13T02:24:44.123Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:44.123Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:44.232Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:44.233Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020152.61 MB"}
+{"at":"2026-12-13T02:24:44.233Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14813.15 MB"}
+{"at":"2026-12-13T02:24:44.233Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:44.233Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:44.493Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:44.493Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020201.07 MB"}
+{"at":"2026-12-13T02:24:44.493Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14840.86 MB"}
+{"at":"2026-12-13T02:24:44.493Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:44.493Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:44.599Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:44.599Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020143.70 MB"}
+{"at":"2026-12-13T02:24:44.599Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14833.91 MB"}
+{"at":"2026-12-13T02:24:44.599Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:44.599Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:44.880Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:44.880Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020215.57 MB"}
+{"at":"2026-12-13T02:24:44.880Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14809.61 MB"}
+{"at":"2026-12-13T02:24:44.880Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:44.880Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:44.988Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:44.988Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020149.47 MB"}
+{"at":"2026-12-13T02:24:44.988Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14795.05 MB"}
+{"at":"2026-12-13T02:24:44.988Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:44.988Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:45.256Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:45.256Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020209.37 MB"}
+{"at":"2026-12-13T02:24:45.256Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14820.34 MB"}
+{"at":"2026-12-13T02:24:45.256Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:45.256Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:45.364Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:45.364Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020144.25 MB"}
+{"at":"2026-12-13T02:24:45.364Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14806.89 MB"}
+{"at":"2026-12-13T02:24:45.364Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:45.364Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:45.629Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:45.629Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020201.35 MB"}
+{"at":"2026-12-13T02:24:45.629Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14799.13 MB"}
+{"at":"2026-12-13T02:24:45.629Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:45.629Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:45.737Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:45.737Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020137.02 MB"}
+{"at":"2026-12-13T02:24:45.737Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14791.11 MB"}
+{"at":"2026-12-13T02:24:45.737Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:45.737Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:45.997Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:45.997Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020216.13 MB"}
+{"at":"2026-12-13T02:24:45.997Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14815.40 MB"}
+{"at":"2026-12-13T02:24:45.997Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:45.997Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:46.100Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:46.100Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020150.06 MB"}
+{"at":"2026-12-13T02:24:46.100Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14808.85 MB"}
+{"at":"2026-12-13T02:24:46.100Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:46.100Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:46.341Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:46.341Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020192.71 MB"}
+{"at":"2026-12-13T02:24:46.341Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14791.07 MB"}
+{"at":"2026-12-13T02:24:46.341Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:46.341Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:46.453Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:46.453Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020140.64 MB"}
+{"at":"2026-12-13T02:24:46.453Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14776.89 MB"}
+{"at":"2026-12-13T02:24:46.453Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:46.453Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:46.714Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:46.714Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020216.02 MB"}
+{"at":"2026-12-13T02:24:46.714Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14784.00 MB"}
+{"at":"2026-12-13T02:24:46.714Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:46.714Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:46.815Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:46.815Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020149.68 MB"}
+{"at":"2026-12-13T02:24:46.815Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14826.33 MB"}
+{"at":"2026-12-13T02:24:46.815Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:46.815Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:47.062Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:47.062Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020206.62 MB"}
+{"at":"2026-12-13T02:24:47.062Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14856.71 MB"}
+{"at":"2026-12-13T02:24:47.062Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:47.062Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:47.168Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:47.168Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020140.28 MB"}
+{"at":"2026-12-13T02:24:47.168Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14854.14 MB"}
+{"at":"2026-12-13T02:24:47.168Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:47.168Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:47.428Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:47.428Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020213.23 MB"}
+{"at":"2026-12-13T02:24:47.428Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14840.23 MB"}
+{"at":"2026-12-13T02:24:47.428Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:47.428Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:47.535Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:47.536Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020146.91 MB"}
+{"at":"2026-12-13T02:24:47.536Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14829.47 MB"}
+{"at":"2026-12-13T02:24:47.536Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:47.536Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:47.811Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:47.811Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020203.61 MB"}
+{"at":"2026-12-13T02:24:47.811Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14825.17 MB"}
+{"at":"2026-12-13T02:24:47.811Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:47.811Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:47.917Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:47.917Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020137.46 MB"}
+{"at":"2026-12-13T02:24:47.917Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14794.95 MB"}
+{"at":"2026-12-13T02:24:47.917Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:47.917Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:48.165Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:48.165Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020210.96 MB"}
+{"at":"2026-12-13T02:24:48.165Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14796.53 MB"}
+{"at":"2026-12-13T02:24:48.165Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:48.165Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:48.266Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:48.266Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020143.69 MB"}
+{"at":"2026-12-13T02:24:48.266Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14795.73 MB"}
+{"at":"2026-12-13T02:24:48.266Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:48.266Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:48.545Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:48.545Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020200.40 MB"}
+{"at":"2026-12-13T02:24:48.545Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14786.65 MB"}
+{"at":"2026-12-13T02:24:48.545Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:48.545Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:48.653Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:48.653Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020133.96 MB"}
+{"at":"2026-12-13T02:24:48.653Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14776.16 MB"}
+{"at":"2026-12-13T02:24:48.653Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:48.653Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:48.928Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:48.928Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020206.34 MB"}
+{"at":"2026-12-13T02:24:48.928Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14774.60 MB"}
+{"at":"2026-12-13T02:24:48.928Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:48.928Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:49.030Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:49.030Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020140.29 MB"}
+{"at":"2026-12-13T02:24:49.030Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14777.10 MB"}
+{"at":"2026-12-13T02:24:49.030Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:49.030Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:49.293Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:49.293Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020197.45 MB"}
+{"at":"2026-12-13T02:24:49.293Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14803.44 MB"}
+{"at":"2026-12-13T02:24:49.293Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:49.293Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:49.397Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:49.397Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020131.25 MB"}
+{"at":"2026-12-13T02:24:49.397Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14805.95 MB"}
+{"at":"2026-12-13T02:24:49.397Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:49.397Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:49.674Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:49.674Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020204.06 MB"}
+{"at":"2026-12-13T02:24:49.674Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14793.12 MB"}
+{"at":"2026-12-13T02:24:49.674Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:49.674Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:49.781Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:49.781Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020136.95 MB"}
+{"at":"2026-12-13T02:24:49.781Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14793.93 MB"}
+{"at":"2026-12-13T02:24:49.781Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:49.781Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:50.043Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:50.043Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020193.46 MB"}
+{"at":"2026-12-13T02:24:50.044Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14820.91 MB"}
+{"at":"2026-12-13T02:24:50.044Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:50.044Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:50.151Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:50.151Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020127.00 MB"}
+{"at":"2026-12-13T02:24:50.151Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14816.94 MB"}
+{"at":"2026-12-13T02:24:50.151Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:50.151Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:50.428Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:50.428Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020199.59 MB"}
+{"at":"2026-12-13T02:24:50.428Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14812.54 MB"}
+{"at":"2026-12-13T02:24:50.428Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:50.428Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:50.547Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:50.547Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020514.09 MB"}
+{"at":"2026-12-13T02:24:50.547Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15141.05 MB"}
+{"at":"2026-12-13T02:24:50.547Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:50.547Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:50.829Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:50.829Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020570.44 MB"}
+{"at":"2026-12-13T02:24:50.829Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15134.55 MB"}
+{"at":"2026-12-13T02:24:50.829Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:50.829Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:50.929Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:50.929Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020503.95 MB"}
+{"at":"2026-12-13T02:24:50.929Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15134.90 MB"}
+{"at":"2026-12-13T02:24:50.929Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:50.929Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:51.210Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:51.210Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020560.64 MB"}
+{"at":"2026-12-13T02:24:51.210Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15166.84 MB"}
+{"at":"2026-12-13T02:24:51.210Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:51.210Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:51.314Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:24:51.314Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020494.59 MB"}
+{"at":"2026-12-13T02:24:51.314Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15160.77 MB"}
+{"at":"2026-12-13T02:24:51.314Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:24:51.314Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:24:51.983Z","stage":"storyboard","level":"info","msg":"✔ Storyboard: done"}
+{"at":"2026-12-13T02:24:51.987Z","stage":"cast","level":"info","msg":"▶ Personajes"}
+{"at":"2026-12-13T02:24:51.987Z","stage":"cast","level":"info","msg":"✔ Personajes: done"}
+{"at":"2026-12-13T02:24:51.989Z","stage":"sets","level":"info","msg":"▶ Escenarios"}
+{"at":"2026-12-13T02:24:51.990Z","stage":"sets","level":"info","msg":"✔ Escenarios: done"}
+{"at":"2026-12-13T02:24:51.993Z","stage":"estimate","level":"info","msg":"▶ Estimación de costos"}
+{"at":"2026-12-13T02:24:51.996Z","stage":"estimate","level":"info","msg":"Créditos por gastar: ~2950 (sin caché serían ~3510)."}
+{"at":"2026-12-13T02:24:51.996Z","stage":"estimate","level":"info","msg":"✔ Estimación de costos: done"}
+{"at":"2026-12-13T02:24:52.000Z","stage":"approval_budget","level":"info","msg":"▶ Aprobación de presupuesto"}
+{"at":"2026-12-13T02:24:52.000Z","stage":"approval_budget","level":"info","msg":"⏸ Aprobación de presupuesto: waiting_approval — Se necesitan ~2950 créditos de ElevenLabs. Aprueba con \"factory approve tres-diecisiete-ep01 presupuesto --credits 3246\" o desde el panel."}
+{"at":"2026-12-13T02:24:55.746Z","stage":"approval_budget","level":"info","msg":"Aprobación de presupuesto registrada por usuario (pidió producir el piloto con ElevenLabs, 2026-12-13) (3500 créditos)."}
+{"at":"2026-12-13T02:24:56.068Z","stage":"approval_budget","level":"info","msg":"▶ Aprobación de presupuesto"}
+{"at":"2026-12-13T02:24:56.068Z","stage":"approval_budget","level":"info","msg":"✔ Aprobación de presupuesto: done — Aprobado por usuario (pidió producir el piloto con ElevenLabs, 2026-12-13)."}
+{"at":"2026-12-13T02:24:56.074Z","stage":"audio","level":"info","msg":"▶ Audio"}
+{"at":"2026-12-13T02:24:56.223Z","stage":"audio","level":"info","msg":"Audio de \"La mirilla\""}
+{"at":"2026-12-13T02:24:56.226Z","stage":"audio","level":"info","msg":"  pendiente de generar: 24 audios, ~1930 créditos estimados"}
+{"at":"2026-12-13T02:24:56.226Z","stage":"audio","level":"info","msg":"  voz n1: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:24:58.099Z","stage":"audio","level":"info","msg":"    -> 4.14s"}
+{"at":"2026-12-13T02:24:58.099Z","stage":"audio","level":"info","msg":"  voz n2: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:24:59.692Z","stage":"audio","level":"info","msg":"    -> 4.29s"}
+{"at":"2026-12-13T02:24:59.693Z","stage":"audio","level":"info","msg":"  voz l1: generando con ElevenLabs (Lucía)..."}
+{"at":"2026-12-13T02:25:00.944Z","stage":"audio","level":"info","msg":"    -> 2.85s"}
+{"at":"2026-12-13T02:25:00.945Z","stage":"audio","level":"info","msg":"  voz o1: generando con ElevenLabs (La otra Lucía)..."}
+{"at":"2026-12-13T02:25:02.154Z","stage":"audio","level":"info","msg":"    -> 2.45s"}
+{"at":"2026-12-13T02:25:02.155Z","stage":"audio","level":"info","msg":"  voz n3: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:03.225Z","stage":"audio","level":"info","msg":"    -> 2.24s"}
+{"at":"2026-12-13T02:25:03.226Z","stage":"audio","level":"info","msg":"  voz n4: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:04.382Z","stage":"audio","level":"info","msg":"    -> 3.00s"}
+{"at":"2026-12-13T02:25:04.383Z","stage":"audio","level":"info","msg":"  voz n5: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:05.611Z","stage":"audio","level":"info","msg":"    -> 2.85s"}
+{"at":"2026-12-13T02:25:05.612Z","stage":"audio","level":"info","msg":"  voz o2: generando con ElevenLabs (La otra Lucía)..."}
+{"at":"2026-12-13T02:25:06.552Z","stage":"audio","level":"info","msg":"    -> 1.49s"}
+{"at":"2026-12-13T02:25:06.553Z","stage":"audio","level":"info","msg":"  voz n6: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:08.110Z","stage":"audio","level":"info","msg":"    -> 5.21s"}
+{"at":"2026-12-13T02:25:08.111Z","stage":"audio","level":"info","msg":"  voz n7: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:09.370Z","stage":"audio","level":"info","msg":"    -> 3.53s"}
+{"at":"2026-12-13T02:25:09.371Z","stage":"audio","level":"info","msg":"  voz l2: generando con ElevenLabs (Lucía)..."}
+{"at":"2026-12-13T02:25:10.571Z","stage":"audio","level":"info","msg":"    -> 2.46s"}
+{"at":"2026-12-13T02:25:10.572Z","stage":"audio","level":"info","msg":"  voz o3: generando con ElevenLabs (La otra Lucía)..."}
+{"at":"2026-12-13T02:25:11.778Z","stage":"audio","level":"info","msg":"    -> 2.45s"}
+{"at":"2026-12-13T02:25:11.780Z","stage":"audio","level":"info","msg":"  voz o4: generando con ElevenLabs (La otra Lucía)..."}
+{"at":"2026-12-13T02:25:13.087Z","stage":"audio","level":"info","msg":"    -> 3.25s"}
+{"at":"2026-12-13T02:25:13.088Z","stage":"audio","level":"info","msg":"  voz n8: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:14.178Z","stage":"audio","level":"info","msg":"    -> 2.31s"}
+{"at":"2026-12-13T02:25:14.179Z","stage":"audio","level":"info","msg":"  voz n9: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:15.580Z","stage":"audio","level":"info","msg":"    -> 3.08s"}
+{"at":"2026-12-13T02:25:15.582Z","stage":"audio","level":"info","msg":"  voz cta: generando con ElevenLabs (Narradora)..."}
+{"at":"2026-12-13T02:25:17.822Z","stage":"audio","level":"info","msg":"    -> 6.88s"}
+{"at":"2026-12-13T02:25:17.826Z","stage":"audio","level":"info","msg":"  sfx lluvia: generando..."}
+{"at":"2026-12-13T02:25:19.790Z","stage":"audio","level":"info","msg":"  sfx refri: generando..."}
+{"at":"2026-12-13T02:25:21.943Z","stage":"audio","level":"info","msg":"  sfx toques: generando..."}
+{"at":"2026-12-13T02:25:23.238Z","stage":"audio","level":"info","msg":"  sfx golpes: generando..."}
+{"at":"2026-12-13T02:25:25.073Z","stage":"audio","level":"info","msg":"  sfx pantuflas: generando..."}
+{"at":"2026-12-13T02:25:26.639Z","stage":"audio","level":"info","msg":"  sfx fluorescente: generando..."}
+{"at":"2026-12-13T02:25:28.567Z","stage":"audio","level":"info","msg":"  sfx puerta_cuarto: generando..."}
+{"at":"2026-12-13T02:25:30.106Z","stage":"audio","level":"info","msg":"  sfx jadeo: generando..."}
+{"at":"2026-12-13T02:25:31.193Z","stage":"audio","level":"info","msg":"  sfx latido: reutilizado de voz-tumba-ep01/latido-163a05b869.wav (sin costo)"}
+{"at":"2026-12-13T02:25:31.194Z","stage":"audio","level":"info","msg":"  sfx impacto: reutilizado de voz-tumba-ep01/impacto-793a71402d.wav (sin costo)"}
+{"at":"2026-12-13T02:25:31.195Z","stage":"audio","level":"info","msg":"  sfx golpe: reutilizado de voz-tumba-ep01/golpe-2e0c7ee389.wav (sin costo)"}
+{"at":"2026-12-13T02:25:31.196Z","stage":"audio","level":"info","msg":"  sfx whoosh: reutilizado de voz-tumba-ep01/whoosh-3ce7ca401e.wav (sin costo)"}
+{"at":"2026-12-13T02:25:31.201Z","stage":"audio","level":"info","msg":"  duración del episodio según audios reales: 64.45s"}
+{"at":"2026-12-13T02:25:31.205Z","stage":"audio","level":"info","msg":"  pendiente de generar: 2 audios, ~798 créditos estimados"}
+{"at":"2026-12-13T02:25:31.205Z","stage":"audio","level":"info","msg":"  música m1_insomnio: componiendo 29.5s..."}
+{"at":"2026-12-13T02:25:38.024Z","stage":"audio","level":"info","msg":"  música m2_doble: componiendo 23.7s..."}
+{"at":"2026-12-13T02:25:44.723Z","stage":"audio","level":"info","msg":"✔ Audio: done"}
+{"at":"2026-12-13T02:25:44.727Z","stage":"animation","level":"info","msg":"▶ Animación (timeline)"}
+{"at":"2026-12-13T02:25:44.732Z","stage":"animation","level":"info","msg":"Timeline: 64.45s, 1934 frames, 29 planos"}
+{"at":"2026-12-13T02:25:44.732Z","stage":"animation","level":"info","msg":"  s1                 0.00 -> 5.01"}
+{"at":"2026-12-13T02:25:44.732Z","stage":"animation","level":"info","msg":"  s2                 5.01 -> 12.98"}
+{"at":"2026-12-13T02:25:44.732Z","stage":"animation","level":"info","msg":"  s3                12.98 -> 18.86"}
+{"at":"2026-12-13T02:25:44.732Z","stage":"animation","level":"info","msg":"  s4                18.86 -> 28.01"}
+{"at":"2026-12-13T02:25:44.732Z","stage":"animation","level":"info","msg":"  s5                28.01 -> 33.79"}
+{"at":"2026-12-13T02:25:44.733Z","stage":"animation","level":"info","msg":"  s6                33.79 -> 40.90"}
+{"at":"2026-12-13T02:25:44.733Z","stage":"animation","level":"info","msg":"  s7                40.90 -> 49.41"}
+{"at":"2026-12-13T02:25:44.733Z","stage":"animation","level":"info","msg":"  s8                49.41 -> 55.99"}
+{"at":"2026-12-13T02:25:44.733Z","stage":"animation","level":"info","msg":"  s9                55.99 -> 64.45"}
+{"at":"2026-12-13T02:25:44.738Z","stage":"animation","level":"info","msg":"Validación de tres-diecisiete-ep01: OK (0 errores, 0 avisos)\n  Estadísticas: lines=16, scenes=9, shots=29, sfx=12, music=2, estimatedSpeechSeconds=53.3, duration=64.45, avgShotSeconds=2.22"}
+{"at":"2026-12-13T02:25:44.738Z","stage":"animation","level":"info","msg":"✔ Animación (timeline): done"}
+{"at":"2026-12-13T02:25:44.741Z","stage":"render","level":"info","msg":"▶ Render"}
+{"at":"2026-12-13T02:25:45.025Z","stage":"render","level":"info","msg":"Empaquetando proyecto Remotion..."}
+{"at":"2026-12-13T02:25:47.444Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:25:47.444Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020141.00 MB"}
+{"at":"2026-12-13T02:25:47.444Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15011.27 MB"}
+{"at":"2026-12-13T02:25:47.444Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:25:47.444Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:25:47.591Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:25:47.591Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020072.65 MB"}
+{"at":"2026-12-13T02:25:47.591Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14968.95 MB"}
+{"at":"2026-12-13T02:25:47.591Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:25:47.591Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:25:47.725Z","stage":"render","level":"info","msg":"Renderizando 1934 frames (64.5s) a 1080x1920..."}
+{"at":"2026-12-13T02:25:47.811Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:25:47.811Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020134.39 MB"}
+{"at":"2026-12-13T02:25:47.811Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14947.61 MB"}
+{"at":"2026-12-13T02:25:47.811Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:25:47.811Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:25:47.878Z","stage":"render","level":"info","msg":"  0%"}
+{"at":"2026-12-13T02:25:47.937Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:25:47.938Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020024.69 MB"}
+{"at":"2026-12-13T02:25:47.938Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14909.34 MB"}
+{"at":"2026-12-13T02:25:47.938Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:25:47.938Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:25:47.940Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:25:47.940Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020023.82 MB"}
+{"at":"2026-12-13T02:25:47.940Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14907.46 MB"}
+{"at":"2026-12-13T02:25:47.940Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:25:47.940Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:25:47.955Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:25:47.955Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020014.09 MB"}
+{"at":"2026-12-13T02:25:47.955Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14901.63 MB"}
+{"at":"2026-12-13T02:25:47.956Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:25:47.956Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:25:47.969Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:25:47.970Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020009.61 MB"}
+{"at":"2026-12-13T02:25:47.970Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14897.98 MB"}
+{"at":"2026-12-13T02:25:47.970Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:25:47.970Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:25:59.589Z","stage":"render","level":"info","msg":"  5%"}
+{"at":"2026-12-13T02:26:09.692Z","stage":"render","level":"info","msg":"  10%"}
+{"at":"2026-12-13T02:26:18.916Z","stage":"render","level":"info","msg":"  15%"}
+{"at":"2026-12-13T02:26:27.384Z","stage":"render","level":"info","msg":"  20%"}
+{"at":"2026-12-13T02:26:36.225Z","stage":"render","level":"info","msg":"  25%"}
+{"at":"2026-12-13T02:26:45.356Z","stage":"render","level":"info","msg":"  30%"}
+{"at":"2026-12-13T02:26:53.142Z","stage":"render","level":"info","msg":"  35%"}
+{"at":"2026-12-13T02:27:00.799Z","stage":"render","level":"info","msg":"  40%"}
+{"at":"2026-12-13T02:27:10.260Z","stage":"render","level":"info","msg":"  45%"}
+{"at":"2026-12-13T02:27:19.979Z","stage":"render","level":"info","msg":"  50%"}
+{"at":"2026-12-13T02:27:28.606Z","stage":"render","level":"info","msg":"  55%"}
+{"at":"2026-12-13T02:27:37.323Z","stage":"render","level":"info","msg":"  60%"}
+{"at":"2026-12-13T02:27:46.961Z","stage":"render","level":"info","msg":"  65%"}
+{"at":"2026-12-13T02:27:55.380Z","stage":"render","level":"info","msg":"  70%"}
+{"at":"2026-12-13T02:28:05.276Z","stage":"render","level":"info","msg":"  75%"}
+{"at":"2026-12-13T02:28:14.664Z","stage":"render","level":"info","msg":"  80%"}
+{"at":"2026-12-13T02:28:25.852Z","stage":"render","level":"info","msg":"  85%"}
+{"at":"2026-12-13T02:28:37.975Z","stage":"render","level":"info","msg":"  90%"}
+{"at":"2026-12-13T02:28:49.512Z","stage":"render","level":"info","msg":"  100%"}
+{"at":"2026-12-13T02:28:49.614Z","stage":"render","level":"info","msg":"Masterizando audio con FFmpeg (loudnorm -14 LUFS)..."}
+{"at":"2026-12-13T02:28:53.572Z","stage":"render","level":"info","msg":"Listo: /home/user/futbol-libre/cartoon-studio/productions/tres-diecisiete-ep01/work/master.mp4 (64.50s)"}
+{"at":"2026-12-13T02:28:53.614Z","stage":"render","level":"info","msg":"✔ Render: done"}
+{"at":"2026-12-13T02:28:53.618Z","stage":"qc","level":"info","msg":"▶ Control de calidad"}
+{"at":"2026-12-13T02:29:05.215Z","stage":"qc","level":"error","msg":"✖ Control de calidad: failed — QC bloqueante: Sin pantallas negras involuntarias (≥0.5 s, excepto inicio/fin)"}
+{"at":"2026-12-13T02:32:04.497Z","stage":"script","level":"info","msg":"▶ Guion"}
+{"at":"2026-12-13T02:32:04.505Z","stage":"script","level":"info","msg":"Validación de tres-diecisiete-ep01: OK (0 errores, 0 avisos)\n  ℹ [audio] Sin audio generado: validación estática (sin duraciones reales).\n  Estadísticas: lines=16, scenes=9, shots=29, sfx=12, music=2, estimatedSpeechSeconds=53.3"}
+{"at":"2026-12-13T02:32:04.505Z","stage":"script","level":"info","msg":"✔ Guion: done"}
+{"at":"2026-12-13T02:32:04.515Z","stage":"storyboard","level":"info","msg":"▶ Storyboard"}
+{"at":"2026-12-13T02:32:07.948Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:07.948Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020535.63 MB"}
+{"at":"2026-12-13T02:32:07.948Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14943.52 MB"}
+{"at":"2026-12-13T02:32:07.948Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:07.948Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:08.204Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:08.204Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020344.53 MB"}
+{"at":"2026-12-13T02:32:08.204Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14893.33 MB"}
+{"at":"2026-12-13T02:32:08.204Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:08.204Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:08.370Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:08.370Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020369.79 MB"}
+{"at":"2026-12-13T02:32:08.370Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14861.61 MB"}
+{"at":"2026-12-13T02:32:08.370Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:08.370Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:08.470Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:08.471Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020316.16 MB"}
+{"at":"2026-12-13T02:32:08.471Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14820.13 MB"}
+{"at":"2026-12-13T02:32:08.471Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:08.471Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:08.792Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:08.792Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020369.91 MB"}
+{"at":"2026-12-13T02:32:08.792Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14798.99 MB"}
+{"at":"2026-12-13T02:32:08.792Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:08.792Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:08.897Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:08.898Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020301.98 MB"}
+{"at":"2026-12-13T02:32:08.898Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14778.17 MB"}
+{"at":"2026-12-13T02:32:08.898Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:08.898Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:09.185Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:09.185Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020359.48 MB"}
+{"at":"2026-12-13T02:32:09.185Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14763.36 MB"}
+{"at":"2026-12-13T02:32:09.185Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:09.185Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:09.297Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:09.297Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020292.24 MB"}
+{"at":"2026-12-13T02:32:09.297Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14763.82 MB"}
+{"at":"2026-12-13T02:32:09.297Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:09.297Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:09.584Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:09.584Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020363.27 MB"}
+{"at":"2026-12-13T02:32:09.584Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14756.30 MB"}
+{"at":"2026-12-13T02:32:09.584Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:09.584Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:09.686Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:09.686Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020296.07 MB"}
+{"at":"2026-12-13T02:32:09.686Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14729.56 MB"}
+{"at":"2026-12-13T02:32:09.686Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:09.686Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:09.960Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:09.960Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020352.43 MB"}
+{"at":"2026-12-13T02:32:09.960Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14719.70 MB"}
+{"at":"2026-12-13T02:32:09.960Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:09.960Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:10.065Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:10.065Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020286.09 MB"}
+{"at":"2026-12-13T02:32:10.065Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14719.41 MB"}
+{"at":"2026-12-13T02:32:10.065Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:10.065Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:10.345Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:10.345Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020358.06 MB"}
+{"at":"2026-12-13T02:32:10.345Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14723.41 MB"}
+{"at":"2026-12-13T02:32:10.345Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:10.345Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:10.453Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:10.453Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020292.18 MB"}
+{"at":"2026-12-13T02:32:10.453Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14718.44 MB"}
+{"at":"2026-12-13T02:32:10.453Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:10.453Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:10.727Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:10.728Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020348.04 MB"}
+{"at":"2026-12-13T02:32:10.728Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14724.50 MB"}
+{"at":"2026-12-13T02:32:10.728Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:10.728Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:10.833Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:10.833Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020282.21 MB"}
+{"at":"2026-12-13T02:32:10.833Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14709.32 MB"}
+{"at":"2026-12-13T02:32:10.833Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:10.833Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:11.111Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:11.111Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020354.34 MB"}
+{"at":"2026-12-13T02:32:11.111Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14726.74 MB"}
+{"at":"2026-12-13T02:32:11.111Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:11.111Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:11.218Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:11.219Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020288.00 MB"}
+{"at":"2026-12-13T02:32:11.219Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14723.71 MB"}
+{"at":"2026-12-13T02:32:11.219Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:11.219Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:11.493Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:11.493Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020344.39 MB"}
+{"at":"2026-12-13T02:32:11.493Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14724.72 MB"}
+{"at":"2026-12-13T02:32:11.493Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:11.493Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:11.601Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:11.601Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020277.83 MB"}
+{"at":"2026-12-13T02:32:11.601Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14710.15 MB"}
+{"at":"2026-12-13T02:32:11.601Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:11.601Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:11.881Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:11.881Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020350.22 MB"}
+{"at":"2026-12-13T02:32:11.881Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14701.30 MB"}
+{"at":"2026-12-13T02:32:11.881Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:11.881Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:11.984Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:11.984Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020283.75 MB"}
+{"at":"2026-12-13T02:32:11.984Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14708.98 MB"}
+{"at":"2026-12-13T02:32:11.984Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:11.984Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:12.262Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:12.262Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020341.53 MB"}
+{"at":"2026-12-13T02:32:12.262Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14694.08 MB"}
+{"at":"2026-12-13T02:32:12.262Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:12.262Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:12.366Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:12.366Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020278.23 MB"}
+{"at":"2026-12-13T02:32:12.366Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14682.38 MB"}
+{"at":"2026-12-13T02:32:12.366Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:12.366Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:12.661Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:12.661Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020351.46 MB"}
+{"at":"2026-12-13T02:32:12.661Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14679.73 MB"}
+{"at":"2026-12-13T02:32:12.661Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:12.661Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:12.764Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:12.764Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020284.82 MB"}
+{"at":"2026-12-13T02:32:12.764Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14677.80 MB"}
+{"at":"2026-12-13T02:32:12.764Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:12.764Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:13.022Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:13.022Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020343.78 MB"}
+{"at":"2026-12-13T02:32:13.022Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14732.14 MB"}
+{"at":"2026-12-13T02:32:13.022Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:13.022Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:13.125Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:13.126Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020277.32 MB"}
+{"at":"2026-12-13T02:32:13.126Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14721.74 MB"}
+{"at":"2026-12-13T02:32:13.126Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:13.126Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:13.375Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:13.375Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020334.48 MB"}
+{"at":"2026-12-13T02:32:13.375Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14713.37 MB"}
+{"at":"2026-12-13T02:32:13.375Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:13.375Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:13.481Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:13.481Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020268.14 MB"}
+{"at":"2026-12-13T02:32:13.481Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14712.11 MB"}
+{"at":"2026-12-13T02:32:13.481Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:13.481Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:13.747Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:13.747Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020345.25 MB"}
+{"at":"2026-12-13T02:32:13.747Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14707.00 MB"}
+{"at":"2026-12-13T02:32:13.747Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:13.747Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:13.855Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:13.855Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020278.91 MB"}
+{"at":"2026-12-13T02:32:13.855Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14705.99 MB"}
+{"at":"2026-12-13T02:32:13.855Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:13.855Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:14.127Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:14.128Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020335.65 MB"}
+{"at":"2026-12-13T02:32:14.128Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14705.78 MB"}
+{"at":"2026-12-13T02:32:14.128Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:14.128Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:14.239Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:14.239Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020269.19 MB"}
+{"at":"2026-12-13T02:32:14.239Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14705.52 MB"}
+{"at":"2026-12-13T02:32:14.239Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:14.239Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:14.494Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:14.494Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020344.62 MB"}
+{"at":"2026-12-13T02:32:14.494Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14705.08 MB"}
+{"at":"2026-12-13T02:32:14.494Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:14.494Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:14.599Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:14.599Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020278.09 MB"}
+{"at":"2026-12-13T02:32:14.600Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14705.16 MB"}
+{"at":"2026-12-13T02:32:14.600Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:14.600Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:14.878Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:14.878Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020334.82 MB"}
+{"at":"2026-12-13T02:32:14.878Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14722.61 MB"}
+{"at":"2026-12-13T02:32:14.878Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:14.878Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:14.977Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:14.977Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020268.41 MB"}
+{"at":"2026-12-13T02:32:14.977Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14729.89 MB"}
+{"at":"2026-12-13T02:32:14.977Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:14.977Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:15.265Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:15.266Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020340.87 MB"}
+{"at":"2026-12-13T02:32:15.266Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14719.73 MB"}
+{"at":"2026-12-13T02:32:15.266Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:15.266Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:15.373Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:15.373Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020274.82 MB"}
+{"at":"2026-12-13T02:32:15.373Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14718.57 MB"}
+{"at":"2026-12-13T02:32:15.373Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:15.373Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:15.660Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:15.660Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020331.43 MB"}
+{"at":"2026-12-13T02:32:15.660Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14718.38 MB"}
+{"at":"2026-12-13T02:32:15.660Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:15.660Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:15.769Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:15.769Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020264.93 MB"}
+{"at":"2026-12-13T02:32:15.769Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14717.23 MB"}
+{"at":"2026-12-13T02:32:15.769Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:15.769Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:16.047Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:16.047Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020337.34 MB"}
+{"at":"2026-12-13T02:32:16.047Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14712.23 MB"}
+{"at":"2026-12-13T02:32:16.047Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:16.047Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:16.155Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:16.155Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020271.15 MB"}
+{"at":"2026-12-13T02:32:16.155Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14711.43 MB"}
+{"at":"2026-12-13T02:32:16.155Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:16.155Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:16.409Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:16.409Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020327.99 MB"}
+{"at":"2026-12-13T02:32:16.409Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14722.62 MB"}
+{"at":"2026-12-13T02:32:16.409Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:16.409Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:16.507Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:16.507Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020261.54 MB"}
+{"at":"2026-12-13T02:32:16.507Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14725.89 MB"}
+{"at":"2026-12-13T02:32:16.507Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:16.507Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:16.792Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:16.792Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020332.13 MB"}
+{"at":"2026-12-13T02:32:16.792Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14728.36 MB"}
+{"at":"2026-12-13T02:32:16.792Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:16.792Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:16.899Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:16.899Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020265.65 MB"}
+{"at":"2026-12-13T02:32:16.899Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14728.36 MB"}
+{"at":"2026-12-13T02:32:16.899Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:16.899Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:17.180Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:17.180Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020323.58 MB"}
+{"at":"2026-12-13T02:32:17.180Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14738.20 MB"}
+{"at":"2026-12-13T02:32:17.180Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:17.181Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:17.295Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:17.295Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020648.78 MB"}
+{"at":"2026-12-13T02:32:17.295Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15085.08 MB"}
+{"at":"2026-12-13T02:32:17.295Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:17.295Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:17.575Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:17.576Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020705.17 MB"}
+{"at":"2026-12-13T02:32:17.576Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15114.41 MB"}
+{"at":"2026-12-13T02:32:17.576Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:17.576Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:17.670Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:17.670Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020638.92 MB"}
+{"at":"2026-12-13T02:32:17.670Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15108.96 MB"}
+{"at":"2026-12-13T02:32:17.670Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:17.670Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:17.944Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:17.944Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020695.59 MB"}
+{"at":"2026-12-13T02:32:17.944Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15112.17 MB"}
+{"at":"2026-12-13T02:32:17.944Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:17.944Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:18.039Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:18.039Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020629.15 MB"}
+{"at":"2026-12-13T02:32:18.039Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15111.89 MB"}
+{"at":"2026-12-13T02:32:18.039Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:18.039Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:18.297Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:18.297Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020705.56 MB"}
+{"at":"2026-12-13T02:32:18.297Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15145.08 MB"}
+{"at":"2026-12-13T02:32:18.297Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:18.297Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:18.390Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:18.390Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020639.07 MB"}
+{"at":"2026-12-13T02:32:18.390Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15144.93 MB"}
+{"at":"2026-12-13T02:32:18.390Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:18.390Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:18.681Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:18.681Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020695.53 MB"}
+{"at":"2026-12-13T02:32:18.681Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15136.07 MB"}
+{"at":"2026-12-13T02:32:18.681Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:18.681Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:18.782Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:18.782Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020629.33 MB"}
+{"at":"2026-12-13T02:32:18.782Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15128.34 MB"}
+{"at":"2026-12-13T02:32:18.782Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:18.782Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:19.068Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:19.069Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020704.93 MB"}
+{"at":"2026-12-13T02:32:19.069Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15164.33 MB"}
+{"at":"2026-12-13T02:32:19.069Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:19.069Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:19.171Z","stage":"storyboard","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:19.171Z","stage":"storyboard","level":"warn","msg":"Memory reported by CGroup: 8796093020638.89 MB"}
+{"at":"2026-12-13T02:32:19.171Z","stage":"storyboard","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15164.28 MB"}
+{"at":"2026-12-13T02:32:19.171Z","stage":"storyboard","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:19.171Z","stage":"storyboard","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:19.891Z","stage":"storyboard","level":"info","msg":"✔ Storyboard: done"}
+{"at":"2026-12-13T02:32:19.894Z","stage":"cast","level":"info","msg":"▶ Personajes"}
+{"at":"2026-12-13T02:32:19.895Z","stage":"cast","level":"info","msg":"✔ Personajes: done"}
+{"at":"2026-12-13T02:32:19.898Z","stage":"sets","level":"info","msg":"▶ Escenarios"}
+{"at":"2026-12-13T02:32:19.898Z","stage":"sets","level":"info","msg":"✔ Escenarios: done"}
+{"at":"2026-12-13T02:32:19.901Z","stage":"estimate","level":"info","msg":"▶ Estimación de costos"}
+{"at":"2026-12-13T02:32:19.906Z","stage":"estimate","level":"info","msg":"Créditos por gastar: ~0 (sin caché serían ~3288)."}
+{"at":"2026-12-13T02:32:19.906Z","stage":"estimate","level":"info","msg":"✔ Estimación de costos: done"}
+{"at":"2026-12-13T02:32:19.909Z","stage":"approval_budget","level":"info","msg":"▶ Aprobación de presupuesto"}
+{"at":"2026-12-13T02:32:19.909Z","stage":"approval_budget","level":"info","msg":"✔ Aprobación de presupuesto: done — No hay gasto: todo el audio está en caché o se reutiliza."}
+{"at":"2026-12-13T02:32:19.912Z","stage":"audio","level":"info","msg":"▶ Audio"}
+{"at":"2026-12-13T02:32:20.002Z","stage":"audio","level":"info","msg":"Audio de \"La mirilla\""}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n1: en caché (4.14s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n2: en caché (4.29s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz l1: en caché (2.85s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz o1: en caché (2.45s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n3: en caché (2.24s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n4: en caché (3.00s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n5: en caché (2.85s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz o2: en caché (1.49s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n6: en caché (5.21s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n7: en caché (3.53s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz l2: en caché (2.46s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz o3: en caché (2.45s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz o4: en caché (3.25s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n8: en caché (2.31s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz n9: en caché (3.08s)"}
+{"at":"2026-12-13T02:32:20.005Z","stage":"audio","level":"info","msg":"  voz cta: en caché (6.88s)"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx lluvia: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx refri: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx toques: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx golpes: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx pantuflas: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx fluorescente: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx puerta_cuarto: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx jadeo: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx latido: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx impacto: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx golpe: en caché"}
+{"at":"2026-12-13T02:32:20.007Z","stage":"audio","level":"info","msg":"  sfx whoosh: en caché"}
+{"at":"2026-12-13T02:32:20.009Z","stage":"audio","level":"info","msg":"  duración del episodio según audios reales: 64.45s"}
+{"at":"2026-12-13T02:32:20.015Z","stage":"audio","level":"info","msg":"  música m1_insomnio: en caché"}
+{"at":"2026-12-13T02:32:20.015Z","stage":"audio","level":"info","msg":"  música m2_doble: en caché"}
+{"at":"2026-12-13T02:32:20.017Z","stage":"audio","level":"info","msg":"✔ Audio: done"}
+{"at":"2026-12-13T02:32:20.019Z","stage":"animation","level":"info","msg":"▶ Animación (timeline)"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"Timeline: 64.45s, 1934 frames, 29 planos"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s1                 0.00 -> 5.01"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s2                 5.01 -> 12.98"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s3                12.98 -> 18.86"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s4                18.86 -> 28.01"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s5                28.01 -> 33.79"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s6                33.79 -> 40.90"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s7                40.90 -> 49.41"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s8                49.41 -> 55.99"}
+{"at":"2026-12-13T02:32:20.023Z","stage":"animation","level":"info","msg":"  s9                55.99 -> 64.45"}
+{"at":"2026-12-13T02:32:20.026Z","stage":"animation","level":"info","msg":"Validación de tres-diecisiete-ep01: OK (0 errores, 0 avisos)\n  Estadísticas: lines=16, scenes=9, shots=29, sfx=12, music=2, estimatedSpeechSeconds=53.3, duration=64.45, avgShotSeconds=2.22"}
+{"at":"2026-12-13T02:32:20.026Z","stage":"animation","level":"info","msg":"✔ Animación (timeline): done"}
+{"at":"2026-12-13T02:32:20.029Z","stage":"render","level":"info","msg":"▶ Render"}
+{"at":"2026-12-13T02:32:20.031Z","stage":"render","level":"info","msg":"Empaquetando proyecto Remotion..."}
+{"at":"2026-12-13T02:32:21.966Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:21.966Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020197.55 MB"}
+{"at":"2026-12-13T02:32:21.966Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14906.79 MB"}
+{"at":"2026-12-13T02:32:21.966Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:21.966Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:22.092Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:22.092Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020129.59 MB"}
+{"at":"2026-12-13T02:32:22.092Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14843.11 MB"}
+{"at":"2026-12-13T02:32:22.092Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:22.092Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:22.209Z","stage":"render","level":"info","msg":"Renderizando 1934 frames (64.5s) a 1080x1920..."}
+{"at":"2026-12-13T02:32:22.274Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:22.274Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020200.11 MB"}
+{"at":"2026-12-13T02:32:22.274Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14820.63 MB"}
+{"at":"2026-12-13T02:32:22.274Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:22.274Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:22.339Z","stage":"render","level":"info","msg":"  0%"}
+{"at":"2026-12-13T02:32:22.409Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:22.409Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020086.21 MB"}
+{"at":"2026-12-13T02:32:22.409Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14777.04 MB"}
+{"at":"2026-12-13T02:32:22.409Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:22.409Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:22.420Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:22.420Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020080.43 MB"}
+{"at":"2026-12-13T02:32:22.421Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14776.46 MB"}
+{"at":"2026-12-13T02:32:22.421Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:22.421Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:22.424Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:22.424Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020079.71 MB"}
+{"at":"2026-12-13T02:32:22.424Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14775.89 MB"}
+{"at":"2026-12-13T02:32:22.424Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:22.424Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:22.434Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:32:22.434Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020078.41 MB"}
+{"at":"2026-12-13T02:32:22.434Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14775.89 MB"}
+{"at":"2026-12-13T02:32:22.434Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:32:22.434Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:32:32.972Z","stage":"render","level":"info","msg":"  5%"}
+{"at":"2026-12-13T02:32:43.530Z","stage":"render","level":"info","msg":"  10%"}
+{"at":"2026-12-13T02:32:52.490Z","stage":"render","level":"info","msg":"  15%"}
+{"at":"2026-12-13T02:33:00.992Z","stage":"render","level":"info","msg":"  20%"}
+{"at":"2026-12-13T02:33:09.899Z","stage":"render","level":"info","msg":"  25%"}
+{"at":"2026-12-13T02:33:18.924Z","stage":"render","level":"info","msg":"  30%"}
+{"at":"2026-12-13T02:33:26.752Z","stage":"render","level":"info","msg":"  35%"}
+{"at":"2026-12-13T02:33:34.774Z","stage":"render","level":"info","msg":"  40%"}
+{"at":"2026-12-13T02:33:44.224Z","stage":"render","level":"info","msg":"  45%"}
+{"at":"2026-12-13T02:33:53.925Z","stage":"render","level":"info","msg":"  50%"}
+{"at":"2026-12-13T02:34:02.635Z","stage":"render","level":"info","msg":"  55%"}
+{"at":"2026-12-13T02:34:11.380Z","stage":"render","level":"info","msg":"  60%"}
+{"at":"2026-12-13T02:34:20.878Z","stage":"render","level":"info","msg":"  65%"}
+{"at":"2026-12-13T02:34:29.677Z","stage":"render","level":"info","msg":"  70%"}
+{"at":"2026-12-13T02:34:39.564Z","stage":"render","level":"info","msg":"  75%"}
+{"at":"2026-12-13T02:34:49.139Z","stage":"render","level":"info","msg":"  80%"}
+{"at":"2026-12-13T02:35:00.948Z","stage":"render","level":"info","msg":"  85%"}
+{"at":"2026-12-13T02:35:13.129Z","stage":"render","level":"info","msg":"  90%"}
+{"at":"2026-12-13T02:35:24.631Z","stage":"render","level":"info","msg":"  100%"}
+{"at":"2026-12-13T02:35:24.726Z","stage":"render","level":"info","msg":"Masterizando audio con FFmpeg (loudnorm -14 LUFS)..."}
+{"at":"2026-12-13T02:35:28.773Z","stage":"render","level":"info","msg":"Listo: /home/user/futbol-libre/cartoon-studio/productions/tres-diecisiete-ep01/work/master.mp4 (64.50s)"}
+{"at":"2026-12-13T02:35:28.816Z","stage":"render","level":"info","msg":"✔ Render: done"}
+{"at":"2026-12-13T02:35:28.821Z","stage":"qc","level":"info","msg":"▶ Control de calidad"}
+{"at":"2026-12-13T02:35:40.530Z","stage":"qc","level":"error","msg":"✖ Control de calidad: failed — QC bloqueante: Sin pantallas negras involuntarias (≥0.5 s, excepto inicio/fin)"}
+{"at":"2026-12-13T02:36:24.079Z","stage":"render","level":"info","msg":"▶ Render"}
+{"at":"2026-12-13T02:36:24.341Z","stage":"render","level":"info","msg":"Empaquetando proyecto Remotion..."}
+{"at":"2026-12-13T02:36:26.735Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:36:26.735Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020328.38 MB"}
+{"at":"2026-12-13T02:36:26.735Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15152.84 MB"}
+{"at":"2026-12-13T02:36:26.735Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:36:26.735Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:36:26.858Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:36:26.859Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020260.60 MB"}
+{"at":"2026-12-13T02:36:26.859Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15134.18 MB"}
+{"at":"2026-12-13T02:36:26.859Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:36:26.859Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:36:26.985Z","stage":"render","level":"info","msg":"Renderizando 1934 frames (64.5s) a 1080x1920..."}
+{"at":"2026-12-13T02:36:27.036Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:36:27.036Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020318.43 MB"}
+{"at":"2026-12-13T02:36:27.036Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15131.54 MB"}
+{"at":"2026-12-13T02:36:27.036Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:36:27.036Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:36:27.091Z","stage":"render","level":"info","msg":"  0%"}
+{"at":"2026-12-13T02:36:27.156Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:36:27.156Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020203.82 MB"}
+{"at":"2026-12-13T02:36:27.156Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15122.70 MB"}
+{"at":"2026-12-13T02:36:27.156Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:36:27.156Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:36:27.162Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:36:27.162Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020199.91 MB"}
+{"at":"2026-12-13T02:36:27.162Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15122.70 MB"}
+{"at":"2026-12-13T02:36:27.162Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:36:27.162Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:36:27.164Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:36:27.164Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020199.63 MB"}
+{"at":"2026-12-13T02:36:27.164Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15122.70 MB"}
+{"at":"2026-12-13T02:36:27.164Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:36:27.164Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:36:27.169Z","stage":"render","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:36:27.169Z","stage":"render","level":"warn","msg":"Memory reported by CGroup: 8796093020198.61 MB"}
+{"at":"2026-12-13T02:36:27.169Z","stage":"render","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 15122.70 MB"}
+{"at":"2026-12-13T02:36:27.169Z","stage":"render","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:36:27.169Z","stage":"render","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:36:37.820Z","stage":"render","level":"info","msg":"  5%"}
+{"at":"2026-12-13T02:36:47.967Z","stage":"render","level":"info","msg":"  10%"}
+{"at":"2026-12-13T02:36:57.788Z","stage":"render","level":"info","msg":"  15%"}
+{"at":"2026-12-13T02:37:05.931Z","stage":"render","level":"info","msg":"  20%"}
+{"at":"2026-12-13T02:37:14.888Z","stage":"render","level":"info","msg":"  25%"}
+{"at":"2026-12-13T02:37:23.944Z","stage":"render","level":"info","msg":"  30%"}
+{"at":"2026-12-13T02:37:31.781Z","stage":"render","level":"info","msg":"  35%"}
+{"at":"2026-12-13T02:37:39.564Z","stage":"render","level":"info","msg":"  40%"}
+{"at":"2026-12-13T02:37:49.004Z","stage":"render","level":"info","msg":"  45%"}
+{"at":"2026-12-13T02:37:58.968Z","stage":"render","level":"info","msg":"  50%"}
+{"at":"2026-12-13T02:38:07.950Z","stage":"render","level":"info","msg":"  55%"}
+{"at":"2026-12-13T02:38:16.576Z","stage":"render","level":"info","msg":"  60%"}
+{"at":"2026-12-13T02:38:26.113Z","stage":"render","level":"info","msg":"  65%"}
+{"at":"2026-12-13T02:38:35.064Z","stage":"render","level":"info","msg":"  70%"}
+{"at":"2026-12-13T02:38:44.936Z","stage":"render","level":"info","msg":"  75%"}
+{"at":"2026-12-13T02:38:54.264Z","stage":"render","level":"info","msg":"  80%"}
+{"at":"2026-12-13T02:39:06.025Z","stage":"render","level":"info","msg":"  85%"}
+{"at":"2026-12-13T02:39:18.448Z","stage":"render","level":"info","msg":"  90%"}
+{"at":"2026-12-13T02:39:30.224Z","stage":"render","level":"info","msg":"  100%"}
+{"at":"2026-12-13T02:39:30.321Z","stage":"render","level":"info","msg":"Masterizando audio con FFmpeg (loudnorm -14 LUFS)..."}
+{"at":"2026-12-13T02:39:34.389Z","stage":"render","level":"info","msg":"Listo: /home/user/futbol-libre/cartoon-studio/productions/tres-diecisiete-ep01/work/master.mp4 (64.50s)"}
+{"at":"2026-12-13T02:39:34.438Z","stage":"render","level":"info","msg":"✔ Render: done"}
+{"at":"2026-12-13T02:39:34.447Z","stage":"qc","level":"info","msg":"▶ Control de calidad"}
+{"at":"2026-12-13T02:39:46.173Z","stage":"qc","level":"info","msg":"✔ Control de calidad: done — 1 aviso(s), 7 punto(s) de revisión humana."}
+{"at":"2026-12-13T02:39:46.176Z","stage":"cover","level":"info","msg":"▶ Portada"}
+{"at":"2026-12-13T02:39:48.298Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:39:48.298Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019838.98 MB"}
+{"at":"2026-12-13T02:39:48.298Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14945.96 MB"}
+{"at":"2026-12-13T02:39:48.298Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:39:48.298Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:39:48.411Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:39:48.411Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019771.01 MB"}
+{"at":"2026-12-13T02:39:48.411Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14898.80 MB"}
+{"at":"2026-12-13T02:39:48.411Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:39:48.411Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:39:48.551Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:39:48.551Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019828.32 MB"}
+{"at":"2026-12-13T02:39:48.551Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14883.40 MB"}
+{"at":"2026-12-13T02:39:48.551Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:39:48.551Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:39:48.657Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:39:48.657Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019761.84 MB"}
+{"at":"2026-12-13T02:39:48.657Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14852.19 MB"}
+{"at":"2026-12-13T02:39:48.657Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:39:48.657Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:39:49.547Z","stage":"cover","level":"info","msg":"✔ Portada: done"}
+{"at":"2026-12-13T02:39:49.551Z","stage":"packages","level":"info","msg":"▶ Paquetes de publicación"}
+{"at":"2026-12-13T02:39:49.553Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
+{"at":"2026-12-13T02:39:49.556Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
+{"at":"2026-12-13T02:39:49.556Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve tres-diecisiete-ep01 publicacion\"."}
+{"at":"2026-12-13T02:40:16.726Z","stage":"cover","level":"info","msg":"▶ Portada"}
+{"at":"2026-12-13T02:40:19.650Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:19.650Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019670.53 MB"}
+{"at":"2026-12-13T02:40:19.650Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14937.11 MB"}
+{"at":"2026-12-13T02:40:19.650Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:19.650Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:19.783Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:19.783Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019601.83 MB"}
+{"at":"2026-12-13T02:40:19.784Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14896.92 MB"}
+{"at":"2026-12-13T02:40:19.784Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:19.784Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:19.928Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:19.928Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019650.48 MB"}
+{"at":"2026-12-13T02:40:19.928Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14874.59 MB"}
+{"at":"2026-12-13T02:40:19.928Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:19.928Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:20.033Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:20.033Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019607.18 MB"}
+{"at":"2026-12-13T02:40:20.033Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14858.58 MB"}
+{"at":"2026-12-13T02:40:20.033Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:20.033Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:20.909Z","stage":"cover","level":"info","msg":"✔ Portada: done"}
+{"at":"2026-12-13T02:40:20.918Z","stage":"packages","level":"info","msg":"▶ Paquetes de publicación"}
+{"at":"2026-12-13T02:40:20.920Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
+{"at":"2026-12-13T02:40:20.923Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
+{"at":"2026-12-13T02:40:20.923Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve tres-diecisiete-ep01 publicacion\"."}
+{"at":"2026-12-13T02:40:46.628Z","stage":"cover","level":"info","msg":"▶ Portada"}
+{"at":"2026-12-13T02:40:49.598Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:49.598Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019478.96 MB"}
+{"at":"2026-12-13T02:40:49.598Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14925.18 MB"}
+{"at":"2026-12-13T02:40:49.598Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:49.598Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:49.733Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:49.733Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019410.45 MB"}
+{"at":"2026-12-13T02:40:49.733Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14869.05 MB"}
+{"at":"2026-12-13T02:40:49.733Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:49.733Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:49.884Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:49.884Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019472.62 MB"}
+{"at":"2026-12-13T02:40:49.884Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14840.31 MB"}
+{"at":"2026-12-13T02:40:49.884Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:49.884Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:49.999Z","stage":"cover","level":"warn","msg":"Detected differing memory amounts:"}
+{"at":"2026-12-13T02:40:49.999Z","stage":"cover","level":"warn","msg":"Memory reported by CGroup: 8796093019406.68 MB"}
+{"at":"2026-12-13T02:40:49.999Z","stage":"cover","level":"warn","msg":"Memory reported by /proc/meminfo MemAvailable: 14827.71 MB"}
+{"at":"2026-12-13T02:40:49.999Z","stage":"cover","level":"warn","msg":"You might have inadvertently set the --memory flag of `docker run` to a value that is higher than the global Docker memory limit."}
+{"at":"2026-12-13T02:40:49.999Z","stage":"cover","level":"warn","msg":"Using the lower amount of memory for calculation."}
+{"at":"2026-12-13T02:40:50.671Z","stage":"cover","level":"info","msg":"✔ Portada: done"}
+{"at":"2026-12-13T02:40:50.678Z","stage":"packages","level":"info","msg":"▶ Paquetes de publicación"}
+{"at":"2026-12-13T02:40:50.682Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
+{"at":"2026-12-13T02:40:50.684Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
+{"at":"2026-12-13T02:40:50.685Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve tres-diecisiete-ep01 publicacion\"."}
+{"at":"2026-12-13T02:47:45.723Z","stage":"packages","level":"info","msg":"▶ Paquetes de publicación"}
+{"at":"2026-12-13T02:47:45.797Z","stage":"packages","level":"info","msg":"✔ Paquetes de publicación: done"}
+{"at":"2026-12-13T02:47:49.372Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
+{"at":"2026-12-13T02:47:49.372Z","stage":"approval_publish","level":"info","msg":"⏸ Aprobación final: waiting_approval — Revisa el video, qc.md y los paquetes; aprueba con \"factory approve tres-diecisiete-ep01 publicacion\"."}
+{"at":"2026-12-13T02:58:07.837Z","stage":"approval_publish","level":"info","msg":"Aprobación de publicacion registrada por usuario (aprobado en el chat, 2026-12-13)."}
+{"at":"2026-12-13T02:58:08.167Z","stage":"approval_publish","level":"info","msg":"▶ Aprobación final"}
+{"at":"2026-12-13T02:58:08.167Z","stage":"approval_publish","level":"info","msg":"✔ Aprobación final: done — Aprobado por usuario (aprobado en el chat, 2026-12-13) el 2026-12-13T02:58:07.836Z."}
+{"at":"2026-12-13T02:58:08.178Z","stage":"distribution","level":"info","msg":"▶ Distribución"}
+{"at":"2026-12-13T02:58:08.311Z","stage":"distribution","level":"info","msg":"tiktok: exportación manual lista (Sin credenciales de TikTok.)."}
+{"at":"2026-12-13T02:58:08.311Z","stage":"distribution","level":"info","msg":"facebook: exportación manual lista (Sin credenciales de Meta.)."}
+{"at":"2026-12-13T02:58:08.311Z","stage":"distribution","level":"info","msg":"instagram: exportación manual lista (Sin credenciales de Meta.)."}
+{"at":"2026-12-13T02:58:08.311Z","stage":"distribution","level":"info","msg":"youtube: exportación manual lista (Sin credenciales de Google.)."}
+{"at":"2026-12-13T02:58:08.311Z","stage":"distribution","level":"info","msg":"Hoja de publicación: productions/tres-diecisiete-ep01/publish/LISTO-PARA-PUBLICAR.md"}
+{"at":"2026-12-13T02:58:08.311Z","stage":"distribution","level":"info","msg":"✔ Distribución: done — Paquetes listos para publicación manual; registra cada enlace con \"factory published\"."}
+{"at":"2026-12-13T02:58:08.314Z","stage":"metrics","level":"info","msg":"▶ Estadísticas"}
+{"at":"2026-12-13T02:58:08.314Z","stage":"metrics","level":"info","msg":"⏸ Estadísticas: waiting_data — Sin métricas todavía: impórtalas con \"factory metrics import\" (24 h, 72 h, 7 d, 30 d tras publicar)."}

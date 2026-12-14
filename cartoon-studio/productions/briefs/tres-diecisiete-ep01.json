@@ -1,0 +1,21 @@
+{
+  "id": "tres-diecisiete-ep01",
+  "channel": "el-publico-decide",
+  "series": "tres-diecisiete",
+  "idea": "Piloto de terror psicológico y misterio: una mujer se ve a sí misma por la mirilla a las 3:17.",
+  "topic": "terror psicológico",
+  "style": "cinematic",
+  "durationTarget": 60,
+  "platforms": [
+    "tiktok",
+    "facebook",
+    "instagram",
+    "youtube"
+  ],
+  "maxCredits": 0,
+  "proposal": "series/tres-diecisiete/proposals/ep01-la-mirilla.json",
+  "script": "series/tres-diecisiete/scripts/ep01-la-mirilla.script.json",
+  "coverText": "La mirilla",
+  "createdBy": "fábrica (piloto solicitado por el usuario)",
+  "coverAt": 27.5
+}

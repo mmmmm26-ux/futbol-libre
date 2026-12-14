@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cartoon-studio/publish/facebook/package.json",
+  "title": "Paquete de publicación de Facebook Reels (productions/<id>/publish/facebook/package.json)",
+  "description": "Lo escribe facebook-strategist; lo valida cross-platform-publisher. La aprobación NO va aquí: la registra una persona con `factory approve <id> publicacion`.",
+  "type": "object",
+  "required": ["schema_version", "production_id", "platform", "estado", "video", "titulo", "descripcion", "hashtags", "portada", "primer_comentario", "horario", "estrategia_interaccion", "etiqueta_ai_info", "ruta_publicacion", "cumplimiento", "no_verificado"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "production_id": { "type": "string" },
+    "platform": { "const": "facebook" },
+    "estado": { "enum": ["borrador", "listo_para_aprobacion", "bloqueado"] },
+    "video": {
+      "type": "object",
+      "required": ["archivo", "duracion_s", "sha256"],
+      "properties": {
+        "archivo": { "type": "string" },
+        "duracion_s": { "type": "number", "description": "Por API: 3–90 s [OFICIAL-B]" },
+        "sha256": { "type": "string" }
+      }
+    },
+    "titulo": { "type": ["string", "null"], "description": "Campo opcional `title` de la API. Si se muestra: NO VERIFICADO." },
+    "descripcion": { "type": "string", "description": "Límite oficial NO VERIFICADO; margen prudente < 2200" },
+    "hashtags": { "type": "array", "items": { "type": "string", "pattern": "^#" }, "maxItems": 3, "description": "Límite oficial NO VERIFICADO; tope de la casa 3" },
+    "portada": {
+      "type": "object",
+      "required": ["archivo", "timestamp_ms", "metodo"],
+      "properties": {
+        "archivo": { "const": "cover.jpg" },
+        "timestamp_ms": { "type": "integer" },
+        "metodo": { "enum": ["app", "api"], "description": "api solo si se confirma el parámetro (NO VERIFICADO)" }
+      }
+    },
+    "primer_comentario": {
+      "type": ["object", "null"],
+      "required": ["texto", "proposito"],
+      "properties": {
+        "texto": { "type": "string" },
+        "proposito": { "enum": ["votacion_ab", "lista_de_capitulos", "dato_de_produccion", "creditos"] },
+        "votacion_id": { "type": "string" }
+      }
+    },
+    "horario": {
+      "type": "object",
+      "required": ["fecha_local", "hora_local", "zona", "base", "publicaciones_analizadas", "umbral_n"],
+      "properties": {
+        "fecha_local": { "type": "string", "format": "date" },
+        "hora_local": { "type": "string" },
+        "zona": { "type": "string" },
+        "base": { "enum": ["hipotesis_sin_datos_propios", "analytics_propios"] },
+        "publicaciones_analizadas": { "type": "integer" },
+        "umbral_n": { "type": "integer", "default": 20 },
+        "evidencia": { "type": "string" }
+      }
+    },
+    "estrategia_interaccion": {
+      "type": "object",
+      "required": ["objetivo", "preguntas_esperadas", "respuestas_tipo", "no_hacer"],
+      "properties": {
+        "objetivo": { "type": "string" },
+        "preguntas_esperadas": { "type": "array", "items": { "type": "string" } },
+        "respuestas_tipo": { "type": "array", "items": { "type": "string" }, "description": "Borradores para community-manager; se adaptan, no se pegan idénticos" },
+        "votacion": { "type": ["object", "null"], "properties": { "votacion_id": { "type": "string" }, "cierre_local": { "type": "string" }, "zona": { "type": "string" } } },
+        "no_hacer": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "etiqueta_ai_info": {
+      "type": "object",
+      "required": ["aplicar", "motivo"],
+      "properties": { "aplicar": { "type": "boolean" }, "motivo": { "type": "string" } }
+    },
+    "ruta_publicacion": { "enum": ["api", "manual"], "description": "manual si dura más de 90 s o no hay permisos" },
+    "cumplimiento": {
+      "type": "object",
+      "required": ["originalidad", "fuente_politicas"],
+      "properties": { "originalidad": { "type": "string" }, "fuente_politicas": { "type": "string" } }
+    },
+    "no_verificado": { "type": "array", "items": { "type": "string" } }
+  },
+  "examples": [
+    {
+      "schema_version": "1",
+      "production_id": "dona-tere-ep02",
+      "platform": "facebook",
+      "estado": "listo_para_aprobacion",
+      "video": { "archivo": "out/dona-tere-ep02.mp4", "duracion_s": 64.3, "sha256": "<sha256 del MP4>" },
+      "titulo": "Doña Tere — Cap. 2: El pedido imposible",
+      "descripcion": "Doña Tere atiende su pupusería de noche en un pueblo de El Salvador. Hoy suena el teléfono a las 3 a. m. con un pedido de 40 pupusas... ¿Abre la puerta?",
+      "hashtags": ["#DoñaTere", "#animación"],
+      "portada": { "archivo": "cover.jpg", "timestamp_ms": 12400, "metodo": "app" },
+      "primer_comentario": { "texto": "Votación del capítulo 3: escribe A si Doña Tere abre la puerta o B si no. Contamos un voto por persona hasta el domingo a las 20:00 (hora de El Salvador) y publicamos el resultado.", "proposito": "votacion_ab", "votacion_id": "dona-tere-ep02-v1" },
+      "horario": { "fecha_local": "2026-12-18", "hora_local": "20:00", "zona": "America/El_Salvador", "base": "hipotesis_sin_datos_propios", "publicaciones_analizadas": 0, "umbral_n": 20 },
+      "estrategia_interaccion": {
+        "objetivo": "Conversación sobre la decisión de Doña Tere y votos válidos para el cap. 3",
+        "preguntas_esperadas": ["¿Cuándo sale el capítulo 3?", "¿Dónde está el capítulo 1?"],
+        "respuestas_tipo": ["El capítulo 3 sale cuando cerremos la votación; publicamos el resultado aquí mismo.", "El capítulo 1 está en la lista de la Página: <enlace>"],
+        "votacion": { "votacion_id": "dona-tere-ep02-v1", "cierre_local": "2026-12-20T20:00", "zona": "America/El_Salvador" },
+        "no_hacer": ["pedir compartir o etiquetar amigos", "respuestas idénticas a todos", "prometer fechas que producción no confirmó"]
+      },
+      "etiqueta_ai_info": { "aplicar": true, "motivo": "Voces sintéticas que suenan realistas; interpretación prudente de la regla de audio realista de Meta." },
+      "ruta_publicacion": "api",
+      "cumplimiento": { "originalidad": "Guion, escenario y conflicto nuevos respecto al cap. 1.", "fuente_politicas": "docs/research/plataformas-y-apis.md (2026-12-13)" },
+      "no_verificado": ["límite de caracteres de la descripción", "límite de hashtags", "portada por API", "si `title` se muestra en el Reel"]
+    }
+  ]
+}

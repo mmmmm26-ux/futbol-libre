@@ -1,0 +1,35 @@
+{
+  "platform": "tiktok",
+  "production": "tres-diecisiete-ep01",
+  "episode": "tres-diecisiete-ep01",
+  "channel": "el-publico-decide",
+  "video": "productions/tres-diecisiete-ep01/work/master.mp4",
+  "durationSeconds": 64.45,
+  "cover": "productions/tres-diecisiete-ep01/publish/cover.jpg",
+  "schedule": {
+    "suggested": "19:00–21:00 (hora local del público)",
+    "timezone": "America/El_Salvador",
+    "basis": "hipotesis_sin_datos",
+    "note": "Hipótesis sin datos propios para tiktok: franja nocturna, cuando el público objetivo suele tener tiempo libre. Sustitúyela por el horario que muestren las estadísticas del canal."
+  },
+  "draft": false,
+  "aiDisclosure": "Animación 2D con voces sintéticas (ElevenLabs).",
+  "description": "A las 3:17 alguien tocó su puerta. Por la mirilla se vio a sí misma. 👁️ ¿Abres o entras al cuarto? Lo más votado decide el capítulo 2.",
+  "onScreenHook": "Se vio a sí misma por la mirilla",
+  "hashtags": [
+    "#terrorpsicologico",
+    "#historiasdeterror",
+    "#3am",
+    "#misterio",
+    "#animacion"
+  ],
+  "cta": "Escribe A o B: el capítulo 2 sigue la opción más votada.",
+  "settings": {
+    "privacy_level": "SELF_ONLY hasta aprobar; luego PUBLIC_TO_EVERYONE",
+    "disable_comment": false,
+    "disable_duet": false,
+    "disable_stitch": false,
+    "is_aigc": true,
+    "brand_content_toggle": false
+  }
+}

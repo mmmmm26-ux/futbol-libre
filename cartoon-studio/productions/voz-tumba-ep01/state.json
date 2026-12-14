@@ -1,0 +1,221 @@
+{
+  "id": "voz-tumba-ep01",
+  "brief": {
+    "id": "voz-tumba-ep01",
+    "channel": "historias-prohibidas-lovecraft",
+    "series": "voz-tumba",
+    "topic": "horror cósmico",
+    "durationTarget": 60,
+    "platforms": [
+      "tiktok",
+      "facebook",
+      "instagram",
+      "youtube"
+    ],
+    "maxCredits": 0,
+    "episode": "series/voz-tumba/episodes/ep01-la-voz-debajo-de-la-tumba.json",
+    "coverText": "La voz debajo de la tumba",
+    "createdBy": "fábrica (episodio ya producido)"
+  },
+  "createdAt": "2026-12-13T01:43:09.613Z",
+  "updatedAt": "2026-12-13T02:41:00.402Z",
+  "status": "ready",
+  "currentStage": "approval_publish",
+  "stages": {
+    "research": {
+      "status": "skipped",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:09.614Z",
+      "note": "El brief trae guion o episodio; no hace falta investigación.",
+      "finishedAt": "2026-12-13T01:43:09.614Z"
+    },
+    "selection": {
+      "status": "skipped",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:09.626Z",
+      "note": "Sin propuesta (material aportado en el brief).",
+      "finishedAt": "2026-12-13T01:43:09.627Z"
+    },
+    "rights": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:09.628Z",
+      "outputs": {
+        "declared": true,
+        "detail": "Tipo de contenido: ficcion_original. Fuentes: ninguna (ficción original).\nVoces, efectos y música: ElevenLabs. El uso comercial exige un plan de pago activo (docs/research/plataformas-y-apis.md §ElevenLabs); el plan de la cuenta no se puede leer con la clave actual."
+      },
+      "finishedAt": "2026-12-13T01:43:09.629Z"
+    },
+    "script": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:09.633Z",
+      "outputs": {
+        "episode": "series/voz-tumba/episodes/ep01-la-voz-debajo-de-la-tumba.json"
+      },
+      "finishedAt": "2026-12-13T01:43:09.638Z"
+    },
+    "storyboard": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:09.640Z",
+      "outputs": {
+        "html": "out/previews/voz-tumba-ep01/storyboard.html",
+        "sheet": "out/previews/voz-tumba-ep01/storyboard.png",
+        "frames": 31,
+        "estimatedDuration": 61.6
+      },
+      "finishedAt": "2026-12-13T01:43:26.481Z"
+    },
+    "cast": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:26.484Z",
+      "outputs": {
+        "characters": [
+          "carter",
+          "warren"
+        ],
+        "speakers": [
+          "narrador",
+          "warren",
+          "carter",
+          "voz_tumba"
+        ]
+      },
+      "finishedAt": "2026-12-13T01:43:26.485Z"
+    },
+    "sets": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:26.487Z",
+      "outputs": {
+        "sets": [
+          "swamp_cemetery",
+          "tomb_stairs"
+        ]
+      },
+      "finishedAt": "2026-12-13T01:43:26.488Z"
+    },
+    "estimate": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:26.490Z",
+      "outputs": {
+        "pendingCredits": 0,
+        "totalIfUncached": 5944,
+        "pendingUsd": null,
+        "items": 37
+      },
+      "finishedAt": "2026-12-13T01:43:26.495Z"
+    },
+    "approval_budget": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:26.498Z",
+      "note": "No hay gasto: todo el audio está en caché o se reutiliza.",
+      "outputs": {
+        "approvedCredits": 0
+      },
+      "finishedAt": "2026-12-13T01:43:26.498Z"
+    },
+    "audio": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:26.500Z",
+      "outputs": {
+        "generatedEstimatedCredits": 0
+      },
+      "finishedAt": "2026-12-13T01:43:26.649Z"
+    },
+    "animation": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:26.651Z",
+      "outputs": {
+        "duration": 61.6,
+        "shots": 31,
+        "warnings": 0
+      },
+      "finishedAt": "2026-12-13T01:43:26.663Z"
+    },
+    "render": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:43:26.666Z",
+      "progress": 100,
+      "outputs": {
+        "master": "productions/voz-tumba-ep01/work/master.mp4",
+        "bytes": 46791573
+      },
+      "finishedAt": "2026-12-13T01:49:09.353Z"
+    },
+    "qc": {
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-12-13T01:49:09.356Z",
+      "note": "1 aviso(s), 7 punto(s) de revisión humana.",
+      "outputs": {
+        "ok": true,
+        "warnings": 1,
+        "manual": 7
+      },
+      "finishedAt": "2026-12-13T01:49:22.843Z"
+    },
+    "cover": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:40:56.357Z",
+      "outputs": {
+        "cover": "productions/voz-tumba-ep01/publish/cover.jpg",
+        "at": 24.12
+      },
+      "finishedAt": "2026-12-13T02:41:00.387Z"
+    },
+    "packages": {
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:41:00.394Z",
+      "outputs": {
+        "platforms": [
+          "tiktok",
+          "facebook",
+          "instagram",
+          "youtube"
+        ],
+        "dir": "productions/voz-tumba-ep01/publish"
+      },
+      "finishedAt": "2026-12-13T02:41:00.398Z"
+    },
+    "approval_publish": {
+      "status": "waiting_approval",
+      "attempts": 2,
+      "startedAt": "2026-12-13T02:41:00.400Z",
+      "note": "Revisa el video, qc.md y los paquetes; aprueba con \"factory approve voz-tumba-ep01 publicacion\".",
+      "finishedAt": "2026-12-13T02:41:00.400Z"
+    },
+    "distribution": {
+      "status": "pending",
+      "attempts": 0
+    },
+    "metrics": {
+      "status": "pending",
+      "attempts": 0
+    },
+    "analysis": {
+      "status": "pending",
+      "attempts": 0
+    },
+    "learnings": {
+      "status": "pending",
+      "attempts": 0
+    }
+  },
+  "approvals": {},
+  "files": {
+    "episode": "series/voz-tumba/episodes/ep01-la-voz-debajo-de-la-tumba.json",
+    "master": "productions/voz-tumba-ep01/work/master.mp4",
+    "qc": "productions/voz-tumba-ep01/qc.md",
+    "cover": "productions/voz-tumba-ep01/publish/cover.jpg"
+  }
+}

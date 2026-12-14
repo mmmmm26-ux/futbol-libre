@@ -1,0 +1,17 @@
+{
+  "id": "voz-tumba-ep01",
+  "channel": "historias-prohibidas-lovecraft",
+  "series": "voz-tumba",
+  "topic": "horror cósmico",
+  "durationTarget": 60,
+  "platforms": [
+    "tiktok",
+    "facebook",
+    "instagram",
+    "youtube"
+  ],
+  "maxCredits": 0,
+  "episode": "series/voz-tumba/episodes/ep01-la-voz-debajo-de-la-tumba.json",
+  "coverText": "La voz debajo de la tumba",
+  "createdBy": "fábrica (episodio ya producido)"
+}

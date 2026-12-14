@@ -1,0 +1,59 @@
+{
+  "draft": true,
+  "source": "auto: borrador generado desde el guion; revísalo con las skills de estrategia",
+  "tiktok": {
+    "description": "Dos de queso ¿Qué harías tú?",
+    "onScreenHook": "Dos de queso",
+    "hashtags": [
+      "#DonaTereylospedidosdemedianoche",
+      "#cartoonsalvadoreno",
+      "#misterio",
+      "#humor"
+    ],
+    "cta": "¿Qué harías tú?"
+  },
+  "facebook": {
+    "title": "Dos de queso",
+    "description": "Cartoon salvadoreño de misterio y humor oscuro: una pupusera de Morazán recibe pedidos imposibles a medianoche.",
+    "hashtags": [
+      "#DonaTereylospedidosdemedianoche",
+      "#cartoonsalvadoreno",
+      "#misterio"
+    ],
+    "firstComment": "¿Qué harías tú? Cuéntanos en los comentarios.",
+    "engagementStrategy": "Responder a los primeros comentarios con preguntas abiertas sobre la decisión; no pedir likes ni compartir de forma insistente."
+  },
+  "instagram": {
+    "caption": "Dos de queso\n\nCartoon salvadoreño de misterio y humor oscuro: una pupusera de Morazán recibe pedidos imposibles a medianoche.\n\n¿Qué harías tú?",
+    "hashtags": [
+      "#DonaTereylospedidosdemedianoche",
+      "#cartoonsalvadoreno",
+      "#misterio",
+      "#humor"
+    ],
+    "keywords": [
+      "cartoon salvadoreño",
+      "misterio",
+      "humor",
+      "historias interactivas"
+    ],
+    "shareSaveStrategy": "Final abierto con decisión del público: invita a compartir con quien elegiría distinto (una sola invitación, sin presión)."
+  },
+  "youtube": {
+    "title": "Dos de queso | Doña Tere y los pedidos de medianoche",
+    "description": "Cartoon salvadoreño de misterio y humor oscuro: una pupusera de Morazán recibe pedidos imposibles a medianoche.\n\n¿Qué harías tú?\n\n#DonaTereylospedidosdemedianoche #cartoonsalvadoreno #misterio #humor",
+    "hashtags": [
+      "#DonaTereylospedidosdemedianoche",
+      "#cartoonsalvadoreno",
+      "#misterio"
+    ],
+    "tags": [
+      "cartoon salvadoreño",
+      "misterio",
+      "humor",
+      "historias interactivas"
+    ],
+    "pinnedComment": "¿Qué harías tú? Lo que elija la mayoría decide el próximo capítulo.",
+    "playlist": "Doña Tere y los pedidos de medianoche"
+  }
+}

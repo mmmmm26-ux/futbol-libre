@@ -1,0 +1,70 @@
+{
+  "id": "curiosidades-cientificas",
+  "name": "Curiosidades científicas",
+  "status": "template",
+  "description": "Divulgación científica animada con fuentes primarias o revisadas por pares.",
+  "series": [],
+  "audience": "Curiosos de todas las edades.",
+  "topics": [
+    "ciencia",
+    "astronomía",
+    "biología",
+    "física"
+  ],
+  "language": "es",
+  "timezone": "America/El_Salvador",
+  "identity": {
+    "look": "cartoon",
+    "palette": [
+      "#0B132B",
+      "#3A86FF",
+      "#FFBE0B",
+      "#FB5607"
+    ],
+    "fonts": {
+      "subtitles": "Baloo",
+      "captions": "Oswald"
+    },
+    "logo": null,
+    "narratorVoice": null
+  },
+  "accounts": {
+    "tiktok": {
+      "handle": null,
+      "tokenEnv": "CURIOSIDADES_CIENT_TIKTOK_TOKEN",
+      "connected": false
+    },
+    "facebook": {
+      "handle": null,
+      "tokenEnv": "CURIOSIDADES_CIENT_FACEBOOK_TOKEN",
+      "connected": false
+    },
+    "instagram": {
+      "handle": null,
+      "tokenEnv": "CURIOSIDADES_CIENT_INSTAGRAM_TOKEN",
+      "connected": false
+    },
+    "youtube": {
+      "handle": null,
+      "tokenEnv": "CURIOSIDADES_CIENT_YOUTUBE_TOKEN",
+      "connected": false
+    }
+  },
+  "budget": {
+    "monthlyCredits": 0,
+    "perEpisodeCredits": 0,
+    "monthlyUsd": null
+  },
+  "calendar": {
+    "episodesPerWeek": 0,
+    "preferredDays": []
+  },
+  "monetization": {
+    "strategies": [],
+    "notes": "Plantilla: definir al activar."
+  },
+  "contentTypes": [
+    "divulgacion"
+  ],
+  "_doc": "budget en 0 = sin presupuesto preaprobado: cada gasto de créditos requiere 'factory approve'. accounts guarda solo el NOMBRE de la variable de entorno del token."
+}

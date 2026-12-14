@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cartoon-studio/publish/tiktok/package.json",
+  "title": "Paquete de publicación de TikTok (productions/<id>/publish/tiktok/package.json)",
+  "description": "Lo escribe tiktok-strategist; lo valida cross-platform-publisher. La aprobación NO va aquí: la registra una persona con `factory approve <id> publicacion` en state.json.",
+  "type": "object",
+  "required": ["schema_version", "production_id", "platform", "estado", "video", "descripcion", "gancho", "hashtags", "portada", "horario", "llamada_a_la_accion", "configuracion", "cumplimiento", "no_verificado"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "production_id": { "type": "string" },
+    "platform": { "const": "tiktok" },
+    "estado": { "enum": ["borrador", "listo_para_aprobacion", "bloqueado"] },
+    "video": {
+      "type": "object",
+      "required": ["archivo", "duracion_s", "sha256"],
+      "properties": {
+        "archivo": { "type": "string", "description": "Ruta al MP4 final relativa a cartoon-studio/" },
+        "duracion_s": { "type": "number" },
+        "sha256": { "type": "string", "description": "Sirve a cross-platform-publisher para evitar duplicados" },
+        "supera_1_min": { "type": "boolean", "description": "Creator Rewards exige videos de más de 1 min [OFICIAL-B]" }
+      }
+    },
+    "descripcion": { "type": "string", "description": "Máx. 2200 runas UTF-16 por API [OFICIAL-B]. Sin hashtags; van en `hashtags`." },
+    "gancho": {
+      "type": "object",
+      "required": ["texto_en_pantalla", "inicio_s", "fin_s", "ubicacion", "requiere_rerender"],
+      "properties": {
+        "texto_en_pantalla": { "type": "string" },
+        "inicio_s": { "type": "number" },
+        "fin_s": { "type": "number" },
+        "ubicacion": { "enum": ["tercio_superior", "centro"], "description": "Nunca en el área inferior (guía de anuncios [OFICIAL-B]; márgenes orgánicos NO VERIFICADO)" },
+        "tipo": { "enum": ["pregunta", "conflicto", "dato_sorprendente", "frase_de_personaje", "otro"], "description": "Para segmentar en audience-analytics" },
+        "requiere_rerender": { "type": "boolean" }
+      }
+    },
+    "hashtags": { "type": "array", "items": { "type": "string", "pattern": "^#" }, "maxItems": 5, "description": "Tope prudente de 5; el límite oficial es NO VERIFICADO" },
+    "portada": {
+      "type": "object",
+      "required": ["archivo", "timestamp_ms"],
+      "properties": {
+        "archivo": { "const": "cover.jpg" },
+        "timestamp_ms": { "type": "integer", "description": "video_cover_timestamp_ms: NO VERIFICADO; si no se confirma, se elige en la app" },
+        "texto_portada": { "type": "string" }
+      }
+    },
+    "horario": {
+      "type": "object",
+      "required": ["fecha_local", "hora_local", "zona", "base", "publicaciones_analizadas", "umbral_n"],
+      "properties": {
+        "fecha_local": { "type": "string", "format": "date" },
+        "hora_local": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "zona": { "type": "string", "examples": ["America/El_Salvador", "America/Mexico_City"] },
+        "base": { "enum": ["hipotesis_sin_datos_propios", "analytics_propios"] },
+        "publicaciones_analizadas": { "type": "integer" },
+        "umbral_n": { "type": "integer", "default": 20 },
+        "evidencia": { "type": "string", "description": "Referencia al informe de analyze cuando base = analytics_propios" }
+      }
+    },
+    "llamada_a_la_accion": {
+      "type": "object",
+      "required": ["texto", "tipo"],
+      "properties": {
+        "texto": { "type": "string" },
+        "tipo": { "enum": ["seguir_serie", "ver_siguiente", "votacion_ab", "ninguna"] },
+        "votacion_id": { "type": "string", "description": "Solo si tipo = votacion_ab; lo gestiona community-manager" }
+      }
+    },
+    "configuracion": {
+      "type": "object",
+      "required": ["privacy_level", "disable_comment", "disable_duet", "disable_stitch", "is_aigc", "is_aigc_motivo", "brand_content_toggle", "brand_organic_toggle"],
+      "properties": {
+        "privacy_level": { "type": "string", "description": "Uno de los valores de Query Creator Info. Sin auditoría: solo SELF_ONLY. Usa PENDIENTE_CREATOR_INFO si no se consultó." },
+        "disable_comment": { "type": "boolean" },
+        "disable_duet": { "type": "boolean" },
+        "disable_stitch": { "type": "boolean" },
+        "is_aigc": { "type": "boolean" },
+        "is_aigc_motivo": { "type": "string" },
+        "brand_content_toggle": { "type": "boolean", "description": "true solo con patrocinio real documentado" },
+        "brand_organic_toggle": { "type": "boolean" }
+      }
+    },
+    "cumplimiento": {
+      "type": "object",
+      "required": ["originalidad", "musica_con_copyright", "fuente_politicas"],
+      "properties": {
+        "originalidad": { "type": "string", "description": "Qué hace distinto a este episodio frente a los anteriores" },
+        "musica_con_copyright": { "type": "boolean" },
+        "fuente_politicas": { "type": "string" }
+      }
+    },
+    "notas_para_otras_skills": { "type": "array", "items": { "type": "string" } },
+    "no_verificado": { "type": "array", "items": { "type": "string" } }
+  },
+  "examples": [
+    {
+      "schema_version": "1",
+      "production_id": "dona-tere-ep02",
+      "platform": "tiktok",
+      "estado": "listo_para_aprobacion",
+      "video": { "archivo": "out/dona-tere-ep02.mp4", "duracion_s": 64.3, "sha256": "<sha256 del MP4>", "supera_1_min": true },
+      "descripcion": "Doña Tere recibe un pedido imposible a medianoche. Capítulo 2 de 'Doña Tere y los pedidos de medianoche'. ¿Abre la puerta? Escribe A (sí) o B (no): decide el capítulo 3.",
+      "gancho": { "texto_en_pantalla": "¿Quién pidió 40 pupusas a las 3 a. m.?", "inicio_s": 0, "fin_s": 2.5, "ubicacion": "tercio_superior", "tipo": "pregunta", "requiere_rerender": false },
+      "hashtags": ["#DoñaTere", "#cartoon", "#humor", "#ElSalvador"],
+      "portada": { "archivo": "cover.jpg", "timestamp_ms": 12400, "texto_portada": "Cap. 2: El pedido imposible" },
+      "horario": { "fecha_local": "2026-12-18", "hora_local": "19:30", "zona": "America/El_Salvador", "base": "hipotesis_sin_datos_propios", "publicaciones_analizadas": 0, "umbral_n": 20 },
+      "llamada_a_la_accion": { "texto": "Escribe A o B: decide el capítulo 3.", "tipo": "votacion_ab", "votacion_id": "dona-tere-ep02-v1" },
+      "configuracion": {
+        "privacy_level": "PENDIENTE_CREATOR_INFO",
+        "disable_comment": false,
+        "disable_duet": false,
+        "disable_stitch": false,
+        "is_aigc": true,
+        "is_aigc_motivo": "Voces generadas con ElevenLabs; política de transparencia de la marca. Estilo cartoon no realista.",
+        "brand_content_toggle": false,
+        "brand_organic_toggle": false
+      },
+      "cumplimiento": { "originalidad": "Guion, escenario y conflicto nuevos; no reutiliza planos del cap. 1.", "musica_con_copyright": false, "fuente_politicas": "docs/research/plataformas-y-apis.md (2026-12-13)" },
+      "notas_para_otras_skills": ["monetization-manager: 64,3 s supera 1 min (requisito de Creator Rewards); elegibilidad por país de El Salvador: no está en la lista."],
+      "no_verificado": ["video_cover_timestamp_ms", "límite de 5 hashtags", "valores de privacy_level de esta cuenta"]
+    }
+  ]
+}

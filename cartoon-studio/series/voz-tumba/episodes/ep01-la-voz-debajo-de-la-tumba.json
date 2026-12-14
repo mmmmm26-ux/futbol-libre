@@ -1,0 +1,2003 @@
+{
+ "id": "voz-tumba-ep01",
+ "series": "voz-tumba",
+ "number": 1,
+ "title": "La voz debajo de la tumba",
+ "targetDuration": {
+  "min": 58,
+  "max": 63
+ },
+ "lines": {
+  "h1": {
+   "speaker": "narrador",
+   "text": "Esa noche, una voz me habló desde el fondo de una tumba...",
+   "ttsText": "[low, ominous] Esa noche... una voz me habló desde el fondo de una tumba...",
+   "emphasis": [
+    "voz",
+    "tumba"
+   ]
+  },
+  "h2": {
+   "speaker": "narrador",
+   "text": "...y no era la voz de mi amigo.",
+   "ttsText": "[whispers] ...y no era la voz de mi amigo.",
+   "emphasis": [
+    "amigo"
+   ]
+  },
+  "n1": {
+   "speaker": "narrador",
+   "text": "Florida, 1920. Harley Warren me llevó a un cementerio olvidado en el pantano.",
+   "ttsText": "Florida, 1920. Harley Warren me llevó a un cementerio olvidado en el pantano.",
+   "emphasis": [
+    "1920",
+    "cementerio",
+    "pantano"
+   ]
+  },
+  "n2": {
+   "speaker": "narrador",
+   "text": "Bajo una losa antigua, unos escalones descendían hacia la oscuridad.",
+   "ttsText": "Bajo una losa antigua... unos escalones descendían hacia la oscuridad.",
+   "emphasis": [
+    "losa",
+    "escalones",
+    "oscuridad"
+   ]
+  },
+  "w1": {
+   "speaker": "warren",
+   "text": "Quédate aquí, Carter. Lo que hay abajo... no lo resistirías.",
+   "ttsText": "[serious] Quédate aquí, Carter. Lo que hay abajo, [whispers] no lo resistirías.",
+   "emphasis": [
+    "abajo",
+    "resistirías"
+   ]
+  },
+  "n3": {
+   "speaker": "narrador",
+   "text": "Bajó con su linterna. Solo nos unía un cable de teléfono.",
+   "ttsText": "Bajó con su linterna. Solo nos unía... un cable de teléfono.",
+   "emphasis": [
+    "linterna",
+    "cable",
+    "teléfono"
+   ]
+  },
+  "w2": {
+   "speaker": "warren",
+   "fx": "field_phone",
+   "text": "¡Carter! Es terrible... ¡monstruoso!",
+   "ttsText": "[terrified] ¡Carter! Es terrible... [panicked] ¡monstruoso!",
+   "emphasis": [
+    "terrible",
+    "monstruoso"
+   ]
+  },
+  "w3": {
+   "speaker": "warren",
+   "fx": "field_phone",
+   "text": "¡Pon la losa y corre!",
+   "ttsText": "[shouting] ¡Pon la losa y corre!",
+   "emphasis": [
+    "corre"
+   ]
+  },
+  "n4": {
+   "speaker": "narrador",
+   "text": "Luego... silencio.",
+   "ttsText": "Luego... [whispers] silencio.",
+   "emphasis": [
+    "silencio"
+   ]
+  },
+  "c1": {
+   "speaker": "carter",
+   "fx": "noir_narrator",
+   "text": "¡Warren! ¿Me oyes?",
+   "ttsText": "[shouting] ¡Warren! ¿Me oyes?",
+   "emphasis": [
+    "Warren"
+   ]
+  },
+  "n5": {
+   "speaker": "narrador",
+   "text": "Grité su nombre una y otra vez... hasta que alguien respondió.",
+   "ttsText": "Grité su nombre una y otra vez... hasta que alguien... respondió.",
+   "emphasis": [
+    "alguien",
+    "respondió"
+   ]
+  },
+  "x1": {
+   "speaker": "voz_tumba",
+   "tempo": 1.06,
+   "text": "Imbécil... Warren está muerto.",
+   "ttsText": "[slowly, menacing] Imbécil... Warren... está muerto.",
+   "emphasis": [
+    "muerto"
+   ]
+  },
+  "cta": {
+   "speaker": "narrador",
+   "tempo": 1.08,
+   "text": "¿Qué harías tú? Escribe A o B. Si quieres escuchar otra historia prohibida de Lovecraft, deja tu like.",
+   "ttsText": "¿Qué harías tú? Escribe A o B. Si quieres escuchar otra historia prohibida de Lovecraft, deja tu like.",
+   "emphasis": [
+    "A",
+    "B",
+    "prohibida",
+    "like"
+   ]
+  }
+ },
+ "sfx": {
+  "trueno": {
+   "prompt": "Close violent thunder crack followed by a long rolling rumble, night storm",
+   "duration": 5
+  },
+  "trueno_lejano": {
+   "prompt": "Distant rolling thunder over a swamp at night",
+   "duration": 5
+  },
+  "pantano": {
+   "prompt": "Night swamp ambience: frogs croaking, crickets and insects, light wind through cypress trees, eerie and humid",
+   "duration": 15
+  },
+  "viento": {
+   "prompt": "Cold eerie wind moaning softly through a graveyard at night",
+   "duration": 12
+  },
+  "cuervos": {
+   "prompt": "Several crows cawing loudly and flapping wings as they take off from a dead tree at night",
+   "duration": 3
+  },
+  "pasos_barro": {
+   "prompt": "Two men slowly walking on wet muddy grass, squelching footsteps",
+   "duration": 4
+  },
+  "losa": {
+   "prompt": "Heavy ancient stone slab slowly pushed and dragged over stone, deep grinding scrape",
+   "duration": 4
+  },
+  "carrete": {
+   "prompt": "Wooden cable reel turning and creaking, wire unspooling with ratcheting clicks",
+   "duration": 4
+  },
+  "escalones": {
+   "prompt": "Slow footsteps descending old stone stairs in an underground crypt, echoing",
+   "duration": 4
+  },
+  "chasquido": {
+   "prompt": "Old 1920s field telephone line suddenly crackling to life with loud static and electrical buzz",
+   "duration": 2
+  },
+  "estatica": {
+   "prompt": "Continuous faint telephone line static hiss and crackle",
+   "duration": 10
+  },
+  "latido": {
+   "prompt": "Slow heavy heartbeat thumping, horror tension",
+   "duration": 8
+  },
+  "dron": {
+   "prompt": "Deep dark horror drone with a subtle dissonant rumble, underground cavern atmosphere",
+   "duration": 12
+  },
+  "impacto": {
+   "prompt": "Horror jump scare stinger: deep impact boom with screeching dissonant strings",
+   "duration": 2.5
+  },
+  "golpe": {
+   "prompt": "Dark cinematic boom hit with long reverb tail",
+   "duration": 2.5
+  },
+  "whoosh": {
+   "prompt": "Dark fast cinematic whoosh transition",
+   "duration": 1
+  },
+  "farol_cae": {
+   "prompt": "Metal lantern falling on a stone floor and rolling, glass rattling, in an echoing crypt",
+   "duration": 2
+  },
+  "arrastre": {
+   "prompt": "Something large and wet slowly dragging across stone deep underground, distant and echoing, unsettling",
+   "duration": 4
+  },
+  "respiracion": {
+   "prompt": "Frightened man breathing heavily and fast, close to the microphone",
+   "duration": 3
+  },
+  "maquina": {
+   "prompt": "Old typewriter typing a few quick keys",
+   "duration": 1.2
+  },
+  "susurros": {
+   "prompt": "Faint unintelligible ghostly whispers echoing in a deep crypt",
+   "duration": 4
+  }
+ },
+ "music": [
+  {
+   "id": "m1_pantano",
+   "prompt": "Dark 1920s gothic horror underscore: low sustained cello drones, distant scratchy gramophone texture, slow pulsing double bass, ominous and slowly building, instrumental",
+   "from": 0,
+   "to": "s6_horror.start+0.4",
+   "volume": 0.5,
+   "fadeIn": 0.6,
+   "fadeOut": 0.8
+  },
+  {
+   "id": "m2_horror",
+   "prompt": "Intense horror cue: frantic tremolo strings, pounding low percussion, dissonant brass swells, panic, instrumental",
+   "from": "s6_horror.start",
+   "to": "n4.start+0.3",
+   "volume": 0.55,
+   "fadeIn": 0.2,
+   "fadeOut": 0.25
+  },
+  {
+   "id": "m3_final",
+   "prompt": "Ominous horror aftermath: deep sub bass rumble, eerie choir pad, slow suspended dread with a distant bell toll, instrumental",
+   "from": "x1.start-0.05",
+   "to": "s9_decision.end",
+   "volume": 0.5,
+   "fadeIn": 0.1,
+   "fadeOut": 1.2
+  }
+ ],
+ "sets": [
+  {
+   "id": "cementerio",
+   "type": "swamp_cemetery",
+   "state": [
+    {
+     "at": 0,
+     "slab": 1,
+     "holeLight": 0,
+     "spool": 6,
+     "wireTaut": 0,
+     "cordX": 1785,
+     "cordY": 2150,
+     "fog": 0.9,
+     "moon": 0.55
+    },
+    {
+     "at": 0.6,
+     "lightning": true
+    },
+    {
+     "at": "h2[amigo].start",
+     "lightning": true
+    },
+    {
+     "at": "s2_cementerio.start",
+     "slab": 0,
+     "cordX": 0,
+     "cordY": 0,
+     "spool": 0,
+     "wireTaut": 1,
+     "fog": 0.7,
+     "moon": 1
+    },
+    {
+     "at": "n1[cementerio].start",
+     "crows": true
+    },
+    {
+     "at": "s3_losa.start+0.5",
+     "slab": 1,
+     "blend": 3.0,
+     "ease": "inOut"
+    },
+    {
+     "at": "s3_losa.start+0.2",
+     "moon": 0.7,
+     "blend": 2
+    },
+    {
+     "at": "s5_descenso.start",
+     "cordX": 1785,
+     "cordY": 2150
+    },
+    {
+     "at": "s5_descenso.start+0.9",
+     "holeLight": 0.85,
+     "blend": 2.4
+    },
+    {
+     "at": "s5_descenso.start+0.5",
+     "spool": 5,
+     "blend": 5.5,
+     "ease": "linear"
+    },
+    {
+     "at": "s6_horror.start",
+     "holeLight": 1,
+     "blend": 0.1
+    },
+    {
+     "at": "w3.start",
+     "holeLight": 0.3,
+     "blend": 0.08
+    },
+    {
+     "at": "w3.start+0.15",
+     "holeLight": 1,
+     "blend": 0.08
+    },
+    {
+     "at": "w3.start+0.35",
+     "holeLight": 0.2,
+     "blend": 0.08,
+     "wireTaut": 0.2
+    },
+    {
+     "at": "w3.start+0.55",
+     "holeLight": 0.9,
+     "blend": 0.08,
+     "wireTaut": 1
+    },
+    {
+     "at": "w3.start+0.8",
+     "holeLight": 0.1,
+     "blend": 0.1
+    },
+    {
+     "at": "w3.end",
+     "holeLight": 0,
+     "blend": 0.4,
+     "wireTaut": 0
+    },
+    {
+     "at": "s7_llamada.start",
+     "fog": 1,
+     "moon": 0.35,
+     "blend": 3
+    },
+    {
+     "at": "n5[otra].start",
+     "lightning": true
+    }
+   ],
+   "actors": [
+    {
+     "id": "carter",
+     "character": "carter",
+     "x": 1850,
+     "y": 2720,
+     "scale": 0.55,
+     "facing": -1,
+     "z": 40,
+     "track": [
+      {
+       "at": 0,
+       "action": "handsetFrozen",
+       "hold": "handset",
+       "expression": "terrified",
+       "look": [
+        1200,
+        2540
+       ]
+      },
+      {
+       "at": "h2.start",
+       "look": "camera"
+      },
+      {
+       "at": "s2_cementerio.start",
+       "moveTo": {
+        "x": -160,
+        "y": 2730
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "hold": "lantern",
+       "action": "walkLantern",
+       "facing": 1,
+       "expression": "worried",
+       "look": null
+      },
+      {
+       "at": "s2_cementerio.start+0.05",
+       "moveTo": {
+        "x": 560,
+        "y": 2730
+       },
+       "duration": 5.2,
+       "ease": "linear"
+      },
+      {
+       "at": "s2_cementerio.start+5.3",
+       "action": "holdLantern",
+       "params": {
+        "raise": 0.2
+       },
+       "look": [
+        1200,
+        1700
+       ]
+      },
+      {
+       "at": "s3_losa.start",
+       "moveTo": {
+        "x": 1700,
+        "y": 2730
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "facing": -1,
+       "action": "holdLantern",
+       "params": {
+        "raise": 0.7
+       },
+       "expression": "worried",
+       "look": [
+        1050,
+        2450
+       ]
+      },
+      {
+       "at": "s4_advertencia.start",
+       "look": [
+        1060,
+        2050
+       ]
+      },
+      {
+       "at": "s5_descenso.start",
+       "moveTo": {
+        "x": 1850,
+        "y": 2720
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "hold": "handset",
+       "action": "handset",
+       "expression": "worried",
+       "look": [
+        1200,
+        2560
+       ]
+      },
+      {
+       "at": "s6_horror.start",
+       "action": "handset",
+       "expression": "scared",
+       "look": "camera"
+      },
+      {
+       "at": "w2[monstruoso].start",
+       "action": "handsetFrozen",
+       "expression": "terrified"
+      },
+      {
+       "at": "s7_llamada.start",
+       "action": "shout",
+       "expression": "shouting",
+       "look": [
+        1200,
+        2600
+       ]
+      },
+      {
+       "at": "c1.end+0.2",
+       "action": "handset",
+       "expression": "scared"
+      },
+      {
+       "at": "x1.start",
+       "action": "handsetFrozen",
+       "expression": "frozen",
+       "look": "camera"
+      },
+      {
+       "at": "x1[muerto].start",
+       "expression": "terrified"
+      }
+     ]
+    },
+    {
+     "id": "warren",
+     "character": "warren",
+     "x": 200,
+     "y": 2640,
+     "scale": 0.55,
+     "z": 20,
+     "track": [
+      {
+       "at": 0,
+       "moveTo": {
+        "x": -900,
+        "y": 2640
+       },
+       "duration": 0.01,
+       "blend": 0.01
+      },
+      {
+       "at": "s2_cementerio.start",
+       "moveTo": {
+        "x": 40,
+        "y": 2640
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "hold": "lantern",
+       "action": "walkLantern",
+       "expression": "grim"
+      },
+      {
+       "at": "s2_cementerio.start+0.05",
+       "moveTo": {
+        "x": 860,
+        "y": 2640
+       },
+       "duration": 5.2,
+       "ease": "linear"
+      },
+      {
+       "at": "s2_cementerio.start+5.3",
+       "action": "holdLantern",
+       "params": {
+        "raise": 0.5
+       },
+       "look": [
+        1200,
+        2500
+       ]
+      },
+      {
+       "at": "s3_losa.start",
+       "moveTo": {
+        "x": 860,
+        "y": 2600
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "hold": null,
+       "action": "pushSlab",
+       "expression": "grim",
+       "look": [
+        1250,
+        2560
+       ]
+      },
+      {
+       "at": "s3_losa.start+3.6",
+       "action": "holdLantern",
+       "hold": "lantern",
+       "params": {
+        "raise": 0.4
+       },
+       "look": [
+        1200,
+        2560
+       ]
+      },
+      {
+       "at": "s4_advertencia.start",
+       "moveTo": {
+        "x": 1060,
+        "y": 2600
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "action": "warn",
+       "hold": "lantern",
+       "expression": "grim",
+       "look": "camera"
+      },
+      {
+       "at": "w1[no].start",
+       "expression": "grim",
+       "look": "camera"
+      },
+      {
+       "at": "s5_descenso.start",
+       "moveTo": {
+        "x": 1200,
+        "y": 2560
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "action": "descend",
+       "params": {
+        "speed": 0.6
+       },
+       "facing": 1,
+       "expression": "grim",
+       "look": [
+        1200,
+        2900
+       ]
+      },
+      {
+       "at": "s5_descenso.start+0.3",
+       "moveTo": {
+        "x": 1200,
+        "y": 3420
+       },
+       "duration": 3.6,
+       "ease": "in"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cripta",
+   "type": "tomb_stairs",
+   "state": [
+    {
+     "at": 0,
+     "moonLight": 0.8,
+     "lamp": 0,
+     "lampFloor": 0,
+     "flame": 1,
+     "shadow": 0,
+     "wireX": 650,
+     "wireY": 2500,
+     "dust": 0.6,
+     "lampX": 700,
+     "lampY": 800
+    },
+    {
+     "at": "s3_losa.start",
+     "moonLight": 1,
+     "lamp": 0.9,
+     "lampX": 690,
+     "lampY": 560,
+     "wireX": 620,
+     "wireY": 560
+    },
+    {
+     "at": "s5_descenso.start",
+     "lamp": 0.9,
+     "lampX": 760,
+     "lampY": 500
+    },
+    {
+     "at": "n3[unia].start",
+     "lampX": 1000,
+     "lampY": 1300,
+     "wireX": 930,
+     "wireY": 1500,
+     "blend": 3.2,
+     "ease": "inOut"
+    },
+    {
+     "at": "s6_horror.start",
+     "lamp": 1,
+     "lampX": 1150,
+     "lampY": 2150,
+     "wireX": 1050,
+     "wireY": 2450
+    },
+    {
+     "at": "w2[terrible].start",
+     "lampX": 1250,
+     "lampY": 2050,
+     "blend": 0.4
+    },
+    {
+     "at": "w2[terrible].start+0.4",
+     "lampX": 1080,
+     "lampY": 2250,
+     "blend": 0.3
+    },
+    {
+     "at": "w2[terrible].start+0.2",
+     "shadow": 1,
+     "blend": 2.0,
+     "ease": "in"
+    },
+    {
+     "at": "w2[terrible].start+0.05",
+     "tremor": true
+    },
+    {
+     "at": "s6_horror.end-0.1",
+     "lamp": 0,
+     "lampFloor": 1,
+     "floorX": 930,
+     "floorY": 2290,
+     "flame": 1,
+     "shadow": 0
+    },
+    {
+     "at": "n4.start+0.6",
+     "flame": 0,
+     "blend": 1.6,
+     "ease": "in"
+    },
+    {
+     "at": "s8_revelacion.start",
+     "moonLight": 0.6,
+     "lampFloor": 0,
+     "lamp": 0,
+     "dust": 0.8
+    },
+    {
+     "at": "x1[muerto].start",
+     "tremor": true
+    }
+   ],
+   "actors": [
+    {
+     "id": "warren_c",
+     "character": "warren",
+     "x": -900,
+     "y": 620,
+     "scale": 1,
+     "z": 10,
+     "track": [
+      {
+       "at": 0,
+       "action": "idle"
+      },
+      {
+       "at": "s3_losa.start",
+       "moveTo": {
+        "x": 630,
+        "y": 600
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "action": "peer",
+       "hold": "lantern",
+       "expression": "grim",
+       "look": [
+        700,
+        2000
+       ]
+      },
+      {
+       "at": "s5_descenso.start",
+       "moveTo": {
+        "x": 690,
+        "y": 640
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "action": "descend",
+       "params": {
+        "speed": 0.55
+       },
+       "hold": "lantern",
+       "expression": "grim",
+       "look": [
+        700,
+        2200
+       ]
+      },
+      {
+       "at": "s5_descenso.start+0.05",
+       "moveTo": {
+        "x": 760,
+        "y": 1700
+       },
+       "duration": 7.0,
+       "ease": "linear"
+      },
+      {
+       "at": "s6_horror.start",
+       "moveTo": {
+        "x": -900,
+        "y": 1700
+       },
+       "duration": 0.01,
+       "blend": 0.01
+      }
+     ]
+    },
+    {
+     "id": "carter_c",
+     "character": "carter",
+     "x": -900,
+     "y": 600,
+     "scale": 1,
+     "z": 9,
+     "track": [
+      {
+       "at": 0,
+       "action": "idle"
+      },
+      {
+       "at": "s3_losa.start",
+       "moveTo": {
+        "x": 790,
+        "y": 590
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "action": "holdLantern",
+       "hold": "lantern",
+       "params": {
+        "raise": 0.3
+       },
+       "expression": "worried",
+       "look": [
+        700,
+        2000
+       ]
+      },
+      {
+       "at": "s4_advertencia.start",
+       "moveTo": {
+        "x": -900,
+        "y": 590
+       },
+       "duration": 0.01,
+       "blend": 0.01
+      },
+      {
+       "at": "s8_revelacion.start",
+       "moveTo": {
+        "x": 720,
+        "y": 590
+       },
+       "duration": 0.01,
+       "blend": 0.01,
+       "action": "peer",
+       "hold": "handset",
+       "expression": "frozen",
+       "look": [
+        700,
+        2000
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "id": "s1_gancho",
+   "lines": [
+    {
+     "line": "h1",
+     "at": 0.15
+    },
+    {
+     "line": "h2",
+     "at": "h1.end+0.35"
+    }
+   ],
+   "end": "h2.end+0.35",
+   "sfx": [
+    {
+     "sound": "viento",
+     "at": 0,
+     "until": "scene.end",
+     "loop": true,
+     "volume": 0.5,
+     "fadeOut": 0.3
+    },
+    {
+     "sound": "trueno",
+     "at": 0.6,
+     "volume": 0.9
+    },
+    {
+     "sound": "estatica",
+     "at": 0,
+     "until": "scene.end",
+     "loop": true,
+     "volume": 0.3
+    },
+    {
+     "sound": "susurros",
+     "at": "h1[tumba].start-0.3",
+     "volume": 0.45
+    },
+    {
+     "sound": "trueno_lejano",
+     "at": "h2[amigo].start",
+     "volume": 0.8
+    },
+    {
+     "sound": "whoosh",
+     "at": "scene.end-0.35",
+     "volume": 0.6
+    }
+   ],
+   "shots": [
+    {
+     "id": "G1_tumba",
+     "at": 0,
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1300,
+       "y": 2420,
+       "zoom": 1.7,
+       "rot": -3
+      },
+      {
+       "at": "shot.end",
+       "x": 1240,
+       "y": 2470,
+       "zoom": 2.3,
+       "rot": -1,
+       "ease": "linear"
+      }
+     ],
+     "shake": [
+      {
+       "at": 0.6,
+       "intensity": 0.6,
+       "duration": 0.5
+      }
+     ]
+    },
+    {
+     "id": "G2_cripta",
+     "at": "h1[desde].start-0.1",
+     "set": "cripta",
+     "camera": [
+      {
+       "at": 0,
+       "x": 700,
+       "y": 820,
+       "zoom": 1.05,
+       "rot": -4
+      },
+      {
+       "at": "shot.end",
+       "x": 700,
+       "y": 640,
+       "zoom": 1.3,
+       "rot": 2,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "G3_carter",
+     "at": "h2.start-0.1",
+     "set": "cementerio",
+     "transitionOut": {
+      "type": "whip",
+      "duration": 0.3
+     },
+     "camera": [
+      {
+       "at": 0,
+       "x": 1830,
+       "y": 2190,
+       "zoom": 4.2,
+       "rot": -5
+      },
+      {
+       "at": "shot.end",
+       "x": 1825,
+       "y": 2185,
+       "zoom": 5.0,
+       "rot": -7,
+       "ease": "in"
+      }
+     ],
+     "shake": [
+      {
+       "at": "h2[amigo].start",
+       "intensity": 0.5,
+       "duration": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2_cementerio",
+   "lines": [
+    {
+     "line": "n1",
+     "at": 0.3
+    }
+   ],
+   "end": "n1.end+0.3",
+   "sfx": [
+    {
+     "sound": "pantano",
+     "at": 0,
+     "until": "s5_descenso.start",
+     "loop": true,
+     "volume": 0.45,
+     "fadeIn": 0.4,
+     "fadeOut": 0.8
+    },
+    {
+     "sound": "maquina",
+     "at": 0.35,
+     "volume": 0.6
+    },
+    {
+     "sound": "cuervos",
+     "at": "n1[cementerio].start",
+     "volume": 0.85
+    },
+    {
+     "sound": "pasos_barro",
+     "at": 0.6,
+     "until": "scene.end",
+     "loop": true,
+     "volume": 0.5
+    }
+   ],
+   "shots": [
+    {
+     "id": "C1_establecer",
+     "at": 0,
+     "set": "cementerio",
+     "transitionIn": {
+      "type": "whip",
+      "duration": 0.3
+     },
+     "camera": [
+      {
+       "at": 0,
+       "x": 1300,
+       "y": 1500,
+       "zoom": 0.62
+      },
+      {
+       "at": "shot.end",
+       "x": 1050,
+       "y": 2150,
+       "zoom": 0.72,
+       "ease": "inOut"
+      }
+     ],
+     "overlays": [
+      {
+       "type": "caption",
+       "at": 0.3,
+       "until": "shot.end",
+       "props": {
+        "text": "FLORIDA, 1920",
+        "y": 300,
+        "size": 70
+       }
+      }
+     ]
+    },
+    {
+     "id": "C2_warren",
+     "at": "n1[Harley].start-0.1",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 300,
+       "y": 2220,
+       "zoom": 1.9
+      },
+      {
+       "at": "shot.end",
+       "x": 520,
+       "y": 2230,
+       "zoom": 1.9,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "C3_cuervos",
+     "at": "n1[cementerio].start-0.15",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1950,
+       "y": 1650,
+       "zoom": 1.25,
+       "rot": 3
+      },
+      {
+       "at": "shot.end",
+       "x": 1750,
+       "y": 1450,
+       "zoom": 1.15,
+       "rot": 0,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "C4_pantano",
+     "at": "n1[pantano].start-0.2",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1650,
+       "y": 1880,
+       "zoom": 1.8
+      },
+      {
+       "at": "shot.end",
+       "x": 1600,
+       "y": 2050,
+       "zoom": 1.5,
+       "ease": "inOut"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3_losa",
+   "lines": [
+    {
+     "line": "n2",
+     "at": 0.3
+    }
+   ],
+   "end": "n2.end+0.35",
+   "sfx": [
+    {
+     "sound": "losa",
+     "at": 0.5,
+     "volume": 0.95
+    },
+    {
+     "sound": "dron",
+     "at": "n2[escalones].start-0.4",
+     "until": "s5_descenso.end",
+     "loop": true,
+     "volume": 0.45,
+     "fadeIn": 1.0,
+     "fadeOut": 0.5
+    },
+    {
+     "sound": "trueno_lejano",
+     "at": "n2[oscuridad].start",
+     "volume": 0.6
+    }
+   ],
+   "shots": [
+    {
+     "id": "L1_empuje",
+     "at": 0,
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1080,
+       "y": 2280,
+       "zoom": 1.3
+      },
+      {
+       "at": "shot.end",
+       "x": 1120,
+       "y": 2340,
+       "zoom": 1.5,
+       "ease": "linear"
+      }
+     ],
+     "shake": [
+      {
+       "at": 0.6,
+       "intensity": 0.25,
+       "duration": 2.6
+      }
+     ]
+    },
+    {
+     "id": "L2_agujero",
+     "at": "n2[escalones].start-0.15",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1260,
+       "y": 2580,
+       "zoom": 3.0
+      },
+      {
+       "at": "shot.end",
+       "x": 1240,
+       "y": 2570,
+       "zoom": 4.0,
+       "ease": "in"
+      }
+     ]
+    },
+    {
+     "id": "L3_desde_abajo",
+     "at": "n2[oscuridad].start-0.05",
+     "set": "cripta",
+     "camera": [
+      {
+       "at": 0,
+       "x": 700,
+       "y": 1500,
+       "zoom": 0.82
+      },
+      {
+       "at": "shot.end",
+       "x": 700,
+       "y": 1100,
+       "zoom": 0.95,
+       "ease": "out"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4_advertencia",
+   "lines": [
+    {
+     "line": "w1",
+     "at": 0.25
+    }
+   ],
+   "end": "w1.end+0.4",
+   "sfx": [
+    {
+     "sound": "viento",
+     "at": 0,
+     "until": "scene.end",
+     "volume": 0.35,
+     "fadeIn": 0.3
+    }
+   ],
+   "shots": [
+    {
+     "id": "A1_warren",
+     "at": 0,
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1110,
+       "y": 2060,
+       "zoom": 3.2
+      },
+      {
+       "at": "shot.end",
+       "x": 1100,
+       "y": 2060,
+       "zoom": 3.4,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "A2_carter",
+     "at": "w1[Lo].start-0.1",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1660,
+       "y": 2120,
+       "zoom": 3.4,
+       "rot": 2
+      },
+      {
+       "at": "shot.end",
+       "x": 1660,
+       "y": 2115,
+       "zoom": 3.7,
+       "rot": 2,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "A3_ojos",
+     "at": "w1[no].start-0.1",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1090,
+       "y": 2030,
+       "zoom": 5.6
+      },
+      {
+       "at": "shot.end",
+       "x": 1090,
+       "y": 2030,
+       "zoom": 6.4,
+       "ease": "linear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5_descenso",
+   "lines": [
+    {
+     "line": "n3",
+     "at": 0.3
+    }
+   ],
+   "end": "n3.end+1.4",
+   "sfx": [
+    {
+     "sound": "escalones",
+     "at": 0.3,
+     "volume": 0.8
+    },
+    {
+     "sound": "carrete",
+     "at": "n3[Solo].start-0.3",
+     "volume": 0.8
+    },
+    {
+     "sound": "latido",
+     "at": "n3.end",
+     "until": "s6_horror.start+0.4",
+     "volume": 0.75,
+     "fadeIn": 0.5
+    },
+    {
+     "sound": "escalones",
+     "at": "n3.end-0.6",
+     "volume": 0.5
+    }
+   ],
+   "shots": [
+    {
+     "id": "D1_baja",
+     "at": 0,
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1350,
+       "y": 2250,
+       "zoom": 1.25
+      },
+      {
+       "at": "shot.end",
+       "x": 1300,
+       "y": 2380,
+       "zoom": 1.45,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "D2_cable",
+     "at": "n3[Solo].start-0.1",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1530,
+       "y": 2560,
+       "zoom": 3.0,
+       "rot": -3
+      },
+      {
+       "at": "shot.end",
+       "x": 1460,
+       "y": 2580,
+       "zoom": 3.4,
+       "rot": -3,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "D3_pov",
+     "at": "n3[cable].start-0.1",
+     "set": "cripta",
+     "transitionOut": {
+      "type": "fade",
+      "duration": 0.2
+     },
+     "camera": [
+      {
+       "at": 0,
+       "x": 720,
+       "y": 1250,
+       "zoom": 0.9
+      },
+      {
+       "at": "shot.end",
+       "x": 720,
+       "y": 1450,
+       "zoom": 1.05,
+       "ease": "linear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6_horror",
+   "lines": [
+    {
+     "line": "w2",
+     "at": 0.4
+    },
+    {
+     "line": "w3",
+     "at": "w2.end+0.3"
+    }
+   ],
+   "end": "w3.end+0.35",
+   "sfx": [
+    {
+     "sound": "chasquido",
+     "at": 0,
+     "volume": 1.0
+    },
+    {
+     "sound": "estatica",
+     "at": 0.1,
+     "until": "scene.end",
+     "loop": true,
+     "volume": 0.45
+    },
+    {
+     "sound": "arrastre",
+     "at": "w2[terrible].start",
+     "volume": 0.85
+    },
+    {
+     "sound": "impacto",
+     "at": "w2[monstruoso].start",
+     "volume": 0.9
+    },
+    {
+     "sound": "respiracion",
+     "at": "w2.end",
+     "volume": 0.6
+    },
+    {
+     "sound": "farol_cae",
+     "at": "w3.end-0.1",
+     "volume": 0.9
+    }
+   ],
+   "shots": [
+    {
+     "id": "H1_auricular",
+     "at": 0,
+     "set": "cementerio",
+     "transitionIn": {
+      "type": "flash",
+      "duration": 0.15
+     },
+     "camera": [
+      {
+       "at": 0,
+       "x": 1840,
+       "y": 2200,
+       "zoom": 3.2,
+       "rot": -6
+      },
+      {
+       "at": "shot.end",
+       "x": 1835,
+       "y": 2190,
+       "zoom": 3.6,
+       "rot": -8,
+       "ease": "linear"
+      }
+     ],
+     "shake": [
+      {
+       "at": 0,
+       "intensity": 0.6,
+       "duration": 0.4
+      }
+     ]
+    },
+    {
+     "id": "H2_sombra",
+     "at": "w2[terrible].start-0.1",
+     "set": "cripta",
+     "camera": [
+      {
+       "at": 0,
+       "x": 820,
+       "y": 1750,
+       "zoom": 0.95,
+       "rot": 4
+      },
+      {
+       "at": "shot.end",
+       "x": 780,
+       "y": 1650,
+       "zoom": 1.1,
+       "rot": -2,
+       "ease": "linear"
+      }
+     ],
+     "shake": [
+      {
+       "at": 0.1,
+       "intensity": 0.7,
+       "duration": 1.2
+      }
+     ]
+    },
+    {
+     "id": "H3_ojos",
+     "at": "w2[monstruoso].start-0.05",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1826,
+       "y": 2150,
+       "zoom": 6.5,
+       "rot": -4
+      },
+      {
+       "at": "shot.end",
+       "x": 1826,
+       "y": 2150,
+       "zoom": 7.4,
+       "rot": -6,
+       "ease": "linear"
+      }
+     ],
+     "shake": [
+      {
+       "at": 0.05,
+       "intensity": 1.0,
+       "duration": 0.6
+      }
+     ]
+    },
+    {
+     "id": "H4_agujero",
+     "at": "w3.start-0.05",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1210,
+       "y": 2500,
+       "zoom": 2.4,
+       "rot": 5
+      },
+      {
+       "at": "shot.end",
+       "x": 1205,
+       "y": 2520,
+       "zoom": 2.9,
+       "rot": -4,
+       "ease": "linear"
+      }
+     ],
+     "shake": [
+      {
+       "at": 0,
+       "intensity": 1.0,
+       "duration": 1.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6b_silencio",
+   "lines": [
+    {
+     "line": "n4",
+     "at": 0.35
+    }
+   ],
+   "end": "n4.end+0.45",
+   "sfx": [
+    {
+     "sound": "dron",
+     "at": 0,
+     "until": "scene.end",
+     "volume": 0.25,
+     "fadeIn": 0.4
+    }
+   ],
+   "shots": [
+    {
+     "id": "H5_farol",
+     "at": 0,
+     "set": "cripta",
+     "camera": [
+      {
+       "at": 0,
+       "x": 930,
+       "y": 2150,
+       "zoom": 2.2
+      },
+      {
+       "at": "shot.end",
+       "x": 930,
+       "y": 2190,
+       "zoom": 2.6,
+       "ease": "linear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7_llamada",
+   "lines": [
+    {
+     "line": "c1",
+     "at": 0.15
+    },
+    {
+     "line": "n5",
+     "at": "c1.end+0.35"
+    }
+   ],
+   "end": "n5.end+2.2",
+   "sfx": [
+    {
+     "sound": "viento",
+     "at": 0,
+     "until": "n5.end",
+     "volume": 0.45,
+     "fadeOut": 1.2
+    },
+    {
+     "sound": "estatica",
+     "at": 0,
+     "until": "n5.end+0.4",
+     "loop": true,
+     "volume": 0.3,
+     "fadeOut": 1.0
+    },
+    {
+     "sound": "trueno_lejano",
+     "at": "n5[otra].start",
+     "volume": 0.5
+    }
+   ],
+   "shots": [
+    {
+     "id": "K1_grito",
+     "at": 0,
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1700,
+       "y": 2250,
+       "zoom": 1.9,
+       "rot": 3
+      },
+      {
+       "at": "shot.end",
+       "x": 1720,
+       "y": 2200,
+       "zoom": 2.2,
+       "rot": 3,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "K2_solo",
+     "at": "n5.start-0.1",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1450,
+       "y": 2250,
+       "zoom": 0.75
+      },
+      {
+       "at": "shot.end",
+       "x": 1500,
+       "y": 2330,
+       "zoom": 0.9,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "K3_auricular",
+     "at": "n5[alguien].start-0.1",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1800,
+       "y": 2160,
+       "zoom": 4.4,
+       "rot": -3
+      },
+      {
+       "at": "shot.end",
+       "x": 1790,
+       "y": 2165,
+       "zoom": 5.2,
+       "rot": -4,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "id": "K4_negro",
+     "at": "n5.end+0.9",
+     "set": "cementerio",
+     "grade": "void",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1200,
+       "y": 2540,
+       "zoom": 3.2
+      },
+      {
+       "at": "shot.end",
+       "x": 1200,
+       "y": 2550,
+       "zoom": 4.3,
+       "ease": "in"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s8_revelacion",
+   "lines": [
+    {
+     "line": "x1",
+     "at": 0.05
+    }
+   ],
+   "end": "x1.end+0.5",
+   "sfx": [
+    {
+     "sound": "dron",
+     "at": 0,
+     "until": "scene.end",
+     "volume": 0.6
+    },
+    {
+     "sound": "impacto",
+     "at": "x1[muerto].start",
+     "volume": 1.0
+    },
+    {
+     "sound": "latido",
+     "at": "x1[muerto].start+0.2",
+     "until": "scene.end",
+     "volume": 0.7
+    }
+   ],
+   "shots": [
+    {
+     "id": "R1_desde_abajo",
+     "at": 0,
+     "set": "cripta",
+     "camera": [
+      {
+       "at": 0,
+       "x": 720,
+       "y": 1300,
+       "zoom": 0.85
+      },
+      {
+       "at": "shot.end",
+       "x": 720,
+       "y": 900,
+       "zoom": 1.35,
+       "ease": "in"
+      }
+     ]
+    },
+    {
+     "id": "R2_carter",
+     "at": "x1[Warren].start-0.1",
+     "set": "cementerio",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1830,
+       "y": 2180,
+       "zoom": 3.8
+      },
+      {
+       "at": "shot.end",
+       "x": 1828,
+       "y": 2170,
+       "zoom": 5.6,
+       "ease": "in"
+      }
+     ]
+    },
+    {
+     "id": "R3_muerto",
+     "at": "x1[muerto].start-0.03",
+     "set": "cementerio",
+     "grade": "blood",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1826,
+       "y": 2150,
+       "zoom": 6.8,
+       "rot": -6
+      },
+      {
+       "at": "shot.end",
+       "x": 1826,
+       "y": 2150,
+       "zoom": 7.6,
+       "rot": -9,
+       "ease": "linear"
+      }
+     ],
+     "shake": [
+      {
+       "at": 0,
+       "intensity": 1.2,
+       "duration": 0.9
+      }
+     ],
+     "overlays": [
+      {
+       "type": "flash",
+       "at": 0,
+       "until": 0.35,
+       "props": {
+        "color": "#8a0000"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9_decision",
+   "lines": [
+    {
+     "line": "cta",
+     "at": 0.55
+    }
+   ],
+   "end": "cta.end+0.8",
+   "sfx": [
+    {
+     "sound": "golpe",
+     "at": 0.05,
+     "volume": 0.8
+    },
+    {
+     "sound": "viento",
+     "at": 0,
+     "until": "scene.end",
+     "volume": 0.3
+    }
+   ],
+   "shots": [
+    {
+     "id": "Z1_decision",
+     "at": 0,
+     "set": "cementerio",
+     "subtitles": "none",
+     "transitionIn": {
+      "type": "fade",
+      "duration": 0.25
+     },
+     "camera": [
+      {
+       "at": 0,
+       "x": 1200,
+       "y": 2380,
+       "zoom": 1.35
+      },
+      {
+       "at": "shot.end",
+       "x": 1200,
+       "y": 2450,
+       "zoom": 1.6,
+       "ease": "linear"
+      }
+     ],
+     "overlays": [
+      {
+       "type": "choice",
+       "at": 0.1,
+       "props": {
+        "sinceTime": "s9_decision.start+0.1",
+        "ctaTime": "cta[Escribe].start",
+        "likeTime": "cta[deja].start"
+       }
+      }
+     ]
+    },
+    {
+     "id": "Z2_cripta",
+     "at": "cta[Si].start-0.1",
+     "set": "cripta",
+     "subtitles": "none",
+     "camera": [
+      {
+       "at": 0,
+       "x": 720,
+       "y": 1200,
+       "zoom": 0.9
+      },
+      {
+       "at": "shot.end",
+       "x": 720,
+       "y": 1000,
+       "zoom": 1.1,
+       "ease": "linear"
+      }
+     ],
+     "overlays": [
+      {
+       "type": "choice",
+       "props": {
+        "sinceTime": "s9_decision.start+0.1",
+        "ctaTime": "cta[Escribe].start",
+        "likeTime": "cta[deja].start"
+       }
+      }
+     ]
+    },
+    {
+     "id": "Z3_carter",
+     "at": "cta[deja].start-0.1",
+     "set": "cementerio",
+     "subtitles": "none",
+     "grade": "blood",
+     "camera": [
+      {
+       "at": 0,
+       "x": 1826,
+       "y": 2160,
+       "zoom": 4.6,
+       "rot": -4
+      },
+      {
+       "at": "shot.end",
+       "x": 1826,
+       "y": 2160,
+       "zoom": 5.2,
+       "rot": -5,
+       "ease": "linear"
+      }
+     ],
+     "overlays": [
+      {
+       "type": "choice",
+       "props": {
+        "sinceTime": "s9_decision.start+0.1",
+        "ctaTime": "cta[Escribe].start",
+        "likeTime": "cta[deja].start"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "decision": {
+  "question": "¿Qué harías tú?",
+  "options": [
+   {
+    "key": "A",
+    "label": "Bajar a\nbuscarlo",
+    "icon": "stairs"
+   },
+   {
+    "key": "B",
+    "label": "Cerrar\nla tumba",
+    "icon": "slab"
+   }
+  ],
+  "cta": "ESCRIBE A o B"
+ }
+}
